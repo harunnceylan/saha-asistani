@@ -186,6 +186,34 @@
   }
   .backup-hint { font-size:11px; color:var(--ink-faint); line-height:1.5; margin-top:8px; }
 
+
+  /* ---------- Arazi için büyük dokunma alanları ---------- */
+  .btn-dark, .btn-video, .btn-danger, .btn-finish, .btn-reopen { min-height:54px; padding:14px 16px; font-size:16px; border-radius:12px; }
+  .btn-video svg, .btn-dark svg { width:20px; height:20px; }
+  .btn-mini { min-height:44px; padding:10px 14px; font-size:13px; border-radius:10px; }
+  .input { min-height:50px; padding:12px 14px; font-size:16px; border-radius:12px; }
+  textarea.input { min-height:96px; }
+  .row-2, .row-3 { gap:10px; margin-bottom:10px; }
+  .metraj-input { font-size:17px; padding:6px 0 4px; }
+  .kuyu-lbl { font-size:11px; }
+  .kuyu-val { font-size:15px; }
+  .kuyu-strip { padding:12px 14px; }
+  .hint { font-size:12px; margin:2px 0 6px; }
+  .icon-btn { padding:10px; margin-left:-10px; }
+  .icon-btn svg { width:26px; height:26px; }
+  .header-input { font-size:17px; }
+  .reading-row { padding:12px 14px; min-height:56px; }
+  .reading-row .txt { font-size:15px; }
+  .reading-row .qa { font-size:13px; }
+  .reading-row button { padding:12px; margin:-6px -8px -6px 0; }
+  .reading-row button svg { width:22px; height:22px; }
+  .card { padding:16px; }
+  .card-title { font-size:17px; }
+  .bh-tag { font-size:12px; padding:4px 10px; }
+  .fab { padding:17px 30px; font-size:17px; bottom:28px; }
+  .fab svg { width:22px; height:22px; }
+  .container { padding-bottom:120px; }
+
   /* ---------- Açılış ekranı ---------- */
   #splash { position:fixed; inset:0; z-index:9999; background:#C2540A; display:flex; flex-direction:column;
     align-items:center; justify-content:center; transition:opacity .35s ease; -webkit-user-select:none; user-select:none; }
@@ -548,7 +576,7 @@
                        : '<span class="bh-tag open">Devam ediyor</span>') +
           '</div>' +
           (cls ? '<div class="qa-badge"><p class="val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
-          '</div><div style="margin-top:12px">' + statusStepper(b.status, 'compact') + '</div></div>';
+          '</div></div>';
       });
       html += '</div>';
     }
@@ -753,7 +781,7 @@
 
     html += '<label class="field"><span class="field-label">Temel derinliği Df (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-Df" value="' + esc(bh.Df) + '" data-field="Df"></label>';
 
-    html += '<div class="section"><p class="section-label">Aşama Durumu</p><div class="status-box">' + statusStepper(bh.status, 'normal') + '</div></div>';
+
 
     html += '<div id="calc-result-wrap">' + renderCalcResultBlock(bh) + '</div>';
 
