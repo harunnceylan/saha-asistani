@@ -1,0 +1,15 @@
+{
+  "name": "Saha Asistanı",
+  "short_name": "Saha Asistanı",
+  "description": "Sahada SPT/taşıma gücü hesaplama, sondaj kuyusu ve litoloji takibi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F4EF",
+  "theme_color": "#C2540A",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

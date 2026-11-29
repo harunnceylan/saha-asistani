@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Saha Asistanı</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#C2540A">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saha Asistanı">
+<style>
+  :root {
+    --bg: #F3F4EF;
+    --surface: #FFFFFF;
+    --ink: #2A2622;
+    --ink-muted: #6B6459;
+    --ink-faint: #A39C90;
+    --accent: #C2540A;
+    --accent-soft: #F4E1D2;
+    --line: #E4E1D8;
+    --weak: #A6382F; --weak-soft: #F3E1DE;
+    --medium: #A9791A; --medium-soft: #F3E9D4;
+    --good: #4B7A3D; --good-soft: #E4EBDE;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mono { font-family: ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .container { max-width: 480px; margin: 0 auto; padding: 24px 16px 112px; min-height: 100vh; }
+  .eyebrow { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--ink-faint); }
+  .eyebrow svg { flex-shrink:0; }
+  h1.title { font-size:22px; font-weight:700; color:var(--ink); margin:2px 0 0; }
+  .top-row { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:24px; }
+  .count { font-size:13px; color:var(--ink-faint); }
+  .empty-state { text-align:center; padding:64px 16px; font-size:14px; color:var(--ink-muted); line-height:1.6; }
+  .card-list { display:flex; flex-direction:column; gap:10px; }
+  .card {
+    background:var(--surface); border-radius:14px; border:1px solid var(--line);
+    padding:14px 16px; text-align:left; cursor:pointer; width:100%; display:block;
+    font-family:inherit; color:inherit;
+  }
+  .card-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .card-title { font-size:15px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0; }
+  .card-sub { font-size:12px; color:var(--ink-muted); margin:1px 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qa-badge { text-align:right; flex-shrink:0; }
+  .qa-badge .val { font-size:13px; font-weight:600; margin:0; }
+  .qa-badge .unit { font-size:10px; margin:0; }
+  .fab {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--accent); color:#fff; border:none; border-radius:999px;
+    padding:13px 22px; box-shadow:0 8px 20px -6px rgba(194,84,10,.5);
+    display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600;
+    cursor:pointer; font-family:inherit;
+  }
+  .header-bar {
+    position:sticky; top:0; display:flex; align-items:center; gap:8px;
+    padding:12px 16px; background:rgba(243,244,239,.92); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line); z-index:10;
+  }
+  .icon-btn { background:none; border:none; padding:4px; margin-left:-4px; color:var(--ink); cursor:pointer; display:flex; }
+  .header-title { font-size:13px; font-weight:600; color:var(--ink-muted); }
+  .header-input {
+    background:none; border:none; outline:none; font-size:15px; font-weight:600;
+    color:var(--ink); flex:1; min-width:0; font-family:inherit;
+  }
+  label.field { display:block; }
+  .field-label {
+    display:block; font-size:11px; font-weight:600; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-faint); margin-bottom:6px;
+  }
+  .input {
+    width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line);
+    background:var(--surface); font-size:14px; color:var(--ink); outline:none; font-family:inherit;
+  }
+  .input:focus { border-color: var(--accent); }
+  textarea.input { min-height:72px; resize:vertical; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .section { margin-top:20px; }
+  .section:first-child { margin-top:0; }
+  .section-label {
+    font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ink-faint); margin-bottom:10px;
+  }
+  .status-grid { display:grid; gap:4px; }
+  .status-box { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 10px 10px; }
+  .status-btn {
+    background:none; border:none; padding:2px 0; cursor:pointer; display:flex;
+    flex-direction:column; align-items:center; gap:4px; font-family:inherit;
+  }
+  .status-btn .lbl { font-size:10px; font-weight:500; }
+  .result-box { border-radius:14px; padding:14px 16px; }
+  .result-label { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; opacity:.85; margin:0; }
+  .result-val { font-size:28px; font-weight:600; line-height:1.3; margin:2px 0 0; }
+  .result-val .unit { font-size:15px; font-weight:500; }
+  .result-cls { font-size:13px; font-weight:600; margin:2px 0 0; }
+  .kuyu-strip { display:grid; grid-template-columns:1fr 1fr 1fr; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .kuyu-cell { text-align:left; }
+  .kuyu-cell.center { text-align:center; }
+  .kuyu-cell.right { text-align:right; }
+  .kuyu-lbl { font-size:9px; font-weight:600; letter-spacing:.05em; color:var(--ink-faint); margin:0; }
+  .kuyu-val { font-size:13px; color:var(--ink); margin:1px 0 0; }
+  .metraj-input {
+    width:100%; text-align:center; font-size:13px; color:var(--ink); margin-top:1px;
+    background:none; border:none; border-bottom:1px dashed var(--line); padding:0 0 1px;
+    outline:none; font-family:inherit;
+  }
+  .reading-row {
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+  }
+  .reading-row .txt { font-size:13px; margin:0; }
+  .reading-row .qa { font-size:12px; font-weight:600; margin:2px 0 0; }
+  .reading-row button { background:none; border:none; padding:6px; color:var(--ink-faint); cursor:pointer; display:flex; }
+  .readings-list { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .row-2 { display:flex; gap:8px; margin-bottom:8px; }
+  .row-3 { display:flex; gap:8px; }
+  .hint { font-size:10px; color:var(--ink-faint); margin:0 0 4px; }
+  .disclaimer { font-size:11px; color:var(--ink-faint); line-height:1.6; margin-top:20px; }
+  .btn-dark {
+    width:100%; padding:10px; border-radius:10px; background:var(--ink); color:#fff;
+    font-size:13px; font-weight:600; border:none; cursor:pointer; font-family:inherit; margin-top:8px;
+  }
+  .btn-video {
+    width:100%; padding:10px; border-radius:10px; background:var(--accent-soft); color:var(--accent);
+    border:1px solid var(--accent); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; gap:7px; margin:8px 0; text-align:center;
+  }
+  .video-badge { display:inline-flex; align-items:center; gap:3px; color:var(--accent); }
+  .section-head-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .section-head-row .section-label { margin-bottom:0; }
+  .btn-mini {
+    padding:6px 10px; border-radius:8px; background:var(--surface); border:1px solid var(--line);
+    color:var(--ink-muted); font-size:11px; font-weight:600; cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; gap:5px;
+  }
+  .spt-table-wrap { overflow-x:auto; }
+  table.spt-table { width:100%; border-collapse:collapse; background:var(--surface); border-radius:10px; overflow:hidden; }
+  table.spt-table th, table.spt-table td {
+    padding:9px 8px; text-align:left; font-size:12px; border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  table.spt-table th { font-size:10px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-faint); background:var(--bg); }
+  table.spt-table tr:last-child td { border-bottom:none; }
+  .table-header-info { margin-bottom:14px; font-size:12px; color:var(--ink-muted); line-height:1.6; }
+  .table-header-info b { color:var(--ink); }
+  @media print {
+    .header-bar, .fab, .no-print { display:none !important; }
+    body, .container { background:#fff !important; }
+    .spt-table-wrap { padding:0; }
+  }
+  .btn-danger {
+    width:100%; padding:10px; border-radius:10px; background:transparent; color:var(--weak);
+    border:1px solid rgba(166,56,47,.33); font-size:13px; font-weight:600; cursor:pointer;
+    font-family:inherit; margin-top:20px;
+  }
+  .location-wrap { position:relative; }
+  .location-wrap svg { position:absolute; left:12px; top:11px; color:var(--ink-faint); }
+  .location-wrap input { padding-left:34px; }
+  .stack { display:flex; flex-direction:column; gap:20px; }
+  .backup-section { margin-top:32px; padding-top:20px; border-top:1px solid var(--line); }
+  .backup-title { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px; }
+  .backup-row { display:flex; gap:8px; }
+  .backup-btn {
+    flex:1; padding:10px; border-radius:10px; background:var(--surface); border:1px solid var(--line);
+    color:var(--ink-muted); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; text-align:center;
+  }
+  .backup-hint { font-size:11px; color:var(--ink-faint); line-height:1.5; margin-top:8px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>
+  <div style="padding:24px;font-family:sans-serif;max-width:480px;margin:0 auto;">
+    <h2 style="color:#2A2622;">JavaScript gerekli</h2>
+    <p style="color:#6B6459;line-height:1.6;">Bu uygulamanın çalışması için tarayıcında JavaScript açık olmalı. Ayarlardan JavaScript'i etkinleştirip tekrar dener misin?</p>
+  </div>
+</noscript>
+
+<script>
+(function () {
+  'use strict';
+  try {
+
+  // ---------- Kalıcı depolama: cihazın kendi tarayıcısında (localStorage) ----------
+  // Bu, Claude hesabı gerektirmez - dosyayı açan herkeste çalışır.
+  // Veri sadece o cihazda/tarayıcıda kalır, otomatik olarak başka biriyle senkronize olmaz.
+  var STORAGE_KEY = 'saha-asistani-data';
+
+  function loadData() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var data = JSON.parse(raw);
+        return { projects: data.projects || [], boreholes: data.boreholes || [] };
+      }
+    } catch (e) { /* ilk açılış ya da bozuk veri */ }
+    return { projects: [], boreholes: [] };
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ projects: state.projects, boreholes: state.boreholes }));
+    } catch (e) {
+      console.error('Kayıt hatası', e);
+    }
+  }
+
+  // ---------- Durum ----------
+  var initial = loadData();
+  var state = {
+    projects: initial.projects,
+    boreholes: initial.boreholes,
+    view: 'projects',
+    selectedProjectId: null,
+    selectedBoreholeId: null,
+  };
+
+  var STATUS_STEPS = [
+    { key: 'numune', label: 'Numune' },
+    { key: 'rapor', label: 'Rapor' },
+  ];
+
+  // Video çekildikten sonra, "Ölçüm Ekle"ye basılana kadar bekleyen dosya adı.
+  // Kalıcı depoya yazılmıyor (video verisinin kendisi de hiç saklanmıyor,
+  // sadece cihaza doğru adla indiriliyor) - sadece o an açık formun geçici durumu.
+  var pendingVideoLabel = null;
+
+  // ---------- Hesaplama yardımcıları ----------
+  function calcBearing(N, B, Df) {
+    var n = parseFloat(N), b = parseFloat(B), df = parseFloat(Df);
+    if (!n || n <= 0 || !b || b <= 0 || isNaN(df)) return null;
+    var Kd = Math.min(1 + 0.33 * (df / b), 1.33);
+    var qaKpa = b > 1.2 ? 8 * n * Math.pow((b + 0.3) / b, 2) * Kd : 12 * n * Kd;
+    return qaKpa / 98.07;
+  }
+
+  function effectiveN(r) {
+    var n2 = (r.n2 === '' || r.n2 == null) ? NaN : parseFloat(r.n2);
+    var n3 = (r.n3 === '' || r.n3 == null) ? NaN : parseFloat(r.n3);
+    if (isNaN(n2) || isNaN(n3)) return null;
+    return n2 + n3;
+  }
+
+  function classify(qa) {
+    if (qa == null || isNaN(qa)) return null;
+    if (qa < 1.5) return { label: 'Zayıf zemin', c: 'var(--weak)', soft: 'var(--weak-soft)' };
+    if (qa < 3) return { label: 'Orta zemin', c: 'var(--medium)', soft: 'var(--medium-soft)' };
+    return { label: 'İyi zemin', c: 'var(--good)', soft: 'var(--good-soft)' };
+  }
+
+  function governingFor(bh) {
+    if (!bh.readings || !bh.readings.length) return null;
+    var vals = bh.readings.map(function (r) { return calcBearing(effectiveN(r), bh.B, bh.Df); }).filter(function (v) { return v != null; });
+    if (!vals.length) return null;
+    return Math.min.apply(null, vals);
+  }
+
+  // SPT ölçümleri genelde 1,5 m aralıklarla alınır. Bir sonraki muhtemel
+  // derinliği önceden dolduruyoruz ki her seferinde elle yazmak gerekmesin
+  // - alan yine de dokunup değiştirilebilir.
+  function nextSptDepth(bh) {
+    if (!bh.readings || !bh.readings.length) return '1.5';
+    var depths = bh.readings.map(function (r) { return parseFloat(r.depth); }).filter(function (d) { return !isNaN(d); });
+    if (!depths.length) return '1.5';
+    var next = Math.max.apply(null, depths) + 1.5;
+    next = Math.round(next * 100) / 100; // olası ondalık yuvarlama artıklarını temizle
+    return String(next);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function formatDateTR(iso) {
+    if (!iso) return null;
+    var parts = iso.split('-');
+    if (parts.length !== 3) return null;
+    return parts[2] + '.' + parts[1] + '.' + parts[0];
+  }
+
+  function esc(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  function safeFilenamePart(str) {
+    return String(str || '').trim().replace(/[\\\/:*?"<>|]/g, '').replace(/\s+/g, '-');
+  }
+
+  // SK + derinlik bilgisinden video dosya adı üretir; orijinal dosyanın
+  // uzantısını korur (telefona göre .mp4 ya da .mov olabilir).
+  function buildVideoFilename(bh, depth, file, kind) {
+    var skPart = safeFilenamePart(bh.sk) || safeFilenamePart(bh.ada) || 'SK';
+    var depthPart = safeFilenamePart(depth) || 'derinlik';
+    var ext = 'mp4';
+    if (file && file.name) {
+      var m = file.name.match(/\.([a-zA-Z0-9]+)$/);
+      if (m) ext = m[1];
+    } else if (file && file.type) {
+      var tm = file.type.match(/video\/([a-zA-Z0-9]+)/);
+      if (tm) ext = tm[1] === 'quicktime' ? 'mov' : tm[1];
+    }
+    return skPart + '_' + depthPart + 'm_' + (kind || 'SPT') + '.' + ext;
+  }
+
+  function showVideoSaveButton(namedFile, filename) {
+    var old = document.getElementById('video-save-box');
+    if (old) old.parentNode.removeChild(old);
+    var label = document.getElementById('video-capture-label');
+    if (!label) return;
+    var box = document.createElement('div');
+    box.id = 'video-save-box';
+    box.style.cssText = 'margin:8px 0 4px;padding:12px;border-radius:10px;background:#FDF1E6;border:1.5px solid #C2540A';
+    box.innerHTML = '<div style="font-size:13px;line-height:1.5;color:#2A2622;margin-bottom:8px">' +
+      'Video çekildi ama <b>henüz kaydedilmedi</b>. Aşağıdaki butona bas, açılan menüden <b>“Dosyalara Kaydet”</b>i seç.</div>' +
+      '<button type="button" id="video-save-btn" style="width:100%;padding:12px;border:0;border-radius:8px;background:#C2540A;color:#fff;font-size:15px;font-weight:600">📁 Videoyu Kaydet (' + esc(filename) + ')</button>';
+    label.parentNode.insertBefore(box, label.nextSibling);
+    document.getElementById('video-save-btn').addEventListener('click', function () {
+      navigator.share({ files: [namedFile], title: filename }).then(function () {
+        pendingVideoLabel = filename;
+        var t = document.getElementById('video-capture-text');
+        if (t) t.textContent = '✓ Kaydedildi: ' + filename;
+        if (box.parentNode) box.parentNode.removeChild(box);
+      }).catch(function () {
+        var t = document.getElementById('video-capture-text');
+        if (t) t.textContent = '⚠ Kaydedilmedi! Turuncu butona tekrar bas';
+      });
+    });
+  }
+
+  function triggerDownload(file, filename) {
+    var url = URL.createObjectURL(file);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  // ---------- Küçük SVG ikonlar ----------
+  var ICONS = {
+    plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg>',
+    pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    checkFilled: '<svg width="{S}" height="{S}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>',
+    circle: '<svg width="{S}" height="{S}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>',
+    layers: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    camera: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    cameraSmall: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    table: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
+    printer: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  };
+
+  function statusStepper(status, size) {
+    var s = size === 'compact' ? 13 : 20;
+    var html = '<div class="status-grid" style="grid-template-columns:repeat(' + STATUS_STEPS.length + ',minmax(0,1fr))">';
+    STATUS_STEPS.forEach(function (step) {
+      var active = !!status[step.key];
+      var icon = (active ? ICONS.checkFilled : ICONS.circle).replace(/\{S\}/g, s);
+      if (size === 'compact') {
+        html += '<span class="status-btn" style="color:' + (active ? 'var(--accent)' : 'var(--line)') + '">' + icon + '</span>';
+      } else {
+        html += '<button type="button" class="status-btn" data-action="toggle-status" data-key="' + step.key + '" style="color:' + (active ? 'var(--accent)' : 'var(--line)') + '">' +
+          icon + '<span class="lbl" style="color:' + (active ? 'var(--accent)' : 'var(--ink-faint)') + '">' + step.label + '</span></button>';
+      }
+    });
+    return html + '</div>';
+  }
+
+  // ---------- Görünümler ----------
+  function renderProjectsView() {
+    var html = '<div class="container">';
+    html += '<div class="top-row"><div><div class="eyebrow">' + ICONS.layers + '<span>SAHA ASİSTANI</span></div><h1 class="title">Projeler</h1></div>' +
+      '<span class="count mono">' + String(state.projects.length).padStart(2, '0') + ' proje</span></div>';
+
+    if (state.projects.length === 0) {
+      html += '<div class="empty-state">Henüz proje eklenmedi. İlk sondaj kuyunu eklemek için önce bir proje aç.</div>';
+    } else {
+      html += '<div class="card-list">';
+      state.projects.forEach(function (p) {
+        var pBoreholes = state.boreholes.filter(function (b) { return b.projectId === p.id; });
+        var govs = pBoreholes.map(governingFor).filter(function (v) { return v != null; });
+        var worst = govs.length ? Math.min.apply(null, govs) : null;
+        var cls = classify(worst);
+        html += '<div class="card" role="button" tabindex="0" data-action="open-project" data-id="' + p.id + '" style="border-left:4px solid ' + (cls ? cls.c : 'var(--line)') + '">' +
+          '<div class="card-row"><div style="min-width:0"><p class="card-title">' + (esc(p.name) || 'İsimsiz proje') + '</p>' +
+          '<p class="card-sub">' + pBoreholes.length + ' sondaj kuyusu</p></div>' +
+          (cls ? '<div class="qa-badge"><p class="val mono" style="color:' + cls.c + '">' + worst.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
+          '</div></div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="backup-section"><p class="backup-title">Yedekle / Geri Yükle</p>' +
+      '<div class="backup-row">' +
+      '<button class="backup-btn" data-action="export-data">Dosya Olarak İndir</button>' +
+      '<label class="backup-btn" style="display:flex;align-items:center;justify-content:center;margin:0">Dosyadan Yükle' +
+      '<input type="file" accept=".json,application/json" id="import-file-input" style="display:none"></label>' +
+      '</div>' +
+      '<p class="backup-hint">Tüm proje ve sondaj verilerini bir dosyaya kaydeder. Başka bir cihaza aktarmak ya da yedek almak için kullanabilirsin. Not: dosyayı mesajlaşma uygulamasından sadece önizleyip açtığında veri kalıcı olmayabilir — önce cihazına indir/kaydet, sonra oradan aç.</p>' +
+      '</div>';
+
+    html += '<div class="fab" role="button" tabindex="0" data-action="add-project">' + ICONS.plus + '<span>Yeni Proje</span></div>';
+    html += '</div>';
+    return html;
+  }
+
+  function renderBoreholesView() {
+    var project = state.projects.find(function (p) { return p.id === state.selectedProjectId; });
+    if (!project) { state.view = 'projects'; return renderProjectsView(); }
+    var boreholes = state.boreholes.filter(function (b) { return b.projectId === project.id; });
+
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn" data-action="back-to-projects">' + ICONS.back + '</button>' +
+      '<input class="header-input" id="project-name-input" value="' + esc(project.name) + '" placeholder="Proje adı" data-field="project-name">' +
+      '</div>';
+
+    html += '<div class="container" style="padding-top:16px">';
+    html += '<button class="btn-video" data-action="open-litoloji-table" style="margin:0 0 14px">' + ICONS.table + '<span>Litoloji Tablosu Oluştur</span></button>';
+    if (boreholes.length === 0) {
+      html += '<div class="empty-state">Bu projede henüz sondaj kuyusu eklenmedi.</div>';
+    } else {
+      html += '<div class="card-list">';
+      boreholes.forEach(function (b) {
+        var gov = governingFor(b);
+        var cls = classify(gov);
+        var subtitleParts = [];
+        if (b.ada) subtitleParts.push('Ada ' + esc(b.ada));
+        if (b.parsel) subtitleParts.push('Parsel ' + esc(b.parsel));
+        var subtitle = subtitleParts.join(' · ') || 'Ada/Parsel girilmedi';
+        html += '<div class="card" role="button" tabindex="0" data-action="open-borehole" data-id="' + b.id + '" style="border-left:4px solid ' + (cls ? cls.c : 'var(--line)') + '">' +
+          '<div class="card-row"><div style="min-width:0"><p class="card-title">' + (esc(b.sk) || 'İsimsiz SK') + '</p>' +
+          '<p class="card-sub">' + subtitle + '</p></div>' +
+          (cls ? '<div class="qa-badge"><p class="val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
+          '</div><div style="margin-top:12px">' + statusStepper(b.status, 'compact') + '</div></div>';
+      });
+      html += '</div>';
+    }
+    html += '<button class="btn-danger" data-action="delete-project">Projeyi Sil</button>';
+    html += '</div>';
+    html += '<div class="fab" role="button" tabindex="0" data-action="add-borehole">' + ICONS.plus + '<span>Yeni SK</span></div>';
+    return html;
+  }
+
+  function renderCalcResultBlock(bh) {
+    var gov = governingFor(bh);
+    var cls = classify(gov);
+    if (!cls) return '';
+    return '<div class="result-box" id="calc-result-block" style="background:' + cls.soft + ';border:1px solid ' + cls.c + '">' +
+      '<p class="result-label" style="color:' + cls.c + '">Kritik Taşıma Gücü</p>' +
+      '<p class="result-val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + ' <span class="unit">kg/cm²</span></p>' +
+      '<p class="result-cls" style="color:' + cls.c + '">' + cls.label + '</p></div>';
+  }
+
+  function renderKuyuStrip(bh) {
+    return '<div class="kuyu-strip" id="kuyu-strip">' +
+      '<div class="kuyu-cell"><p class="kuyu-lbl">BAŞLANGIÇ</p><p class="kuyu-val mono">' + (formatDateTR(bh.kuyuBaslangic) || '—') + '</p></div>' +
+      '<div class="kuyu-cell center"><p class="kuyu-lbl">METRAJ (m)</p>' +
+      '<input class="metraj-input mono" type="number" inputmode="decimal" step="0.1" id="metraj-input" value="' + esc(bh.kuyuSonuMetraji || '') + '" placeholder="—" data-field="metraj"></div>' +
+      '<div class="kuyu-cell right"><p class="kuyu-lbl">BİTİŞ</p><p class="kuyu-val mono">' + (formatDateTR(bh.kuyuBitis) || '—') + '</p></div>' +
+      '</div>';
+  }
+
+  function renderReadingsList(bh) {
+    if (!bh.readings.length) return '<div class="readings-list" id="readings-list"></div>';
+    var html = '<div class="readings-list" id="readings-list">';
+    bh.readings.forEach(function (r) {
+      var eN = effectiveN(r);
+      var qa = calcBearing(eN, bh.B, bh.Df);
+      var cls = classify(qa);
+      var d1 = r.n1 || '–', d2 = r.n2 || '–', d3 = r.n3 || '–';
+      html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(r.depth) + ' m <span style="color:var(--ink-faint)">·</span> ' +
+        d1 + '-' + d2 + '-' + d3 + (eN != null ? ' <span style="color:var(--ink-faint)">(N=' + eN + ')</span>' : '') +
+        (r.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(r.soil) + '</span>' : '') +
+        (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p>' +
+        (cls ? '<p class="qa mono" style="color:' + cls.c + '">' + qa.toFixed(2) + ' kg/cm² · ' + cls.label + '</p>' : '') +
+        '</div><button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div>';
+    });
+    return html + '</div>';
+  }
+
+  // UD (rijit/ince cidarlı numune alıcı ile alınan "undisturbed") numuneler:
+  // SPT'den farklı olarak darbe sayısı / hesaplama yok, sadece derinlik + zemin tipi.
+  function renderUdSamplesList(bh) {
+    var samples = bh.udSamples || [];
+    if (!samples.length) return '<div class="readings-list" id="ud-list"></div>';
+    var html = '<div class="readings-list" id="ud-list">';
+    samples.forEach(function (u) {
+      html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(u.depth) + ' m' +
+        (u.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(u.soil) + '</span>' : '') +
+        (u.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p></div>' +
+        '<button data-action="remove-ud" data-id="' + u.id + '">' + ICONS.trash + '</button></div>';
+    });
+    return html + '</div>';
+  }
+
+  // Litoloji girişleri: derinlik aralığı + açıklama.
+  function renderLitolojiList(bh) {
+    var entries = bh.litolojiEntries || [];
+    if (!entries.length) return '<div class="readings-list" id="litoloji-list"></div>';
+    var html = '<div class="readings-list" id="litoloji-list">';
+    entries.forEach(function (e) {
+      html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(e.derinlikBaslangic) + '-' + esc(e.derinlikBitis) + ' m</p>' +
+        (e.aciklama ? '<p class="qa" style="color:var(--ink-muted);font-weight:500">' + esc(e.aciklama) + '</p>' : '') + '</div>' +
+        '<button data-action="remove-litoloji" data-id="' + e.id + '">' + ICONS.trash + '</button></div>';
+    });
+    return html + '</div>';
+  }
+
+  // SPT tablosu: rapora eklenebilecek, derinliğe göre sıralanmış temiz tablo görünümü
+  function renderSptTableView(bh) {
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn no-print" data-action="close-spt-table">' + ICONS.back + '</button>' +
+      '<span class="header-title">SPT Tablosu</span></div>';
+
+    html += '<div class="container" style="padding-top:20px">';
+
+    var sorted = (bh.readings || []).slice().sort(function (a, b) { return parseFloat(a.depth) - parseFloat(b.depth); });
+
+    html += '<div class="table-header-info">' +
+      (bh.ada ? '<b>Ada:</b> ' + esc(bh.ada) + ' &nbsp; ' : '') +
+      (bh.parsel ? '<b>Parsel:</b> ' + esc(bh.parsel) + ' &nbsp; ' : '') +
+      '<b>SK:</b> ' + (esc(bh.sk) || '—') + ' &nbsp; <b>B:</b> ' + esc(bh.B) + ' m &nbsp; <b>Df:</b> ' + esc(bh.Df) + ' m' +
+      '</div>';
+
+    if (!sorted.length) {
+      html += '<div class="empty-state">Bu kuyu için henüz SPT ölçümü yok.</div>';
+    } else {
+      html += '<div class="spt-table-wrap"><table class="spt-table"><thead><tr>' +
+        '<th>Derinlik (m)</th><th>0-15</th><th>15-30</th><th>30-45</th><th>N</th><th>Zemin Cinsi</th><th>Taşıma Gücü (kg/cm²)</th><th>Sınıf</th>' +
+        '</tr></thead><tbody>';
+      sorted.forEach(function (r) {
+        var eN = effectiveN(r);
+        var qa = calcBearing(eN, bh.B, bh.Df);
+        var cls = classify(qa);
+        html += '<tr>' +
+          '<td class="mono">' + esc(r.depth) + '</td>' +
+          '<td class="mono">' + (r.n1 || '–') + '</td>' +
+          '<td class="mono">' + (r.n2 || '–') + '</td>' +
+          '<td class="mono">' + (r.n3 || '–') + '</td>' +
+          '<td class="mono">' + (eN != null ? eN : '–') + '</td>' +
+          '<td>' + esc(r.soil || '—') + '</td>' +
+          '<td class="mono">' + (qa != null ? qa.toFixed(2) : '–') + '</td>' +
+          '<td' + (cls ? ' style="color:' + cls.c + ';font-weight:600"' : '') + '>' + (cls ? cls.label : '—') + '</td>' +
+          '</tr>';
+      });
+      html += '</tbody></table></div>';
+
+      html += '<button class="btn-dark no-print" data-action="print-spt-table" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
+    }
+
+    html += '</div>';
+    return html;
+  }
+
+  // Litoloji tablosu: proje içindeki tüm sondaj kuyularının litoloji
+  // loglarını, Sondaj No sütunu kuyu bazında birleştirilmiş (rowspan) tek
+  // bir tabloda birleştirir.
+  function renderLitolojiTableView(project, boreholes) {
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn no-print" data-action="close-litoloji-table">' + ICONS.back + '</button>' +
+      '<span class="header-title">Litoloji Tablosu — ' + esc(project.name || 'İsimsiz proje') + '</span></div>';
+
+    html += '<div class="container" style="padding-top:20px">';
+
+    var relevant = boreholes.filter(function (b) { return (b.litolojiEntries || []).length > 0; });
+
+    if (!relevant.length) {
+      html += '<div class="empty-state">Bu projede henüz litoloji girişi yapılmış bir sondaj kuyusu yok.</div>';
+    } else {
+      html += '<div class="spt-table-wrap"><table class="spt-table"><thead><tr>' +
+        '<th>Sondaj No</th><th>Derinlik (m)</th><th>Litoloji</th>' +
+        '</tr></thead><tbody>';
+      relevant.forEach(function (b) {
+        var entries = (b.litolojiEntries || []).slice().sort(function (a, c) {
+          return parseFloat(a.derinlikBaslangic) - parseFloat(c.derinlikBaslangic);
+        });
+        entries.forEach(function (entry, i) {
+          html += '<tr>';
+          if (i === 0) html += '<td rowspan="' + entries.length + '" style="font-weight:600">' + (esc(b.sk) || '—') + '</td>';
+          html += '<td class="mono">' + esc(entry.derinlikBaslangic) + '-' + esc(entry.derinlikBitis) + '</td>';
+          html += '<td>' + esc(entry.aciklama || '—') + '</td>';
+          html += '</tr>';
+        });
+      });
+      html += '</tbody></table></div>';
+
+      html += '<button class="btn-dark no-print" data-action="print-litoloji-table" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
+    }
+
+    html += '</div>';
+    return html;
+  }
+
+  function renderDetailView() {
+    var bh = state.boreholes.find(function (b) { return b.id === state.selectedBoreholeId; });
+    if (!bh) { state.view = 'boreholes'; return renderBoreholesView(); }
+
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn" data-action="back-to-boreholes">' + ICONS.back + '</button>' +
+      '<span class="header-title">Sondaj Kuyusu Detayı</span></div>';
+
+    html += '<div class="container" style="padding-top:20px"><div class="stack">';
+
+    html += '<div class="grid-3">' +
+      '<label class="field"><span class="field-label">Ada</span><input class="input" id="f-ada" value="' + esc(bh.ada) + '" data-field="ada"></label>' +
+      '<label class="field"><span class="field-label">Parsel</span><input class="input" id="f-parsel" value="' + esc(bh.parsel) + '" data-field="parsel"></label>' +
+      '<label class="field"><span class="field-label">SK No</span><input class="input" id="f-sk" value="' + esc(bh.sk) + '" placeholder="SK-1" data-field="sk"></label>' +
+      '</div>';
+
+    html += '<label class="field"><span class="field-label">Temel derinliği Df (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-Df" value="' + esc(bh.Df) + '" data-field="Df"></label>';
+
+    html += '<div class="section"><p class="section-label">Aşama Durumu</p><div class="status-box">' + statusStepper(bh.status, 'normal') + '</div></div>';
+
+    html += '<div id="calc-result-wrap">' + renderCalcResultBlock(bh) + '</div>';
+
+    html += '<div class="section"><div class="section-head-row"><p class="section-label">SPT Ölçümleri</p>' +
+      '<button class="btn-mini" data-action="open-spt-table">' + ICONS.table + '<span>SPT Tablosu Oluştur</span></button></div>';
+    html += renderKuyuStrip(bh);
+    html += renderReadingsList(bh);
+    html += '<div class="row-2">' +
+      '<input class="input mono" style="width:90px" type="number" inputmode="decimal" placeholder="Derinlik (m)" id="nr-depth" value="' + esc(nextSptDepth(bh)) + '">' +
+      '<input class="input" placeholder="Zemin tipi" id="nr-soil"></div>' +
+      '<label class="btn-video" id="video-capture-label">' + ICONS.camera + '<span id="video-capture-text">Video Ekle</span>' +
+      '<input type="file" accept="video/*" capture="environment" id="video-capture-input" style="display:none"></label>' +
+      '<p class="hint">Darbe sayısı — her 15 cm\'lik aralık (N = 2. + 3. aralık toplamı)</p>' +
+      '<div class="row-3">' +
+      '<input class="input mono" style="flex:1" type="number" inputmode="numeric" placeholder="0-15" id="nr-n1">' +
+      '<input class="input mono" style="flex:1" type="number" inputmode="numeric" placeholder="15-30" id="nr-n2">' +
+      '<input class="input mono" style="flex:1" type="number" inputmode="numeric" placeholder="30-45" id="nr-n3">' +
+      '</div>' +
+      '<button class="btn-dark" data-action="add-reading">Ölçüm Ekle</button>' +
+      '</div>';
+
+    html += '<div class="section"><p class="section-label">UD Numuneleri</p>';
+    html += renderUdSamplesList(bh);
+    html += '<div class="row-2">' +
+      '<input class="input mono" style="width:90px" type="number" inputmode="decimal" placeholder="Derinlik (m)" id="ud-depth">' +
+      '<input class="input" placeholder="Zemin tipi" id="ud-soil"></div>' +
+      '<button class="btn-dark" data-action="add-ud">UD Numunesi Ekle</button>' +
+      '</div>';
+
+    html += '<div class="section"><p class="section-label">Litoloji</p>';
+    html += renderLitolojiList(bh);
+    html += '<div class="row-2">' +
+      '<input class="input mono" style="width:90px" type="number" inputmode="decimal" placeholder="Başl. (m)" id="lit-start">' +
+      '<input class="input mono" style="width:90px" type="number" inputmode="decimal" placeholder="Bitiş (m)" id="lit-end">' +
+      '</div>' +
+      '<input class="input" placeholder="Litoloji açıklaması" id="lit-desc" style="margin-bottom:8px">' +
+      '<button class="btn-dark" data-action="add-litoloji" style="margin-top:0">Litoloji Ekle</button>' +
+      '</div>';
+
+    html += '<label class="field"><span class="field-label">Konum</span><div class="location-wrap">' + ICONS.pin +
+      '<input class="input" id="f-location" value="' + esc(bh.location) + '" placeholder="Koordinat veya tarif" data-field="location"></div></label>';
+
+    html += '<label class="field"><span class="field-label">Notlar</span><textarea class="input" id="f-notes" placeholder="Saha notları..." data-field="notes">' + esc(bh.notes) + '</textarea></label>';
+
+    html += '<p class="disclaimer">Hesaplama Meyerhof (1956/74) basitleştirilmiş SPT formülüne ve 25 mm oturma kabulüne dayanır. Rapora geçirmeden önce firma standardınla karşılaştır.</p>';
+
+    html += '<button class="btn-danger" data-action="delete-borehole" style="margin-top:4px">Sondaj Kuyusunu Sil</button>';
+
+    html += '</div></div>';
+    return html;
+  }
+
+  // ---------- Render + olay bağlama ----------
+  function render() {
+    var root = document.getElementById('app');
+    if (state.view === 'projects') root.innerHTML = renderProjectsView();
+    else if (state.view === 'boreholes') root.innerHTML = renderBoreholesView();
+    else if (state.view === 'detail') root.innerHTML = renderDetailView();
+    else if (state.view === 'spt-table') {
+      var bhForTable = state.boreholes.find(function (b) { return b.id === state.selectedBoreholeId; });
+      if (bhForTable) root.innerHTML = renderSptTableView(bhForTable);
+      else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
+    } else if (state.view === 'litoloji-table') {
+      var projForTable = state.projects.find(function (p) { return p.id === state.selectedProjectId; });
+      if (projForTable) {
+        var projBoreholes = state.boreholes.filter(function (b) { return b.projectId === projForTable.id; });
+        root.innerHTML = renderLitolojiTableView(projForTable, projBoreholes);
+      } else { state.view = 'projects'; root.innerHTML = renderProjectsView(); }
+    }
+    bindLiveFieldListeners();
+  }
+
+  // Metin/sayı alanları: her tuş vuruşunda TÜM görünümü yeniden çizmek imleci/odağı
+  // kaybettirir. Bu yüzden bu alanlarda sadece durumu güncelleyip kaydediyoruz;
+  // gerekiyorsa (B/Df/metraj gibi) sadece bağımlı küçük bir bloğu tazeliyoruz.
+  function bindLiveFieldListeners() {
+    document.querySelectorAll('[data-field]').forEach(function (el) {
+      el.addEventListener('input', function () { handleFieldInput(el.getAttribute('data-field'), el.value); });
+    });
+  }
+
+  function currentProject() { return state.projects.find(function (p) { return p.id === state.selectedProjectId; }); }
+  function currentBorehole() { return state.boreholes.find(function (b) { return b.id === state.selectedBoreholeId; }); }
+  function hasAnySamples(bh) { return (bh.readings && bh.readings.length) || (bh.udSamples && bh.udSamples.length); }
+
+  function handleFieldInput(field, value) {
+    if (field === 'project-name') {
+      var p = currentProject();
+      if (p) { p.name = value; saveData(); }
+      return;
+    }
+    var bh = currentBorehole();
+    if (!bh) return;
+    if (field === 'ada' || field === 'parsel' || field === 'sk' || field === 'location' || field === 'notes') {
+      bh[field] = value;
+      saveData();
+    } else if (field === 'B' || field === 'Df') {
+      bh[field] = value;
+      saveData();
+      // Bağımlı hesaplamaları odak kaybetmeden tazele
+      var wrap = document.getElementById('calc-result-wrap');
+      if (wrap) wrap.innerHTML = renderCalcResultBlock(bh);
+      var list = document.getElementById('readings-list');
+      if (list) list.outerHTML = renderReadingsList(bh);
+    } else if (field === 'metraj') {
+      updateMetraj(bh, value);
+      var strip = document.getElementById('kuyu-strip');
+      if (strip) {
+        // metraj input'u yeniden basınca odak kaybolmasın diye sadece BAŞLANGIÇ/BİTİŞ metnini güncelle
+        var cells = strip.querySelectorAll('.kuyu-val.mono');
+        if (cells[0]) cells[0].textContent = formatDateTR(bh.kuyuBaslangic) || '—';
+        if (cells[1]) cells[1].textContent = formatDateTR(bh.kuyuBitis) || '—';
+      }
+    }
+  }
+
+  function updateMetraj(bh, value) {
+    bh.kuyuSonuMetraji = value;
+    if (!value) {
+      bh.kuyuBitis = null;
+    } else if (!bh.kuyuBitis) {
+      bh.kuyuBitis = todayISO();
+    }
+    saveData();
+  }
+
+  function exportData() {
+    var data = JSON.stringify({ projects: state.projects, boreholes: state.boreholes }, null, 2);
+    if (window.SahaNative) {
+      window.SahaNative.saveTextFile('saha-verisi-' + todayISO() + '.json', data, 'application/json');
+      return;
+    }
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'saha-verisi-' + todayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function importDataFromFile(file) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var data;
+      try {
+        data = JSON.parse(e.target.result);
+      } catch (err) {
+        alert('Dosya okunamadı — geçersiz format.');
+        return;
+      }
+      if (!data || !Array.isArray(data.projects) || !Array.isArray(data.boreholes)) {
+        alert('Bu dosya bir Saha Asistanı yedeği gibi görünmüyor.');
+        return;
+      }
+      var ok = confirm('Mevcut cihazdaki veriler bu dosyadakiyle değiştirilecek. Devam edilsin mi?');
+      if (!ok) return;
+      state.projects = data.projects;
+      state.boreholes = data.boreholes;
+      saveData();
+      render();
+    };
+    reader.onerror = function () { alert('Dosya okunamadı.'); };
+    reader.readAsText(file);
+  }
+
+  // ---------- Eylemler (tıklamalar) ----------
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var el = e.target.closest('[role="button"][data-action]');
+    if (!el) return;
+    e.preventDefault();
+    el.click();
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'import-file-input' && e.target.files && e.target.files[0]) {
+      importDataFromFile(e.target.files[0]);
+      e.target.value = '';
+    }
+    if (e.target && e.target.id === 'video-capture-input' && e.target.files && e.target.files[0]) {
+      var file = e.target.files[0];
+      var bh = currentBorehole();
+      if (!bh) return;
+      var depthEl = document.getElementById('nr-depth');
+      var depthVal = depthEl ? depthEl.value : '';
+      var filename = buildVideoFilename(bh, depthVal, file, 'SPT');
+      var txt = document.getElementById('video-capture-text');
+      var named = null;
+      try { named = new File([file], filename, { type: file.type || 'video/mp4' }); } catch (ex) { named = null; }
+      if (named && navigator.canShare && navigator.share && navigator.canShare({ files: [named] })) {
+        // iPhone: paylaşım menüsünden "Dosyalara Kaydet" ile tam adıyla kaydedilir.
+        // Kullanıcı kaydetmeyi tamamlayana kadar "kaydedildi" denmez.
+        showVideoSaveButton(named, filename);
+        if (txt) txt.textContent = '⚠ Henüz kaydedilmedi — aşağıdan kaydet';
+      } else {
+        triggerDownload(file, filename);
+        pendingVideoLabel = filename;
+        if (txt) txt.textContent = '✓ Kaydedildi: ' + filename;
+      }
+      e.target.value = '';
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    var id = el.getAttribute('data-id');
+
+    if (action === 'export-data') {
+      exportData();
+      return;
+    }
+
+    if (action === 'add-project') {
+      var p = { id: uid(), name: '' };
+      state.projects.push(p);
+      saveData();
+      state.selectedProjectId = p.id;
+      state.view = 'boreholes';
+      render();
+      var inp = document.getElementById('project-name-input');
+      if (inp) inp.focus();
+    } else if (action === 'open-project') {
+      state.selectedProjectId = id;
+      state.view = 'boreholes';
+      render();
+    } else if (action === 'back-to-projects') {
+      state.selectedProjectId = null;
+      state.view = 'projects';
+      render();
+    } else if (action === 'delete-project') {
+      state.boreholes = state.boreholes.filter(function (b) { return b.projectId !== state.selectedProjectId; });
+      state.projects = state.projects.filter(function (p) { return p.id !== state.selectedProjectId; });
+      saveData();
+      state.selectedProjectId = null;
+      state.view = 'projects';
+      render();
+    } else if (action === 'add-borehole') {
+      var b = {
+        id: uid(), projectId: state.selectedProjectId,
+        ada: '', parsel: '', sk: '', B: '3.5', Df: '2', location: '', notes: '',
+        status: { numune: false, rapor: false },
+        kuyuBaslangic: null, kuyuSonuMetraji: '', kuyuBitis: null,
+        readings: [], udSamples: [], litolojiEntries: [],
+      };
+      state.boreholes.push(b);
+      saveData();
+      pendingVideoLabel = null;
+      state.selectedBoreholeId = b.id;
+      state.view = 'detail';
+      render();
+    } else if (action === 'open-borehole') {
+      pendingVideoLabel = null;
+      state.selectedBoreholeId = id;
+      state.view = 'detail';
+      render();
+    } else if (action === 'back-to-boreholes') {
+      pendingVideoLabel = null;
+      state.selectedBoreholeId = null;
+      state.view = 'boreholes';
+      render();
+    } else if (action === 'delete-borehole') {
+      state.boreholes = state.boreholes.filter(function (b) { return b.id !== state.selectedBoreholeId; });
+      saveData();
+      state.selectedBoreholeId = null;
+      state.view = 'boreholes';
+      render();
+    } else if (action === 'toggle-status') {
+      var bh = currentBorehole();
+      var key = el.getAttribute('data-key');
+      if (bh) {
+        bh.status[key] = !bh.status[key];
+        saveData();
+        if (state.view === 'detail') render();
+      }
+    } else if (action === 'add-reading') {
+      var bh2 = currentBorehole();
+      if (!bh2) return;
+      var depth = document.getElementById('nr-depth').value;
+      if (!depth) return;
+      var wasEmpty = !hasAnySamples(bh2);
+      var reading = {
+        id: uid(), depth: depth,
+        n1: document.getElementById('nr-n1').value,
+        n2: document.getElementById('nr-n2').value,
+        n3: document.getElementById('nr-n3').value,
+        soil: document.getElementById('nr-soil').value,
+      };
+      if (pendingVideoLabel) { reading.videoLabel = pendingVideoLabel; pendingVideoLabel = null; }
+      if (wasEmpty) bh2.kuyuBaslangic = todayISO();
+      bh2.readings.push(reading);
+      saveData();
+      render();
+    } else if (action === 'remove-reading') {
+      var bh3 = currentBorehole();
+      if (!bh3) return;
+      bh3.readings = bh3.readings.filter(function (r) { return r.id !== id; });
+      if (!hasAnySamples(bh3)) bh3.kuyuBaslangic = null;
+      saveData();
+      render();
+    } else if (action === 'add-ud') {
+      var bh4 = currentBorehole();
+      if (!bh4) return;
+      var udDepth = document.getElementById('ud-depth').value;
+      if (!udDepth) return;
+      var wasEmptyUd = !hasAnySamples(bh4);
+      var sample = { id: uid(), depth: udDepth, soil: document.getElementById('ud-soil').value };
+      if (wasEmptyUd) bh4.kuyuBaslangic = todayISO();
+      if (!bh4.udSamples) bh4.udSamples = [];
+      bh4.udSamples.push(sample);
+      saveData();
+      render();
+    } else if (action === 'remove-ud') {
+      var bh5 = currentBorehole();
+      if (!bh5) return;
+      bh5.udSamples = (bh5.udSamples || []).filter(function (u) { return u.id !== id; });
+      if (!hasAnySamples(bh5)) bh5.kuyuBaslangic = null;
+      saveData();
+      render();
+    } else if (action === 'add-litoloji') {
+      var bh6 = currentBorehole();
+      if (!bh6) return;
+      var litStart = document.getElementById('lit-start').value;
+      var litEnd = document.getElementById('lit-end').value;
+      if (!litStart || !litEnd) return;
+      var litEntry = { id: uid(), derinlikBaslangic: litStart, derinlikBitis: litEnd, aciklama: document.getElementById('lit-desc').value };
+      if (!bh6.litolojiEntries) bh6.litolojiEntries = [];
+      bh6.litolojiEntries.push(litEntry);
+      saveData();
+      render();
+    } else if (action === 'remove-litoloji') {
+      var bh7 = currentBorehole();
+      if (!bh7) return;
+      bh7.litolojiEntries = (bh7.litolojiEntries || []).filter(function (e) { return e.id !== id; });
+      saveData();
+      render();
+    } else if (action === 'open-spt-table') {
+      state.view = 'spt-table';
+      render();
+    } else if (action === 'close-spt-table') {
+      state.view = 'detail';
+      render();
+    } else if (action === 'print-spt-table') {
+      if (window.SahaNative) window.SahaNative.printPage('SPT Tablosu'); else window.print();
+    } else if (action === 'open-litoloji-table') {
+      state.view = 'litoloji-table';
+      render();
+    } else if (action === 'close-litoloji-table') {
+      state.view = 'boreholes';
+      render();
+    } else if (action === 'print-litoloji-table') {
+      if (window.SahaNative) window.SahaNative.printPage('Litoloji Tablosu'); else window.print();
+    }
+  });
+
+  // ---------- Android uygulaması köprüsü ----------
+  // Uygulama içinde çalışırken video telefonun kendi kamerasıyla çekilir,
+  // kamera kendi kopyasını galeriye kaydeder, uygulama da ayrıca
+  // Movies/SahaAsistani klasörüne doğru adla bir kopya daha koyar.
+  if (window.SahaNative) {
+    document.addEventListener('click', function (e) {
+      var lbl = e.target.closest && e.target.closest('#video-capture-label');
+      if (!lbl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var bh = currentBorehole();
+      if (!bh) return;
+      var depthEl = document.getElementById('nr-depth');
+      var depthVal = depthEl ? depthEl.value : '';
+      var filename = buildVideoFilename(bh, depthVal, null, 'SPT');
+      var txt = document.getElementById('video-capture-text');
+      if (txt) txt.textContent = 'Kamera açılıyor…';
+      window.SahaNative.captureVideo(filename);
+    }, true);
+
+    window.__onVideoSaved = function (ok, filename, message) {
+      var txt = document.getElementById('video-capture-text');
+      if (ok) {
+        pendingVideoLabel = filename;
+        if (txt) txt.textContent = '✓ Kaydedildi: ' + filename;
+      } else {
+        if (txt) txt.textContent = 'Video Ekle';
+        if (message) alert(message);
+      }
+    };
+
+    // Telefonun geri tuşu: bir üst ekrana döner, en üstteyse uygulamadan çıkar.
+    window.__nativeBack = function () {
+      if (state.view === 'spt-table') { state.view = 'detail'; }
+      else if (state.view === 'litoloji-table') { state.view = 'boreholes'; }
+      else if (state.view === 'detail') { pendingVideoLabel = null; state.selectedBoreholeId = null; state.view = 'boreholes'; }
+      else if (state.view === 'boreholes') { state.selectedProjectId = null; state.view = 'projects'; }
+      else { return false; }
+      render();
+      window.scrollTo(0, 0);
+      return true;
+    };
+  }
+
+  render();
+
+  } catch (err) {
+    var appEl = document.getElementById('app');
+    if (appEl) {
+      appEl.innerHTML = '<div style="padding:24px;font-family:sans-serif;max-width:480px;margin:0 auto;">' +
+        '<h2 style="color:#A6382F;margin-bottom:8px;">Bir sorun oluştu</h2>' +
+        '<p style="color:#2A2622;line-height:1.6;font-family:ui-monospace,monospace;font-size:13px;background:#F3E1DE;padding:10px;border-radius:8px;">' +
+        (err && err.message ? String(err.message).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : 'Bilinmeyen hata') +
+        '</p>' +
+        '<p style="color:#6B6459;font-size:13px;line-height:1.6;margin-top:16px;">Bu ekranın görüntüsünü paylaşırsan sorunu çözebiliriz.</p>' +
+        '</div>';
+    }
+  }
+})();
+</script>
+<script>
+  // PWA: servis çalışanını kaydet (çevrimdışı çalışma + ana ekrana ekleme için)
+  if ('serviceWorker' in navigator && !window.SahaNative && location.protocol !== 'file:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function (err) {
+        console.error('Service worker kaydı başarısız', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
