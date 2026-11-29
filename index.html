@@ -304,6 +304,7 @@
   function buildVideoFilename(bh, depth, file, kind) {
     var skPart = safeFilenamePart(bh.sk) || safeFilenamePart(bh.ada) || 'SK';
     var depthPart = safeFilenamePart(depth) || 'derinlik';
+    var projPart = videoProjectPart(bh);
     var ext = 'mp4';
     if (file && file.name) {
       var m = file.name.match(/\.([a-zA-Z0-9]+)$/);
@@ -312,7 +313,19 @@
       var tm = file.type.match(/video\/([a-zA-Z0-9]+)/);
       if (tm) ext = tm[1] === 'quicktime' ? 'mov' : tm[1];
     }
-    return skPart + '_' + depthPart + 'm_' + (kind || 'SPT') + '.' + ext;
+    return (projPart ? projPart + '_' : '') + skPart + '_' + depthPart + 'm_' + (kind || 'SPT') + '.' + ext;
+  }
+
+  function videoProjectPart(bh) {
+    var pr = state.projects.find(function (p) { return p.id === bh.projectId; });
+    return pr ? safeFilenamePart(pr.name) : '';
+  }
+
+  // Android uygulamasında videonun konacağı alt klasör: Proje/SK
+  function videoFolderFor(bh) {
+    var proj = videoProjectPart(bh) || 'Proje';
+    var sk = safeFilenamePart(bh.sk) || safeFilenamePart(bh.ada) || 'SK';
+    return proj + '/' + sk;
   }
 
   function showVideoSaveButton(namedFile, filename) {
@@ -1002,7 +1015,8 @@
       var filename = buildVideoFilename(bh, depthVal, null, 'SPT');
       var txt = document.getElementById('video-capture-text');
       if (txt) txt.textContent = 'Kamera açılıyor…';
-      window.SahaNative.captureVideo(filename);
+      if (window.SahaNative.captureVideoInFolder) window.SahaNative.captureVideoInFolder(filename, videoFolderFor(bh));
+      else window.SahaNative.captureVideo(filename);
     }, true);
 
     window.__onVideoSaved = function (ok, filename, message) {
