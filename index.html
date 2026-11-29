@@ -157,6 +157,17 @@
     body, .container { background:#fff !important; }
     .spt-table-wrap { padding:0; }
   }
+  .finish-box { margin:18px 0 12px; padding:14px; border-radius:12px; background:var(--surface); border:1px solid var(--line); }
+  .finish-box.done { background:var(--good-soft); border-color:var(--good); }
+  .finish-title { font-size:14px; font-weight:700; color:var(--ink); margin-bottom:10px; }
+  .finish-box.done .finish-title { color:var(--good); }
+  .finish-row { display:flex; gap:8px; align-items:center; }
+  .btn-finish { flex:1; padding:12px; border-radius:10px; border:0; background:var(--good); color:#fff; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .btn-reopen { width:100%; margin-top:10px; padding:10px; border-radius:10px; background:transparent; color:var(--ink-muted); border:1px solid var(--line); font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; }
+  .bh-tag { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .bh-tag.done { background:var(--good-soft); color:var(--good); }
+  .bh-tag.open { background:var(--accent-soft); color:var(--accent); }
+  .bh-summary { font-size:13px; color:var(--ink-muted); margin:0 0 10px; }
   .btn-danger {
     width:100%; padding:10px; border-radius:10px; background:transparent; color:var(--weak);
     border:1px solid rgba(166,56,47,.33); font-size:13px; font-weight:600; cursor:pointer;
@@ -448,6 +459,8 @@
     if (boreholes.length === 0) {
       html += '<div class="empty-state">Bu projede henüz sondaj kuyusu eklenmedi.</div>';
     } else {
+      var doneCount = boreholes.filter(function (b) { return !!b.kuyuBitis; }).length;
+      html += '<p class="bh-summary">' + boreholes.length + ' kuyu · ' + doneCount + ' bitti · ' + (boreholes.length - doneCount) + ' devam ediyor</p>';
       html += '<div class="card-list">';
       boreholes.forEach(function (b) {
         var gov = governingFor(b);
@@ -458,7 +471,10 @@
         var subtitle = subtitleParts.join(' · ') || 'Ada/Parsel girilmedi';
         html += '<div class="card" role="button" tabindex="0" data-action="open-borehole" data-id="' + b.id + '" style="border-left:4px solid ' + (cls ? cls.c : 'var(--line)') + '">' +
           '<div class="card-row"><div style="min-width:0"><p class="card-title">' + (esc(b.sk) || 'İsimsiz SK') + '</p>' +
-          '<p class="card-sub">' + subtitle + '</p></div>' +
+          '<p class="card-sub">' + subtitle + '</p>' +
+          (b.kuyuBitis ? '<span class="bh-tag done">✓ Bitti · ' + (esc(b.kuyuSonuMetraji) || '?') + ' m · ' + formatDateTR(b.kuyuBitis) + '</span>'
+                       : '<span class="bh-tag open">Devam ediyor</span>') +
+          '</div>' +
           (cls ? '<div class="qa-badge"><p class="val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
           '</div><div style="margin-top:12px">' + statusStepper(b.status, 'compact') + '</div></div>';
       });
@@ -478,6 +494,33 @@
       '<p class="result-label" style="color:' + cls.c + '">Kritik Taşıma Gücü</p>' +
       '<p class="result-val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + ' <span class="unit">kg/cm²</span></p>' +
       '<p class="result-cls" style="color:' + cls.c + '">' + cls.label + '</p></div>';
+  }
+
+  function deepestDepth(bh) {
+    var max = 0;
+    function take(v) { var n = parseFloat(String(v || '').replace(',', '.')); if (!isNaN(n) && n > max) max = n; }
+    (bh.readings || []).forEach(function (x) { take(x.depth); });
+    (bh.udSamples || []).forEach(function (x) { take(x.depth); });
+    (bh.litolojiEntries || []).forEach(function (x) { take(x.derinlikBitis); });
+    return max > 0 ? String(max) : '';
+  }
+
+  function renderFinishBox(bh) {
+    if (bh.kuyuBitis) {
+      return '<div class="finish-box done" id="finish-box">' +
+        '<p class="finish-title">✓ Kuyu tamamlandı' + (bh.kuyuSonuMetraji ? ' — ' + esc(bh.kuyuSonuMetraji) + ' m' : '') + '</p>' +
+        '<label class="field" style="margin:0"><span class="field-label">Bitiş tarihi (değiştirilebilir)</span>' +
+        '<input class="input mono" type="date" id="finish-date" value="' + esc(bh.kuyuBitis) + '" data-field="bitis"></label>' +
+        '<button class="btn-reopen" data-action="reopen-borehole">Kuyuyu yeniden aç</button>' +
+        '</div>';
+    }
+    var suggested = bh.kuyuSonuMetraji || deepestDepth(bh);
+    return '<div class="finish-box" id="finish-box">' +
+      '<p class="finish-title">Kuyu sonu</p>' +
+      '<div class="finish-row">' +
+      '<input class="input mono" style="width:110px;margin:0" type="number" inputmode="decimal" step="0.1" id="finish-metraj" placeholder="Metraj (m)" value="' + esc(suggested) + '">' +
+      '<button class="btn-finish" data-action="finish-borehole">✓ Kuyuyu Bitir</button>' +
+      '</div></div>';
   }
 
   function renderKuyuStrip(bh) {
@@ -685,6 +728,8 @@
 
     html += '<p class="disclaimer">Hesaplama Meyerhof (1956/74) basitleştirilmiş SPT formülüne ve 25 mm oturma kabulüne dayanır. Rapora geçirmeden önce firma standardınla karşılaştır.</p>';
 
+    html += renderFinishBox(bh);
+
     html += '<button class="btn-danger" data-action="delete-borehole" style="margin-top:4px">Sondaj Kuyusunu Sil</button>';
 
     html += '</div></div>';
@@ -743,6 +788,15 @@
       if (wrap) wrap.innerHTML = renderCalcResultBlock(bh);
       var list = document.getElementById('readings-list');
       if (list) list.outerHTML = renderReadingsList(bh);
+    } else if (field === 'bitis') {
+      if (!value) return; // tarih silinemez; kuyuyu açmak için "yeniden aç" kullanılır
+      bh.kuyuBitis = value;
+      saveData();
+      var strip2 = document.getElementById('kuyu-strip');
+      if (strip2) {
+        var cells2 = strip2.querySelectorAll('.kuyu-val.mono');
+        if (cells2[1]) cells2[1].textContent = formatDateTR(bh.kuyuBitis) || '—';
+      }
     } else if (field === 'metraj') {
       updateMetraj(bh, value);
       var strip = document.getElementById('kuyu-strip');
@@ -756,13 +810,11 @@
   }
 
   function updateMetraj(bh, value) {
+    // Bitiş tarihi artık sadece "Kuyuyu Bitir" ile atanıyor.
     bh.kuyuSonuMetraji = value;
-    if (!value) {
-      bh.kuyuBitis = null;
-    } else if (!bh.kuyuBitis) {
-      bh.kuyuBitis = todayISO();
-    }
     saveData();
+    var fm = document.getElementById('finish-metraj');
+    if (fm) fm.value = value;
   }
 
   function exportData() {
@@ -903,6 +955,27 @@
       pendingVideoLabel = null;
       state.selectedBoreholeId = null;
       state.view = 'boreholes';
+      render();
+    } else if (action === 'finish-borehole') {
+      var bhF = currentBorehole();
+      if (!bhF) return;
+      var fmEl = document.getElementById('finish-metraj');
+      var fVal = fmEl ? fmEl.value.trim() : '';
+      if (!fVal) { alert('Önce kuyu sonu metrajını gir.'); if (fmEl) fmEl.focus(); return; }
+      bhF.kuyuSonuMetraji = fVal;
+      if (!bhF.kuyuBitis) bhF.kuyuBitis = todayISO();
+      saveData();
+      pendingVideoLabel = null;
+      state.selectedBoreholeId = null;
+      state.view = 'boreholes';
+      render();
+      window.scrollTo(0, 0);
+    } else if (action === 'reopen-borehole') {
+      var bhR = currentBorehole();
+      if (!bhR) return;
+      if (!confirm('Kuyu yeniden açılsın mı? Bitiş tarihi silinecek, girilen veriler korunur.')) return;
+      bhR.kuyuBitis = null;
+      saveData();
       render();
     } else if (action === 'delete-borehole') {
       state.boreholes = state.boreholes.filter(function (b) { return b.id !== state.selectedBoreholeId; });
