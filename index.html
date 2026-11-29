@@ -933,9 +933,20 @@
       state.view = 'projects';
       render();
     } else if (action === 'add-borehole') {
+      // Aynı projedeki son kuyunun Ada/Parsel'i yeni kuyuya taşınır,
+      // SK numarası bir artırılır (SK-1 -> SK-2). Hepsi elle değiştirilebilir.
+      var prevList = state.boreholes.filter(function (x) { return x.projectId === state.selectedProjectId; });
+      var prev = prevList.length ? prevList[prevList.length - 1] : null;
+      var nextSk = '';
+      if (prev && prev.sk) {
+        var mSk = String(prev.sk).match(/^(.*?)(\d+)(\D*)$/);
+        if (mSk) nextSk = mSk[1] + (parseInt(mSk[2], 10) + 1) + mSk[3];
+      } else if (!prev) {
+        nextSk = 'SK-1';
+      }
       var b = {
         id: uid(), projectId: state.selectedProjectId,
-        ada: '', parsel: '', sk: '', B: '3.5', Df: '2', location: '', notes: '',
+        ada: prev ? (prev.ada || '') : '', parsel: prev ? (prev.parsel || '') : '', sk: nextSk, B: '3.5', Df: '2', location: '', notes: '',
         status: { numune: false, rapor: false },
         kuyuBaslangic: null, kuyuSonuMetraji: '', kuyuBitis: null,
         readings: [], udSamples: [], litolojiEntries: [],
