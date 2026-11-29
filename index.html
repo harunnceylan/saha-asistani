@@ -822,7 +822,9 @@
       '</div>';
 
     html += '<label class="field"><span class="field-label">Konum</span><div class="location-wrap">' + ICONS.pin +
-      '<input class="input" id="f-location" value="' + esc(bh.location) + '" placeholder="Koordinat veya tarif" data-field="location"></div></label>';
+      '<input class="input" id="f-location" value="' + esc(bh.location) + '" placeholder="Koordinat veya tarif" data-field="location"></div></label>' +
+      '<button class="btn-video" data-action="get-location" id="loc-btn" style="margin-top:8px">' + ICONS.pin + '<span id="loc-btn-text">Şu Anki Konumu Al</span></button>' +
+      '<p class="hint" id="loc-hint">WGS84 enlem, boylam (± doğruluk). GPS internet olmadan da çalışır; açık alanda daha doğru sonuç verir.</p>';
 
     html += '<label class="field"><span class="field-label">Notlar</span><textarea class="input" id="f-notes" placeholder="Saha notları..." data-field="notes">' + esc(bh.notes) + '</textarea></label>';
 
@@ -1067,6 +1069,8 @@
       state.selectedBoreholeId = null;
       state.view = 'boreholes';
       render();
+    } else if (action === 'get-location') {
+      getLocation();
     } else if (action === 'finish-borehole') {
       var bhF = currentBorehole();
       if (!bhF) return;
@@ -1181,6 +1185,62 @@
       if (window.SahaNative) window.SahaNative.printPage('Litoloji Tablosu'); else window.print();
     }
   });
+
+  // ---------- Konum (GPS) ----------
+  var locBusy = false;
+  var locTargetId = null; // konum istenen kuyu (bu arada başka kuyuya geçilse bile doğru kuyuya yazılır)
+  function setLocText(t) { var el = document.getElementById('loc-btn-text'); if (el) el.textContent = t; }
+  function applyLocation(lat, lon, acc) {
+    var bh = state.boreholes.find(function (b) { return b.id === locTargetId; });
+    if (!bh) return;
+    var txt = Number(lat).toFixed(6) + ', ' + Number(lon).toFixed(6) + ' (±' + Math.round(acc) + ' m)';
+    bh.location = txt;
+    bh.coords = { lat: Number(lat), lon: Number(lon), acc: Math.round(acc), at: new Date().toISOString() };
+    saveData();
+    var cur = currentBorehole();
+    if (!cur || cur.id !== bh.id) return;
+    var inp = document.getElementById('f-location');
+    if (inp) inp.value = txt;
+    setLocText(acc > 20 ? '⚠ Doğruluk düşük (±' + Math.round(acc) + ' m) — tekrar dene' : '✓ Konum alındı — yenile');
+  }
+  function locationFailed(msg) {
+    setLocText('Şu Anki Konumu Al');
+    alert(msg || 'Konum alınamadı. Telefonun konum servisini açıp, uygulamaya konum izni verdiğinden emin ol.');
+  }
+  window.__onNativeLocation = function (ok, lat, lon, acc, msg) {
+    locBusy = false;
+    if (ok) applyLocation(lat, lon, acc); else locationFailed(msg);
+  };
+  function getLocation() {
+    if (locBusy) return;
+    var bh = currentBorehole();
+    if (!bh) return;
+    if (bh.location && !confirm('Mevcut konum yeni koordinatla değiştirilsin mi?\n\n' + bh.location)) return;
+    locBusy = true;
+    locTargetId = bh.id;
+    setLocText('Konum alınıyor… (en fazla 20 sn)');
+    if (window.SahaNative && window.SahaNative.getLocation) { window.SahaNative.getLocation(); return; }
+    if (!navigator.geolocation) { locBusy = false; locationFailed('Bu cihaz konum desteklemiyor.'); return; }
+    // En iyi okumayı birkaç saniye bekle (ilk okuma genelde kaba olur)
+    var best = null, watchId = null, finished = false;
+    function finish() {
+      if (finished) return; finished = true; locBusy = false;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (best) applyLocation(best.latitude, best.longitude, best.accuracy);
+      else locationFailed();
+    }
+    watchId = navigator.geolocation.watchPosition(function (pos) {
+      if (!best || pos.coords.accuracy < best.accuracy) best = pos.coords;
+      setLocText('Konum alınıyor… ±' + Math.round(best.accuracy) + ' m');
+      if (best.accuracy <= 8) finish();
+    }, function (err) {
+      if (best) { finish(); return; }
+      finished = true; locBusy = false;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      locationFailed(err && err.code === 1 ? 'Konum izni verilmedi. Ayarlar → Gizlilik → Konum Servisleri → Safari Web Siteleri → "Kullanırken" seç.' : null);
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    setTimeout(finish, 15000);
+  }
 
   // ---------- Android uygulaması köprüsü ----------
   // Uygulama içinde çalışırken video telefonun kendi kamerasıyla çekilir,
