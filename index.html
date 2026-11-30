@@ -668,11 +668,16 @@
   // N_ort: arazi SPT-N ortalaması (seçime göre tüm deneyler / temel altı / elle)
   // Kd: rapordaki uygulamada 1 ; istenirse 1 + 0,33·Df/B ≤ 1,33
   function nOrtFor(bh) {
-    var mode = bh.nOrtMode || 'all';
+    var mode = bh.nOrtMode || 'belowAll';
     if (mode === 'manual') { var m = num(bh.nOrtManual); return isNaN(m) ? null : { n: m, src: 'elle girildi', list: [] }; }
     var B = num(bh.B), Df = num(bh.Df);
     var rs = (bh.readings || []).filter(function (r) { return effectiveN(r) != null; });
     var lbl = 'tüm SPT deneyleri';
+    if (mode === 'belowAll') {
+      if (isNaN(Df)) return { n: NaN, src: 'Df girilmedi', list: [], needDf: true };
+      rs = rs.filter(function (r) { return num(r.depth) >= Df - 0.001; });
+      lbl = 'temel altı, ' + depthStr(Df) + ' m ve aşağısı';
+    }
     if (mode === 'below' && !isNaN(Df)) {
       var top = Df, bot = Df + (isNaN(B) ? 0 : 2 * B);
       rs = rs.filter(function (r) { var d = num(r.depth); return d >= top - 0.001 && d <= bot + 0.001; });
@@ -684,7 +689,7 @@
   }
   function bearingFor(bh) {
     var no = nOrtFor(bh), B = num(bh.B), Df = num(bh.Df);
-    if (!no || isNaN(B) || B <= 0) return null;
+    if (!no || no.needDf || isNaN(no.n) || isNaN(B) || B <= 0) return null;
     var Kd = bh.kdUse ? Math.min(1 + 0.33 * ((isNaN(Df) ? 0 : Df) / B), 1.33) : 1;
     var nR = Math.round(no.n);                      // raporlarda N_ort tam sayıya yuvarlanıyor
     var qa = B > 1.2 ? 8 * nR * Math.pow((B + 0.3) / B, 2) * Kd : 12 * nR * Kd;
@@ -701,14 +706,15 @@
     var html = '<div class="panel" style="margin-top:0"><div class="panel-head"><span class="panel-icon">' + ICONS.ruler + '</span><p class="panel-title">Taşıma Gücü (Meyerhof)</p></div>';
     html += '<div class="grid-2">' +
       '<label class="field"><span class="field-label">N_ort seçimi</span><select class="input" data-field="nOrtMode">' +
-      '<option value="all"' + ((bh.nOrtMode || 'all') === 'all' ? ' selected' : '') + '>Tüm SPT ortalaması</option>' +
-      '<option value="below"' + (bh.nOrtMode === 'below' ? ' selected' : '') + '>Temel altı (Df … Df+2B)</option>' +
+      '<option value="belowAll"' + ((bh.nOrtMode || 'belowAll') === 'belowAll' ? ' selected' : '') + '>Temel altı (Df ve aşağısı)</option>' +
+      '<option value="below"' + (bh.nOrtMode === 'below' ? ' selected' : '') + '>Temel altı etki derinliği (Df … Df+2B)</option>' +
+      '<option value="all"' + (bh.nOrtMode === 'all' ? ' selected' : '') + '>Tüm SPT ortalaması</option>' +
       '<option value="manual"' + (bh.nOrtMode === 'manual' ? ' selected' : '') + '>Elle gir</option></select></label>' +
       '<label class="field"><span class="field-label">N_ort (elle)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(bh.nOrtManual || '') + '" data-field="nOrtManual"' + (bh.nOrtMode === 'manual' ? '' : ' disabled') + '></label>' +
       '</div>' +
       '<label class="refu-toggle" style="margin:10px 0"><input type="checkbox" data-action="toggle-kd"' + (bh.kdUse ? ' checked' : '') + '><span>Derinlik faktörü Kd = 1 + 0,33·Df/B (≤ 1,33)</span></label>';
     if (!b) {
-      html += '<p class="hint">Hesap için temel genişliği B ve en az bir SPT değeri gerekli.</p></div>';
+      html += '<p class="hint">Hesap için temel genişliği B, temel derinliği Df ve Df’nin altında en az bir SPT değeri gerekli.</p></div>';
       return html;
     }
     html += '<div class="calc-line mono">q<sub>a</sub> = 8 × ' + b.nR + ' × ((' + trNum(b.B, 1) + ' + 0,3) / ' + trNum(b.B, 1) + ')² × ' + trNum(b.Kd, 2) +
