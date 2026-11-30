@@ -241,6 +241,25 @@
   .coord-map { display:inline-block; margin-top:6px; font-size:13px; font-weight:600; color:var(--accent); text-decoration:none; }
   .plan-svg { width:100%; height:auto; display:block; }
 
+
+  /* ---------- Sandık ölçümü ---------- */
+  .cb-callout { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:var(--accent-soft); color:var(--accent); font-size:15px; }
+  .cb-photo-wrap { width:100%; border-radius:10px; overflow:hidden; background:#000; }
+  #cb-photo-canvas { display:block; width:100%; touch-action:manipulation; cursor:crosshair; }
+  .cb-modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .cb-mode { min-height:48px; border-radius:10px; border:1px solid var(--line); background:#FAF9F6; font-family:inherit; font-size:14px; font-weight:700; color:var(--ink); cursor:pointer; }
+  .cb-mode.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .cb-row { margin-bottom:14px; }
+  .cb-row-head { display:flex; justify-content:space-between; font-size:12px; color:var(--ink-muted); margin-bottom:4px; gap:8px; }
+  .cb-row-head span:last-child { color:var(--ink); font-weight:600; }
+  .cb-strip { display:block; width:100%; border-radius:6px; touch-action:manipulation; cursor:crosshair; background:#222; }
+  .cb-scale { display:flex; justify-content:space-between; font-size:10px; color:var(--ink-faint); margin-top:2px; }
+  .cb-total { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+  .cb-total > div { background:#FAF9F6; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; }
+  .cb-total span { display:block; font-size:11px; color:var(--ink-faint); font-weight:600; }
+  .cb-total b { display:block; font-size:17px; margin-top:2px; }
+  .cb-total em { display:block; font-style:normal; font-size:10px; color:var(--ink-muted); }
+
   /* ---------- Sondaj logu ---------- */
   .log-page { max-width:760px; margin:0 auto; padding:16px 12px 8px; background:#fff; color:#1E1B18; font-size:11px; }
   .log-head { border:1.5px solid #1E1B18; margin-bottom:6px; }
@@ -1086,6 +1105,7 @@
       '<input class="input" placeholder="Açıklama (ör. çatlaklı kireçtaşı)" id="kr-desc" style="margin-bottom:8px">' +
       '<p class="hint">Karot: alınan toplam karot boyu · RQD parça: 10 cm’den uzun parçaların toplamı. TCR ve RQD otomatik hesaplanır.</p>' +
       '<button class="btn-dark" data-action="add-karot" style="margin-top:0">Manevra Ekle</button>' +
+      '<button class="btn-video" data-action="open-corebox" style="margin-top:10px">' + ICONS.ruler + '<span>Sandık Fotoğrafından TCR / RQD Ölç</span></button>' +
       '<label class="btn-video" id="sandik-label" style="margin-top:10px">' + ICONS.photo + '<span id="sandik-text">' + sandikLabel(bh) + '</span>' +
       '<input type="file" accept="image/*" capture="environment" id="sandik-input" style="display:none"></label>' +
       '</div>';
@@ -1687,6 +1707,469 @@
   }
 
 
+  // =====================================================================
+  //  SANDIK FOTOĞRAFINDAN TCR / RQD (yarı otomatik)
+  //  1) Fotoğraf  2) 4 köşe (perspektif düzeltme)  3) kırık/kayıp işaretleme
+  // =====================================================================
+  var CB_W = 1000;          // 1 m = 1000 px (1 px = 1 mm)
+  var CB_RH = 120;          // her bölme şeridinin yüksekliği (px)
+  var cb = null;            // ekran durumu (kalıcı değil)
+
+  function cbNew(bh) {
+    var runs = (bh.karotRuns || []).slice().sort(function (a, b) { return num(a.bas) - num(b.bas); });
+    var start = bh.lastBoxEnd ? num(bh.lastBoxEnd) : (runs.length ? num(runs[0].bas) : NaN);
+    var rows = 4;
+    return {
+      bhId: bh.id, img: null, srcW: 0, srcH: 0, corners: [], rows: rows,
+      start: isNaN(start) ? '' : depthStr(start),
+      end: isNaN(start) ? '' : depthStr(start + rows),
+      strips: null, breaks: [], losses: [], mode: 'break', pendingLoss: null
+    };
+  }
+
+  function renderCoreBoxView(bh) {
+    if (!cb || cb.bhId !== bh.id) cb = cbNew(bh);
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn" data-action="close-corebox">' + ICONS.back + '</button>' +
+      '<span class="header-title">Sandıktan TCR / RQD — ' + esc(bh.sk || 'SK') + '</span></div>';
+    html += '<div class="container" style="padding-top:16px">';
+
+    // Adım 1
+    html += '<div class="panel" style="margin-top:0"><div class="panel-head"><span class="panel-icon">' + ICONS.photo + '</span><p class="panel-title">1. Sandık bilgisi ve fotoğraf</p></div>' +
+      '<div class="grid-3">' +
+      '<label class="field"><span class="field-label">Bölme sayısı</span><input class="input mono" type="number" inputmode="numeric" id="cb-rows" value="' + cb.rows + '"></label>' +
+      '<label class="field"><span class="field-label">Başlangıç (m)</span><input class="input mono" type="number" inputmode="decimal" id="cb-start" value="' + esc(cb.start) + '"></label>' +
+      '<label class="field"><span class="field-label">Bitiş (m)</span><input class="input mono" type="number" inputmode="decimal" id="cb-end" value="' + esc(cb.end) + '"></label>' +
+      '</div>' +
+      '<p class="hint" style="margin-top:8px">HQ sandık: 4 bölme × 1 m. Son bölme tam dolu değilse bitiş derinliğini gerçek değere çek.</p>' +
+      '<label class="btn-video" style="margin-top:6px">' + ICONS.photo + '<span>' + (cb.img ? 'Fotoğrafı Değiştir' : 'Sandık Fotoğrafı Çek / Seç') + '</span>' +
+      '<input type="file" accept="image/*" capture="environment" id="cb-photo" style="display:none"></label>' +
+      '<p class="hint">Fotoğrafı mümkün olduğunca üstten, sandığın tamamı görünecek şekilde çek.</p></div>';
+
+    if (cb.img) {
+      // Adım 2
+      var labels = ['1. bölmenin BAŞI', '1. bölmenin SONU', 'Son bölmenin SONU', 'Son bölmenin BAŞI'];
+      var next = cb.corners.length < 4 ? labels[cb.corners.length] : null;
+      html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.map + '</span><p class="panel-title">2. Sandık köşeleri</p>' +
+        (cb.corners.length ? '<button class="btn-mini" style="margin-left:auto" data-action="cb-reset-corners">Sıfırla</button>' : '') + '</div>' +
+        (next ? '<p class="cb-callout">Dokun: <b>' + next + '</b> (' + (cb.corners.length + 1) + '/4)</p>'
+              : '<p class="hint">Köşeler tamam. Yanlışsa “Sıfırla” ile yeniden işaretle.</p>') +
+        '<div class="cb-photo-wrap"><canvas id="cb-photo-canvas"></canvas></div></div>';
+    }
+
+    if (cb.strips) {
+      html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.core + '</span><p class="panel-title">3. Kırık ve kayıpları kontrol et</p></div>' +
+        '<div class="cb-modes">' +
+        '<button class="cb-mode' + (cb.mode === 'break' ? ' on' : '') + '" data-action="cb-mode" data-mode="break">Kırık</button>' +
+        '<button class="cb-mode' + (cb.mode === 'loss' ? ' on' : '') + '" data-action="cb-mode" data-mode="loss">Kayıp aralık</button>' +
+        '<button class="cb-mode" data-action="cb-auto">Otomatik bul</button>' +
+        '</div>' +
+        '<p class="hint" style="margin:8px 0 10px">' + (cb.mode === 'break'
+          ? 'Kırık eklemek için şeride dokun. Var olan kırığa dokununca: <b style="color:#C0392B">doğal</b> → <b style="color:#1F5FA8">mekanik</b> (RQD’de sayılmaz) → silinir.'
+          : (cb.pendingLoss ? 'Kayıp aralığın <b>bitişine</b> dokun.' : 'Kayıp aralığın <b>başına</b> dokun. Var olan kayıp aralığa dokununca silinir.')) + '</p>';
+      for (var i = 0; i < cb.rows; i++) {
+        html += '<div class="cb-row"><div class="cb-row-head"><span class="mono">Bölme ' + (i + 1) + ' · ' + cbRowRange(i) + '</span><span class="mono" id="cb-row-res-' + i + '"></span></div>' +
+          '<canvas class="cb-strip" data-row="' + i + '" id="cb-strip-' + i + '"></canvas>' +
+          '<div class="cb-scale mono"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 cm</span></div></div>';
+      }
+      html += '<div class="cb-total" id="cb-total"></div>' +
+        '<button class="btn-finish" style="width:100%;margin-top:12px" data-action="cb-apply">✓ Karota Uygula</button>' +
+        '<button class="btn-video" style="margin-top:10px" data-action="cb-export">' + ICONS.photo + '<span>İşaretli Fotoğrafı Kaydet</span></button>' +
+        '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function cbRowRange(i) {
+    var s0 = num(cb.start);
+    if (isNaN(s0)) return '';
+    var e = num(cb.end);
+    var a = s0 + i, b = Math.min(s0 + i + 1, isNaN(e) ? s0 + i + 1 : e);
+    if (b <= a) return 'boş';
+    return depthStr(a) + '–' + depthStr(b) + ' m';
+  }
+  // bölmenin kullanılan uzunluğu (px), bitiş derinliğine göre
+  function cbRowLen(i) {
+    var s0 = num(cb.start), e = num(cb.end);
+    if (isNaN(s0) || isNaN(e)) return CB_W;
+    return Math.max(0, Math.min(CB_W, Math.round((e - (s0 + i)) * CB_W)));
+  }
+
+  // ---------- görüntü yükleme ----------
+  function cbLoadPhoto(file) {
+    var url = URL.createObjectURL(file);
+    var im = new Image();
+    im.onload = function () {
+      var max = 2000, sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      cb.img = c; cb.srcW = c.width; cb.srcH = c.height;
+      cb.corners = []; cb.strips = null; cb.breaks = []; cb.losses = []; cb.pendingLoss = null;
+      cb.fileName = file.name;
+      render();
+      var w = document.getElementById('cb-photo-canvas'); if (w) w.scrollIntoView({ block: 'start' });
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); alert('Fotoğraf açılamadı.'); };
+    im.src = url;
+  }
+
+  function cbDrawPhoto() {
+    var cv = document.getElementById('cb-photo-canvas');
+    if (!cv || !cb.img) return;
+    var wrapW = cv.parentNode.clientWidth || 340;
+    var sc = wrapW / cb.srcW;
+    cv.width = Math.round(cb.srcW * sc * 2); cv.height = Math.round(cb.srcH * sc * 2);
+    cv.style.width = wrapW + 'px'; cv.style.height = Math.round(cb.srcH * sc) + 'px';
+    var g = cv.getContext('2d');
+    g.drawImage(cb.img, 0, 0, cv.width, cv.height);
+    var k = cv.width / cb.srcW;
+    g.lineWidth = 4; g.strokeStyle = '#C2540A'; g.fillStyle = 'rgba(194,84,10,.15)';
+    if (cb.corners.length > 1) {
+      g.beginPath();
+      cb.corners.forEach(function (p, i) { if (i) g.lineTo(p.x * k, p.y * k); else g.moveTo(p.x * k, p.y * k); });
+      if (cb.corners.length === 4) { g.closePath(); g.fill(); }
+      g.stroke();
+      // bölme çizgileri
+      if (cb.corners.length === 4) {
+        g.lineWidth = 2; g.setLineDash([10, 8]);
+        for (var r = 1; r < cb.rows; r++) {
+          var t = r / cb.rows;
+          var a = lerpP(cb.corners[0], cb.corners[3], t), b = lerpP(cb.corners[1], cb.corners[2], t);
+          g.beginPath(); g.moveTo(a.x * k, a.y * k); g.lineTo(b.x * k, b.y * k); g.stroke();
+        }
+        g.setLineDash([]);
+      }
+    }
+    cb.corners.forEach(function (p, i) {
+      g.beginPath(); g.fillStyle = '#C2540A'; g.arc(p.x * k, p.y * k, 16, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(i + 1), p.x * k, p.y * k + 1);
+    });
+  }
+  function lerpP(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+
+  // ---------- perspektif düzeltme (homografi) ----------
+  function solveLinear(A, b) {
+    var n = b.length, M = A.map(function (row, i) { return row.concat([b[i]]); });
+    for (var c = 0; c < n; c++) {
+      var piv = c;
+      for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      var tmp = M[c]; M[c] = M[piv]; M[piv] = tmp;
+      if (Math.abs(M[c][c]) < 1e-12) return null;
+      for (var r2 = 0; r2 < n; r2++) {
+        if (r2 === c) continue;
+        var f = M[r2][c] / M[c][c];
+        for (var k = c; k <= n; k++) M[r2][k] -= f * M[c][k];
+      }
+    }
+    return M.map(function (row, i) { return row[n] / row[i]; });
+  }
+  // (u,v) hedef → (x,y) kaynak
+  function homography(dst, src) {
+    var A = [], b = [];
+    for (var i = 0; i < 4; i++) {
+      var u = dst[i].x, v = dst[i].y, x = src[i].x, y = src[i].y;
+      A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); b.push(x);
+      A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); b.push(y);
+    }
+    var h = solveLinear(A, b);
+    return h ? h.concat([1]) : null;
+  }
+  function cbRectify() {
+    var H = cb.rows * CB_RH;
+    var h = homography([{ x: 0, y: 0 }, { x: CB_W, y: 0 }, { x: CB_W, y: H }, { x: 0, y: H }], cb.corners);
+    if (!h) { alert('Köşeler geçersiz, yeniden işaretle.'); cb.corners = []; return; }
+    var src = cb.img.getContext('2d').getImageData(0, 0, cb.srcW, cb.srcH).data;
+    cb.strips = [];
+    for (var r = 0; r < cb.rows; r++) {
+      var c = document.createElement('canvas'); c.width = CB_W; c.height = CB_RH;
+      var g = c.getContext('2d'), out = g.createImageData(CB_W, CB_RH), o = out.data;
+      for (var v = 0; v < CB_RH; v++) {
+        var vv = r * CB_RH + v + 0.5;
+        for (var u = 0; u < CB_W; u++) {
+          var uu = u + 0.5;
+          var w = h[6] * uu + h[7] * vv + 1;
+          var x = (h[0] * uu + h[1] * vv + h[2]) / w, y = (h[3] * uu + h[4] * vv + h[5]) / w;
+          var xi = x | 0, yi = y | 0, di = (v * CB_W + u) * 4;
+          if (xi < 0 || yi < 0 || xi >= cb.srcW || yi >= cb.srcH) { o[di + 3] = 255; continue; }
+          var si = (yi * cb.srcW + xi) * 4;
+          o[di] = src[si]; o[di + 1] = src[si + 1]; o[di + 2] = src[si + 2]; o[di + 3] = 255;
+        }
+      }
+      g.putImageData(out, 0, 0);
+      cb.strips.push(c);
+    }
+    cbAutoDetect();
+  }
+
+  // ---------- otomatik kırık önerisi ----------
+  // Şeridin orta bandındaki sütun parlaklığı; ani koyu çizgiler (kırık/boşluk) aday.
+  function cbAutoDetect() {
+    cb.breaks = cb.breaks.filter(function (b) { return b.manual; });
+    cb.losses = cb.losses.filter(function (l) { return !l.auto; });
+    for (var r = 0; r < cb.rows; r++) {
+      var L = cbRowLen(r);
+      if (L <= 0) continue;
+      var d = cb.strips[r].getContext('2d').getImageData(0, Math.round(CB_RH * 0.3), CB_W, Math.round(CB_RH * 0.4)).data;
+      var hh = Math.round(CB_RH * 0.4), prof = new Float32Array(CB_W);
+      for (var x = 0; x < CB_W; x++) {
+        var s = 0;
+        for (var y = 0; y < hh; y++) { var i = (y * CB_W + x) * 4; s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; }
+        prof[x] = s / hh;
+      }
+      // yumuşat
+      var sm = new Float32Array(CB_W);
+      for (var x2 = 0; x2 < CB_W; x2++) { var a = 0, n = 0; for (var k = -3; k <= 3; k++) { var j = x2 + k; if (j >= 0 && j < CB_W) { a += prof[j]; n++; } } sm[x2] = a / n; }
+      // satır medyanına göre koyu bölgeler: dar → kırık, geniş (≥2,5 cm) → kayıp karot
+      var arr = [];
+      for (var q = 0; q < L; q += 2) arr.push(sm[q]);
+      arr.sort(function (p1, p2) { return p1 - p2; });
+      var med = arr[Math.floor(arr.length * 0.6)] || 0;
+      var thr = med * 0.72, runStart = -1;
+      for (var x3 = 0; x3 <= L; x3++) {
+        var dark = x3 < L && sm[x3] < thr;
+        if (dark && runStart < 0) runStart = x3;
+        if (!dark && runStart >= 0) {
+          var a0 = runStart, b0 = x3, wdt = b0 - a0;
+          runStart = -1;
+          if (wdt >= 25) {
+            if (!cb.losses.some(function (l) { return l.row === r && l.b > a0 && l.a < b0; }))
+              cb.losses.push({ row: r, a: a0, b: Math.min(b0, L), auto: true });
+          } else {
+            var cx = Math.round((a0 + b0) / 2);
+            if (cx > 12 && cx < L - 12 && cb.breaks.every(function (b) { return b.row !== r || Math.abs(b.x - cx) >= 15; }))
+              cb.breaks.push({ row: r, x: cx, type: 'nat', manual: false });
+          }
+        }
+      }
+    }
+  }
+
+  // ---------- hesap ----------
+  // Tüm bölmeler tek eksene dizilir; bölme sonları kırık sayılmaz (sandığa sığdırma).
+  function cbCompute() {
+    var offs = [], total = 0;
+    for (var r = 0; r < cb.rows; r++) { offs.push(total); total += cbRowLen(r); }
+    var losses = cb.losses.map(function (l) {
+      var L = cbRowLen(l.row);
+      return [offs[l.row] + Math.max(0, Math.min(L, l.a)), offs[l.row] + Math.max(0, Math.min(L, l.b))];
+    }).filter(function (l) { return l[1] > l[0]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var cuts = [0, total];
+    cb.breaks.forEach(function (b) { if (b.type === 'nat' && b.x < cbRowLen(b.row)) cuts.push(offs[b.row] + b.x); });
+    losses.forEach(function (l) { cuts.push(l[0], l[1]); });
+    cuts = cuts.sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return i === 0 || v - a[i - 1] > 0.5; });
+    function inLoss(a, b) { var m = (a + b) / 2; return losses.some(function (l) { return m >= l[0] && m <= l[1]; }); }
+    var pieces = [];
+    for (var i = 1; i < cuts.length; i++) if (!inLoss(cuts[i - 1], cuts[i])) pieces.push([cuts[i - 1], cuts[i]]);
+    var lossLen = losses.reduce(function (s, l) { return s + (l[1] - l[0]); }, 0);
+    var core = total - lossLen;
+    var rqdLen = pieces.reduce(function (s, p) { return s + (p[1] - p[0] >= 100 ? p[1] - p[0] : 0); }, 0);
+    var rows = [];
+    for (var r2 = 0; r2 < cb.rows; r2++) {
+      var a0 = offs[r2], a1 = offs[r2] + cbRowLen(r2), L = a1 - a0;
+      if (L <= 0) { rows.push(null); continue; }
+      var c = 0, q = 0;
+      pieces.forEach(function (p) {
+        var ov = Math.max(0, Math.min(p[1], a1) - Math.max(p[0], a0));
+        c += ov; if (p[1] - p[0] >= 100) q += ov;
+      });
+      rows.push({ tcr: c / L * 100, rqd: q / L * 100 });
+    }
+    return { totalCm: total / 10, coreCm: core / 10, rqdCm: rqdLen / 10, tcr: total ? core / total * 100 : 0, rqd: total ? rqdLen / total * 100 : 0, rows: rows, pieces: pieces, offs: offs };
+  }
+
+  function cbDrawStrip(r, res) {
+    var cv = document.getElementById('cb-strip-' + r);
+    if (!cv || !cb.strips) return;
+    var W = cv.clientWidth || 340, k = 2;
+    cv.width = W * k; cv.height = Math.round(W * CB_RH / CB_W) * k;
+    cv.style.height = Math.round(W * CB_RH / CB_W) + 'px';
+    var g = cv.getContext('2d'), s = cv.width / CB_W;
+    g.drawImage(cb.strips[r], 0, 0, cv.width, cv.height);
+    var L = cbRowLen(r);
+    if (L < CB_W) { g.fillStyle = 'rgba(30,27,24,.65)'; g.fillRect(L * s, 0, (CB_W - L) * s, cv.height); }
+    // RQD parçaları (alt çubuk)
+    if (res) {
+      var off = res.offs[r];
+      res.pieces.forEach(function (p) {
+        var a = Math.max(p[0], off) - off, b = Math.min(p[1], off + L) - off;
+        if (b <= a) return;
+        g.fillStyle = (p[1] - p[0] >= 100) ? '#3E8E41' : '#E0A43A';
+        g.fillRect(a * s + 1, cv.height - 7 * k, (b - a) * s - 2, 5 * k);
+      });
+    }
+    cb.losses.filter(function (l) { return l.row === r; }).forEach(function (l) {
+      g.fillStyle = 'rgba(120,120,120,.55)'; g.fillRect(l.a * s, 0, (l.b - l.a) * s, cv.height);
+      g.strokeStyle = '#fff'; g.lineWidth = 1.5 * k;
+      for (var x = l.a * s - cv.height; x < l.b * s; x += 10 * k) { g.beginPath(); g.moveTo(Math.max(x, l.a * s), Math.min(cv.height, cv.height - (Math.max(x, l.a * s) - x))); g.lineTo(Math.min(x + cv.height, l.b * s), cv.height - (Math.min(x + cv.height, l.b * s) - x)); g.stroke(); }
+    });
+    if (cb.pendingLoss && cb.pendingLoss.row === r) {
+      g.strokeStyle = '#555'; g.lineWidth = 3 * k; g.setLineDash([6 * k, 4 * k]);
+      g.beginPath(); g.moveTo(cb.pendingLoss.a * s, 0); g.lineTo(cb.pendingLoss.a * s, cv.height); g.stroke(); g.setLineDash([]);
+    }
+    cb.breaks.filter(function (b) { return b.row === r; }).forEach(function (b) {
+      g.strokeStyle = b.type === 'nat' ? '#E74C3C' : '#2F80ED';
+      g.lineWidth = 3 * k;
+      if (b.type === 'mech') g.setLineDash([6 * k, 5 * k]);
+      g.beginPath(); g.moveTo(b.x * s, 0); g.lineTo(b.x * s, cv.height - 9 * k); g.stroke(); g.setLineDash([]);
+    });
+  }
+
+  function cbRefresh() {
+    if (!cb || !cb.strips) return;
+    var res = cbCompute();
+    for (var r = 0; r < cb.rows; r++) {
+      cbDrawStrip(r, res);
+      var el = document.getElementById('cb-row-res-' + r);
+      if (el) el.textContent = res.rows[r] ? 'TCR %' + fmt(res.rows[r].tcr, 0) + ' · RQD %' + fmt(res.rows[r].rqd, 0) : '';
+    }
+    var t = document.getElementById('cb-total');
+    if (t) t.innerHTML = '<div><span>Toplam</span><b class="mono">' + fmt(res.totalCm, 0) + ' cm</b></div>' +
+      '<div><span>Karot</span><b class="mono">' + fmt(res.coreCm, 0) + ' cm</b></div>' +
+      '<div><span>TCR</span><b class="mono">%' + fmt(res.tcr, 0) + '</b></div>' +
+      '<div><span>RQD</span><b class="mono">%' + fmt(res.rqd, 0) + '</b><em>' + rqdClass(res.rqd) + '</em></div>';
+  }
+
+  function cbAfterRender() {
+    if (state.view !== 'corebox' || !cb) return;
+    cbDrawPhoto();
+    cbRefresh();
+  }
+
+  function cbReadFields() {
+    var rEl = document.getElementById('cb-rows'), sEl = document.getElementById('cb-start'), eEl = document.getElementById('cb-end');
+    if (!rEl) return;
+    var rows = Math.max(1, Math.min(8, parseInt(rEl.value, 10) || 4));
+    var changedRows = rows !== cb.rows;
+    var oldStart = num(cb.start);
+    cb.rows = rows; cb.start = sEl.value;
+    if (document.activeElement === sEl && !isNaN(num(sEl.value)) && (eEl.value === '' || Math.abs(num(eEl.value) - (oldStart + rows)) < 0.001 || changedRows)) {
+      eEl.value = depthStr(num(sEl.value) + rows);
+    }
+    if (changedRows && !isNaN(num(sEl.value))) eEl.value = depthStr(num(sEl.value) + rows);
+    cb.end = eEl.value;
+    if (changedRows) { cb.strips = null; cb.breaks = []; cb.losses = []; if (cb.corners.length === 4) cbRectify(); render(); return; }
+    cbRefresh();
+    for (var i = 0; i < cb.rows; i++) {
+      var h = document.querySelector('#cb-strip-' + i);
+      if (h && h.previousSibling) h.previousSibling.firstChild.textContent = 'Bölme ' + (i + 1) + ' · ' + cbRowRange(i);
+    }
+  }
+
+  function cbTapPhoto(e) {
+    var cv = e.target, rect = cv.getBoundingClientRect();
+    if (cb.corners.length >= 4) return;
+    var x = (e.clientX - rect.left) / rect.width * cb.srcW, y = (e.clientY - rect.top) / rect.height * cb.srcH;
+    cb.corners.push({ x: x, y: y });
+    if (cb.corners.length === 4) { cbRectify(); render(); var s0 = document.getElementById('cb-strip-0'); if (s0) s0.scrollIntoView({ block: 'center' }); return; }
+    render();
+  }
+
+  function cbTapStrip(e) {
+    var cv = e.target, r = parseInt(cv.getAttribute('data-row'), 10), rect = cv.getBoundingClientRect();
+    var x = Math.round((e.clientX - rect.left) / rect.width * CB_W);
+    var L = cbRowLen(r);
+    if (x > L) return;
+    if (cb.mode === 'break') {
+      var near = null;
+      cb.breaks.forEach(function (b) { if (b.row === r && Math.abs(b.x - x) <= 20 && (!near || Math.abs(b.x - x) < Math.abs(near.x - x))) near = b; });
+      if (near) {
+        if (near.type === 'nat') near.type = 'mech';
+        else cb.breaks.splice(cb.breaks.indexOf(near), 1);
+      } else cb.breaks.push({ row: r, x: x, type: 'nat', manual: true });
+    } else {
+      var hit = cb.losses.find(function (l) { return l.row === r && x >= l.a && x <= l.b; });
+      if (hit && !cb.pendingLoss) cb.losses.splice(cb.losses.indexOf(hit), 1);
+      else if (!cb.pendingLoss) cb.pendingLoss = { row: r, a: x };
+      else {
+        if (cb.pendingLoss.row === r) {
+          var a = Math.min(cb.pendingLoss.a, x), b = Math.max(cb.pendingLoss.a, x);
+          if (b - a > 3) cb.losses.push({ row: r, a: a, b: b });
+          cb.pendingLoss = null;
+        } else cb.pendingLoss = { row: r, a: x };
+      }
+      var hint = document.querySelector('.cb-modes + .hint');
+      if (hint) hint.innerHTML = cb.pendingLoss ? 'Kayıp aralığın <b>bitişine</b> dokun.' : 'Kayıp aralığın <b>başına</b> dokun. Var olan kayıp aralığa dokununca silinir.';
+    }
+    cbRefresh();
+  }
+
+  function cbApply() {
+    var bh = currentBorehole();
+    if (!bh || !cb.strips) return;
+    var s0 = num(cb.start), e0 = num(cb.end);
+    if (isNaN(s0) || isNaN(e0) || e0 <= s0) { alert('Sandık başlangıç ve bitiş derinliğini gir.'); return; }
+    var res = cbCompute();
+    if (!bh.karotRuns) bh.karotRuns = [];
+    var ex = bh.karotRuns.find(function (k) { return Math.abs(num(k.bas) - s0) < 0.01 && Math.abs(num(k.bit) - e0) < 0.01; });
+    var vals = { toplamCm: String(Math.round(res.coreCm)), rqdCm: String(Math.round(res.rqdCm)) };
+    if (ex) { ex.toplamCm = vals.toplamCm; ex.rqdCm = vals.rqdCm; if (!ex.aciklama) ex.aciklama = 'Sandık fotoğrafından'; }
+    else {
+      var overlap = bh.karotRuns.filter(function (k) { return num(k.bas) < e0 - 0.001 && num(k.bit) > s0 + 0.001; });
+      if (overlap.length && !confirm('Bu aralıkla çakışan ' + overlap.length + ' manevra var. Sandık sonucu ayrı bir satır olarak eklensin mi?')) return;
+      bh.karotRuns.push({ id: uid(), bas: depthStr(s0), bit: depthStr(e0), toplamCm: vals.toplamCm, rqdCm: vals.rqdCm, aciklama: 'Sandık fotoğrafından' });
+    }
+    if (!bh.kuyuBaslangic) bh.kuyuBaslangic = todayISO();
+    bh.lastBoxEnd = depthStr(e0);
+    saveData();
+    alert('Uygulandı: ' + depthStr(s0) + '–' + depthStr(e0) + ' m · TCR %' + fmt(res.tcr, 0) + ' · RQD %' + fmt(res.rqd, 0));
+    cb = null;
+    state.view = 'detail';
+    render();
+    var kl = document.getElementById('karot-list'); if (kl) kl.scrollIntoView({ block: 'center' });
+  }
+
+  function cbExport() {
+    var bh = currentBorehole();
+    if (!bh || !cb.strips) return;
+    var res = cbCompute();
+    var pad = 30, head = 70, gap = 46, W = CB_W + pad * 2;
+    var c = document.createElement('canvas');
+    c.width = W; c.height = head + cb.rows * (CB_RH + gap) + 40;
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#1E1B18'; g.font = 'bold 26px sans-serif';
+    g.fillText((projectOf(bh).name || '') + ' · ' + (bh.sk || 'SK') + ' · ' + depthStr(num(cb.start)) + '–' + depthStr(num(cb.end)) + ' m', pad, 36);
+    g.font = '18px sans-serif'; g.fillStyle = '#555';
+    g.fillText('TCR %' + fmt(res.tcr, 0) + ' · RQD %' + fmt(res.rqd, 0) + ' (' + rqdClass(res.rqd) + ') · Karot ' + fmt(res.coreCm, 0) + ' / ' + fmt(res.totalCm, 0) + ' cm', pad, 60);
+    for (var r = 0; r < cb.rows; r++) {
+      var y0 = head + r * (CB_RH + gap) + 18;
+      g.fillStyle = '#1E1B18'; g.font = 'bold 15px sans-serif';
+      g.fillText('Bölme ' + (r + 1) + ' · ' + cbRowRange(r) + (res.rows[r] ? '   TCR %' + fmt(res.rows[r].tcr, 0) + ' · RQD %' + fmt(res.rows[r].rqd, 0) : ''), pad, y0 - 6);
+      var tmp = document.getElementById('cb-strip-' + r);
+      // şeridi tam çözünürlükte, işaretlerle birlikte çiz
+      var off = document.createElement('canvas'); off.width = CB_W; off.height = CB_RH;
+      var og = off.getContext('2d'); og.drawImage(cb.strips[r], 0, 0);
+      g.drawImage(off, pad, y0);
+      var L = cbRowLen(r);
+      if (L < CB_W) { g.fillStyle = 'rgba(30,27,24,.65)'; g.fillRect(pad + L, y0, CB_W - L, CB_RH); }
+      cb.losses.filter(function (l) { return l.row === r; }).forEach(function (l) { g.fillStyle = 'rgba(120,120,120,.6)'; g.fillRect(pad + l.a, y0, l.b - l.a, CB_RH); });
+      res.pieces.forEach(function (p) {
+        var o = res.offs[r], a = Math.max(p[0], o) - o, b = Math.min(p[1], o + L) - o;
+        if (b <= a) return;
+        g.fillStyle = (p[1] - p[0] >= 100) ? '#3E8E41' : '#E0A43A'; g.fillRect(pad + a + 1, y0 + CB_RH + 3, b - a - 2, 7);
+      });
+      cb.breaks.filter(function (b) { return b.row === r; }).forEach(function (b) {
+        g.strokeStyle = b.type === 'nat' ? '#E74C3C' : '#2F80ED'; g.lineWidth = 3;
+        if (b.type === 'mech') g.setLineDash([8, 6]);
+        g.beginPath(); g.moveTo(pad + b.x, y0); g.lineTo(pad + b.x, y0 + CB_RH); g.stroke(); g.setLineDash([]);
+      });
+      g.fillStyle = '#888'; g.font = '11px sans-serif';
+      for (var cm = 0; cm <= 100; cm += 10) { g.fillRect(pad + cm * 10 - (cm === 100 ? 1 : 0), y0 + CB_RH + 12, 1, cm % 50 ? 4 : 8); }
+    }
+    g.fillStyle = '#555'; g.font = '13px sans-serif';
+    g.fillText('Kırmızı: doğal kırık · Mavi kesikli: mekanik kırık · Gri: kayıp · Yeşil: ≥10 cm parça (RQD) · Saha Asistanı ' + formatDateTR(todayISO()), pad, c.height - 14);
+    c.toBlob(function (blob) {
+      var name = (videoProjectPart(bh) ? videoProjectPart(bh) + '_' : '') + (safeFilenamePart(bh.sk) || 'SK') + '_' +
+        depthStr(num(cb.start)).replace('.', ',') + '-' + depthStr(num(cb.end)).replace('.', ',') + 'm_RQD.jpg';
+      deliverBlob(blob, name);
+    }, 'image/jpeg', 0.9);
+  }
+
+
   // ---------- Render + olay bağlama ----------
   function render() {
     var root = document.getElementById('app');
@@ -1697,6 +2180,9 @@
       var bhForTable = state.boreholes.find(function (b) { return b.id === state.selectedBoreholeId; });
       if (bhForTable) root.innerHTML = renderSptTableView(bhForTable);
       else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
+    } else if (state.view === 'corebox') {
+      var bhCb = currentBorehole();
+      if (bhCb) root.innerHTML = renderCoreBoxView(bhCb); else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
     } else if (state.view === 'log') {
       var bhLog = currentBorehole();
       if (bhLog) root.innerHTML = renderLogView(bhLog); else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
@@ -1712,6 +2198,7 @@
       } else { state.view = 'projects'; root.innerHTML = renderProjectsView(); }
     }
     bindLiveFieldListeners();
+    cbAfterRender();
   }
 
   // Metin/sayı alanları: her tuş vuruşunda TÜM görünümü yeniden çizmek imleci/odağı
@@ -1842,7 +2329,20 @@
     el.click();
   });
 
+  document.addEventListener('click', function (e) {
+    if (state.view !== 'corebox' || !cb) return;
+    if (e.target && e.target.id === 'cb-photo-canvas') cbTapPhoto(e);
+    else if (e.target && e.target.classList && e.target.classList.contains('cb-strip')) cbTapStrip(e);
+  });
+  document.addEventListener('input', function (e) {
+    if (state.view === 'corebox' && cb && e.target && /^cb-(rows|start|end)$/.test(e.target.id)) cbReadFields();
+  });
+  window.addEventListener('resize', function () { if (state.view === 'corebox') cbAfterRender(); });
+
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'cb-photo' && e.target.files && e.target.files[0]) {
+      cbLoadPhoto(e.target.files[0]); e.target.value = ''; return;
+    }
     if (e.target && e.target.id === 'nr-refu') {
       var cm = document.getElementById('nr-refu-cm');
       if (cm) { cm.disabled = !e.target.checked; if (e.target.checked) cm.focus(); }
@@ -2109,6 +2609,20 @@
       bhK2.karotRuns = (bhK2.karotRuns || []).filter(function (k) { return k.id !== id; });
       saveData();
       render();
+    } else if (action === 'open-corebox') {
+      state.view = 'corebox'; render(); window.scrollTo(0, 0);
+    } else if (action === 'close-corebox') {
+      state.view = 'detail'; render();
+    } else if (action === 'cb-reset-corners') {
+      cb.corners = []; cb.strips = null; cb.breaks = []; cb.losses = []; cb.pendingLoss = null; render();
+    } else if (action === 'cb-mode') {
+      cb.mode = el.getAttribute('data-mode'); cb.pendingLoss = null; render();
+    } else if (action === 'cb-auto') {
+      cbAutoDetect(); cbRefresh();
+    } else if (action === 'cb-apply') {
+      cbApply();
+    } else if (action === 'cb-export') {
+      cbExport();
     } else if (action === 'open-log') {
       state.view = 'log'; render(); window.scrollTo(0, 0);
     } else if (action === 'close-log') {
@@ -2256,7 +2770,7 @@
 
     // Telefonun geri tuşu: bir üst ekrana döner, en üstteyse uygulamadan çıkar.
     window.__nativeBack = function () {
-      if (state.view === 'spt-table' || state.view === 'log') { state.view = 'detail'; }
+      if (state.view === 'spt-table' || state.view === 'log' || state.view === 'corebox') { state.view = 'detail'; }
       else if (state.view === 'plan') { state.view = 'boreholes'; }
       else if (state.view === 'litoloji-table') { state.view = 'boreholes'; }
       else if (state.view === 'detail') { pendingVideoLabel = null; state.selectedBoreholeId = null; state.view = 'boreholes'; }
