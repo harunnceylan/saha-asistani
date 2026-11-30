@@ -646,7 +646,14 @@
   // Video çekildikten sonra, "Ölçüm Ekle"ye basılana kadar bekleyen dosya adı.
   // Kalıcı depoya yazılmıyor (video verisinin kendisi de hiç saklanmıyor,
   // sadece cihaza doğru adla indiriliyor) - sadece o an açık formun geçici durumu.
-  var pendingVideoLabel = null;
+  var pendingVideoLabel = null, pendingVideos = [];
+  // Aynı SPT için video yarıda kalıp devamı ayrı çekilirse parçalar _2, _3 … diye adlandırılır.
+  function addPendingVideo(name) { pendingVideos.push(name); pendingVideoLabel = pendingVideos.join(', '); }
+  function clearPendingVideo() { pendingVideos = []; pendingVideoLabel = null; }
+  function videoSavedText(name) {
+    return '✓ ' + (pendingVideos.length > 1 ? pendingVideos.length + '. parça kaydedildi: ' : 'Kaydedildi: ') + name +
+      ' — yarıda kaldıysa tekrar bas, ' + (pendingVideos.length + 1) + '. parça olarak kaydedilir';
+  }
 
   // ---------- Hesaplama yardımcıları ----------
   function calcBearing(N, B, Df) {
@@ -819,7 +826,9 @@
       var tm = file.type.match(/video\/([a-zA-Z0-9]+)/);
       if (tm) ext = tm[1] === 'quicktime' ? 'mov' : tm[1];
     }
-    return (projPart ? projPart + '_' : '') + skPart + '_' + depthPart + 'm_' + (kind || 'SPT') + '.' + ext;
+    var base = (projPart ? projPart + '_' : '') + skPart + '_' + depthPart + 'm_' + (kind || 'SPT');
+    var part = pendingVideos.filter(function (n) { return n.indexOf(base + '.') === 0 || n.indexOf(base + '_') === 0; }).length + 1;
+    return base + (part > 1 ? '_' + part : '') + '.' + ext;
   }
 
   function videoProjectPart(bh) {
@@ -848,9 +857,9 @@
     label.parentNode.insertBefore(box, label.nextSibling);
     document.getElementById('video-save-btn').addEventListener('click', function () {
       navigator.share({ files: [namedFile], title: filename }).then(function () {
-        pendingVideoLabel = filename;
+        addPendingVideo(filename);
         var t = document.getElementById('video-capture-text');
-        if (t) t.textContent = '✓ Kaydedildi: ' + filename;
+        if (t) t.textContent = videoSavedText(filename);
         if (box.parentNode) box.parentNode.removeChild(box);
       }).catch(function () {
         var t = document.getElementById('video-capture-text');
@@ -1176,7 +1185,7 @@
       html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(r.depth) + ' m <span style="color:var(--ink-faint)">·</span> ' +
         d1 + '-' + d2 + '-' + d3 + (r.refu ? ' <span style="color:var(--weak);font-weight:700">(R 50/' + esc(r.refuCm || '?') + ' cm)</span>' : (eN != null ? ' <span style="color:var(--ink-faint)">(N=' + eN + ')</span>' : '')) +
         (r.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(r.soil) + '</span>' : '') +
-        (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p>' +
+        (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + (r.videoParts > 1 ? '×' + r.videoParts : '') + '</span>' : '') + '</p>' +
         (corrLine(bh, r) ? '<p class="qa mono ofis-only" style="color:var(--ink-muted);font-weight:500">' + corrLine(bh, r) + '</p>' : '') +
         '</div><div class="row-btns">' + waButton(bh, 'spt', r) + '<button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div></div>';
     });
@@ -3156,8 +3165,8 @@
         if (txt) txt.textContent = '⚠ Henüz kaydedilmedi — aşağıdan kaydet';
       } else {
         triggerDownload(file, filename);
-        pendingVideoLabel = filename;
-        if (txt) txt.textContent = '✓ Kaydedildi: ' + filename;
+        addPendingVideo(filename);
+        if (txt) txt.textContent = videoSavedText(filename);
       }
       e.target.value = '';
     }
@@ -3221,17 +3230,17 @@
       };
       state.boreholes.push(b);
       saveData();
-      pendingVideoLabel = null;
+      clearPendingVideo();
       state.selectedBoreholeId = b.id;
       state.view = 'detail';
       render();
     } else if (action === 'open-borehole') {
-      pendingVideoLabel = null;
+      clearPendingVideo();
       state.selectedBoreholeId = id;
       state.view = 'detail';
       render();
     } else if (action === 'back-to-boreholes') {
-      pendingVideoLabel = null;
+      clearPendingVideo();
       state.selectedBoreholeId = null;
       state.view = 'boreholes';
       render();
@@ -3251,7 +3260,7 @@
       if (!bhF.kuyuBitis) bhF.kuyuBitis = todayISO();
       saveData();
       autoBackupNative();
-      pendingVideoLabel = null;
+      clearPendingVideo();
       state.selectedBoreholeId = null;
       state.view = 'boreholes';
       render();
@@ -3297,7 +3306,8 @@
         reading.refu = true;
         reading.refuCm = document.getElementById('nr-refu-cm').value;
       }
-      if (pendingVideoLabel) { reading.videoLabel = pendingVideoLabel; pendingVideoLabel = null; }
+      if (pendingVideoLabel) { reading.videoLabel = pendingVideoLabel; if (pendingVideos.length > 1) reading.videoParts = pendingVideos.length; }
+      clearPendingVideo();
       if (wasEmpty) bh2.kuyuBaslangic = todayISO();
       bh2.readings.push(reading);
       saveData();
@@ -3666,8 +3676,8 @@
     window.__onVideoSaved = function (ok, filename, message) {
       var txt = document.getElementById('video-capture-text');
       if (ok) {
-        pendingVideoLabel = filename;
-        if (txt) txt.textContent = '✓ Kaydedildi: ' + filename;
+        addPendingVideo(filename);
+        if (txt) txt.textContent = videoSavedText(filename);
       } else {
         if (txt) txt.textContent = 'Video Ekle';
         if (message) alert(message);
@@ -3679,7 +3689,7 @@
       if (state.view === 'spt-table' || state.view === 'log' || state.view === 'corebox') { state.view = 'detail'; }
       else if (state.view === 'plan' || state.view === 'lab-table') { state.view = 'boreholes'; }
       else if (state.view === 'litoloji-table') { state.view = 'boreholes'; }
-      else if (state.view === 'detail') { pendingVideoLabel = null; state.selectedBoreholeId = null; state.view = 'boreholes'; }
+      else if (state.view === 'detail') { clearPendingVideo(); state.selectedBoreholeId = null; state.view = 'boreholes'; }
       else if (state.view === 'boreholes') { state.selectedProjectId = null; state.view = 'projects'; }
       else { return false; }
       render();
