@@ -135,6 +135,10 @@
     border:1px solid var(--accent); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;
     display:flex; align-items:center; justify-content:center; gap:7px; margin:8px 0; text-align:center;
   }
+  .list-toggle { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin:0 0 8px; padding:10px; border:1px dashed var(--line, #ddd6c8); border-radius:12px; background:transparent; color:var(--ink-muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .list-toggle .chev { display:inline-block; transition:transform .2s; }
+  .list-toggle.open .chev { transform:rotate(180deg); }
+  .reading-row.collapsed-row { display:none !important; }
   .reading-row button.wa-btn { color:#1fa855; }
   .reading-row button.wa-btn.sent { color:var(--ink-faint); }
   .reading-row .row-btns { display:flex; align-items:center; flex-shrink:0; }
@@ -2842,6 +2846,35 @@
 
 
   // ---------- Render + olay bağlama ----------
+  // Uzun numune listeleri: sadece son 2 kayıt görünür, öncekiler açılır-kapanır.
+  var LIST_KEEP = 2, expandedLists = {};
+  var COLLAPSIBLE = ['readings-list', 'ud-list', 'litoloji-list', 'karot-list'];
+  function listKey(id) { return (state.selectedBoreholeId || '') + ':' + id; }
+  function applyCollapse(list) {
+    var rows = Array.prototype.filter.call(list.children, function (c) { return c.classList.contains('reading-row'); });
+    var old = list.querySelector(':scope > .list-toggle'); if (old) old.remove();
+    rows.forEach(function (r) { r.classList.remove('collapsed-row'); });
+    var hidden = rows.length - LIST_KEEP;
+    if (hidden <= 0) return;
+    var open = !!expandedLists[listKey(list.id)];
+    if (!open) rows.slice(0, hidden).forEach(function (r) { r.classList.add('collapsed-row'); });
+    var btn = document.createElement('button');
+    btn.className = 'list-toggle' + (open ? ' open' : '');
+    btn.setAttribute('data-action', 'toggle-list'); btn.setAttribute('data-id', list.id);
+    btn.innerHTML = '<span class="chev">▾</span><span>' + (open ? 'Önceki kayıtları gizle' : 'Önceki ' + hidden + ' kaydı göster') + '</span>';
+    list.insertBefore(btn, list.firstChild);
+  }
+  function collapseLists() {
+    COLLAPSIBLE.forEach(function (id) {
+      var l = document.getElementById(id);
+      if (l && !l.hasAttribute('data-cl')) { l.setAttribute('data-cl', '1'); applyCollapse(l); }
+    });
+  }
+  (function () {
+    var app = document.getElementById('app');
+    if (app && window.MutationObserver) new MutationObserver(collapseLists).observe(app, { childList: true, subtree: true });
+  })();
+
   function render() {
     var root = document.getElementById('app');
     if (state.view === 'projects') root.innerHTML = renderProjectsView();
@@ -3368,6 +3401,10 @@
         if (qp && bq) qp.outerHTML = renderQcPanel(bq);
       }
       applyMode();
+      return;
+    } else if (action === 'toggle-list') {
+      var kL = listKey(id); expandedLists[kL] = !expandedLists[kL];
+      var lst = document.getElementById(id); if (lst) applyCollapse(lst);
       return;
     } else if (action === 'wa-send') {
       var bhW = currentBorehole(); if (!bhW) return;
