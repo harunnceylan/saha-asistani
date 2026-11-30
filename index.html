@@ -244,6 +244,14 @@
 
 
 
+  /* ---------- GPS ilerleme ---------- */
+  .loc-progress { margin-top:10px; padding:12px; border-radius:12px; border:1px solid var(--line); background:#FAF9F6; }
+  .loc-acc { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .loc-acc span { font-size:28px; font-weight:800; color:var(--ink); }
+  .loc-acc small { font-size:12px; color:var(--ink-muted); }
+  .loc-bar { height:8px; border-radius:999px; background:var(--line); overflow:hidden; margin-top:6px; }
+  .loc-bar span { display:block; height:100%; border-radius:999px; transition:width .4s; }
+  .loc-progress button[disabled] { opacity:.4; }
   /* ---------- Yedek ---------- */
   .backup-banner { display:flex; align-items:center; gap:12px; justify-content:space-between; margin:0 0 14px; padding:12px 14px;
     border-radius:14px; background:#FFF4E5; border:1.5px solid #E8A23A; }
@@ -2698,6 +2706,10 @@
       render();
     } else if (action === 'get-location') {
       getLocation();
+    } else if (action === 'loc-accept') {
+      endLoc(true);
+    } else if (action === 'loc-cancel') {
+      endLoc(false);
     } else if (action === 'finish-borehole') {
       var bhF = currentBorehole();
       if (!bhF) return;
@@ -2897,60 +2909,116 @@
   });
 
   // ---------- Konum (GPS) ----------
-  var locBusy = false;
-  var locTargetId = null; // konum istenen kuyu (bu arada başka kuyuya geçilse bile doğru kuyuya yazılır)
+  // Hedef doğruluğa (±2 m) ulaşana kadar bekler; anlık doğruluk ekranda görünür.
+  // Ulaşılamazsa en fazla LOC_MAX_SEC sonra en iyi sonucu gösterip kaydedilsin mi diye sorar.
+  var LOC_TARGET = 2, LOC_MAX_SEC = 90;
+  var loc = null;       // aktif konum oturumu
+  var locTargetId = null;
   function setLocText(t) { var el = document.getElementById('loc-btn-text'); if (el) el.textContent = t; }
+  function fmtAcc(a) { return (Math.round(a * 10) / 10).toFixed(1).replace('.', ','); }
   function applyLocation(lat, lon, acc) {
     var bh = state.boreholes.find(function (b) { return b.id === locTargetId; });
     if (!bh) return;
-    var txt = Number(lat).toFixed(6) + ', ' + Number(lon).toFixed(6) + ' (±' + Math.round(acc) + ' m)';
+    var txt = Number(lat).toFixed(6) + ', ' + Number(lon).toFixed(6) + ' (±' + (Math.round(acc * 10) / 10) + ' m)';
     bh.location = txt;
-    bh.coords = { lat: Number(lat), lon: Number(lon), acc: Math.round(acc), at: new Date().toISOString() };
+    bh.coords = { lat: Number(lat), lon: Number(lon), acc: Math.round(acc * 10) / 10, at: new Date().toISOString() };
     saveData();
     var cur = currentBorehole();
     if (!cur || cur.id !== bh.id) return;
     var inp = document.getElementById('f-location');
     if (inp) inp.value = txt;
     refreshCoordConv(bh);
-    setLocText(acc > 20 ? '⚠ Doğruluk düşük (±' + Math.round(acc) + ' m) — tekrar dene' : '✓ Konum alındı — yenile');
+    setLocText(acc <= LOC_TARGET ? '✓ Konum alındı (±' + fmtAcc(acc) + ' m) — yenile' : '✓ Konum alındı (±' + fmtAcc(acc) + ' m, hedef ±' + LOC_TARGET + ' m değil) — yenile');
   }
   function locationFailed(msg) {
     setLocText('Şu Anki Konumu Al');
-    alert(msg || 'Konum alınamadı. Telefonun konum servisini açıp, uygulamaya konum izni verdiğinden emin ol.');
+    if (msg) alert(msg);
   }
+  function locProgressHtml() {
+    var a = loc && loc.best ? loc.best.acc : null;
+    var sec = loc ? Math.round((Date.now() - loc.start) / 1000) : 0;
+    var pct = a == null ? 3 : Math.max(3, Math.min(100, (LOC_TARGET / a) * 100));
+    return '<div class="loc-acc"><span class="mono">' + (a == null ? '—' : '±' + fmtAcc(a) + ' m') + '</span>' +
+      '<small>hedef ±' + LOC_TARGET + ' m · ' + sec + ' / ' + LOC_MAX_SEC + ' sn</small></div>' +
+      '<div class="loc-bar"><span style="width:' + pct + '%;background:' + (a != null && a <= LOC_TARGET ? 'var(--good)' : (a != null && a <= 5 ? '#E0A43A' : 'var(--accent)')) + '"></span></div>' +
+      '<p class="hint" style="margin:6px 0 8px">Telefonu sabit tut, gökyüzünü gören açık bir yerde bekle. Telefon GPS’i genelde ±3–5 m verir; ±2 m için 30–60 sn sürebilir.</p>' +
+      '<div class="row-2" style="margin:0"><button class="btn-dark" style="margin:0;flex:1" data-action="loc-accept"' + (loc && loc.best ? '' : ' disabled') + '>Bununla Kaydet</button>' +
+      '<button class="btn-reopen" style="margin:0;flex:1" data-action="loc-cancel">İptal</button></div>';
+  }
+  function showLocProgress() {
+    var box = document.getElementById('loc-progress');
+    if (!box) {
+      var btn = document.getElementById('loc-btn');
+      if (!btn) return;
+      box = document.createElement('div');
+      box.id = 'loc-progress';
+      box.className = 'loc-progress';
+      btn.parentNode.insertBefore(box, btn.nextSibling);
+    }
+    box.innerHTML = locProgressHtml();
+  }
+  function hideLocProgress() { var box = document.getElementById('loc-progress'); if (box) box.parentNode.removeChild(box); }
+  function endLoc(save) {
+    if (!loc) return;
+    var l = loc; loc = null;
+    if (l.watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(l.watchId);
+    if (l.tick) clearInterval(l.tick);
+    if (l.native && window.SahaNative && window.SahaNative.stopLocation) { try { window.SahaNative.stopLocation(); } catch (e) {} }
+    hideLocProgress();
+    if (save && l.best) applyLocation(l.best.lat, l.best.lon, l.best.acc);
+    else setLocText('Şu Anki Konumu Al');
+  }
+  function locUpdate(lat, lon, acc) {
+    if (!loc) return;
+    if (!loc.best || acc < loc.best.acc) loc.best = { lat: lat, lon: lon, acc: acc };
+    setLocText('Konum alınıyor… ±' + fmtAcc(loc.best.acc) + ' m');
+    showLocProgress();
+    if (loc.best.acc <= LOC_TARGET) endLoc(true);
+  }
+  function locTimeout() {
+    if (!loc) return;
+    var b = loc.best;
+    if (!b) { endLoc(false); alert(LOC_MAX_SEC + ' saniyede GPS sinyali alınamadı. Açık alana çıkıp tekrar dene.'); return; }
+    var keep = confirm('±' + LOC_TARGET + ' m doğruluğa ulaşılamadı.\nEn iyi sonuç: ±' + fmtAcc(b.acc) + ' m\n\nBu konum kaydedilsin mi?\n(İptal dersen kaydedilmez, tekrar deneyebilirsin.)');
+    endLoc(keep);
+  }
+  window.__onNativeLocationProgress = function (lat, lon, acc) { locUpdate(lat, lon, acc); };
   window.__onNativeLocation = function (ok, lat, lon, acc, msg) {
-    locBusy = false;
-    if (ok) applyLocation(lat, lon, acc); else locationFailed(msg);
+    // eski sürüm köprüsü / hata durumları
+    if (!loc) { if (ok) applyLocation(lat, lon, acc); else locationFailed(msg); return; }
+    if (ok) { locUpdate(lat, lon, acc); if (loc) locTimeout(); }
+    else { endLoc(false); locationFailed(msg); }
   };
   function getLocation() {
-    if (locBusy) return;
+    if (loc) return;
     var bh = currentBorehole();
     if (!bh) return;
     if (bh.location && !confirm('Mevcut konum yeni koordinatla değiştirilsin mi?\n\n' + bh.location)) return;
-    locBusy = true;
     locTargetId = bh.id;
-    setLocText('Konum alınıyor… (en fazla 20 sn)');
-    if (window.SahaNative && window.SahaNative.getLocation) { window.SahaNative.getLocation(); return; }
-    if (!navigator.geolocation) { locBusy = false; locationFailed('Bu cihaz konum desteklemiyor.'); return; }
-    // En iyi okumayı birkaç saniye bekle (ilk okuma genelde kaba olur)
-    var best = null, watchId = null, finished = false;
-    function finish() {
-      if (finished) return; finished = true; locBusy = false;
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-      if (best) applyLocation(best.latitude, best.longitude, best.accuracy);
-      else locationFailed();
+    loc = { start: Date.now(), best: null, watchId: null, native: false };
+    setLocText('Konum alınıyor…');
+    showLocProgress();
+    loc.tick = setInterval(function () {
+      if (!loc) return;
+      showLocProgress();
+      if ((Date.now() - loc.start) / 1000 >= LOC_MAX_SEC) locTimeout();
+    }, 1000);
+    if (window.SahaNative && window.SahaNative.startLocation) {
+      loc.native = true;
+      window.SahaNative.startLocation(LOC_TARGET, LOC_MAX_SEC + 5);
+      return;
     }
-    watchId = navigator.geolocation.watchPosition(function (pos) {
-      if (!best || pos.coords.accuracy < best.accuracy) best = pos.coords;
-      setLocText('Konum alınıyor… ±' + Math.round(best.accuracy) + ' m');
-      if (best.accuracy <= 8) finish();
+    if (!navigator.geolocation) { endLoc(false); locationFailed('Bu cihaz konum desteklemiyor.'); return; }
+    loc.watchId = navigator.geolocation.watchPosition(function (pos) {
+      locUpdate(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
     }, function (err) {
-      if (best) { finish(); return; }
-      finished = true; locBusy = false;
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-      locationFailed(err && err.code === 1 ? 'Konum izni verilmedi. Ayarlar → Gizlilik → Konum Servisleri → Safari Web Siteleri → "Kullanırken" seç.' : null);
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
-    setTimeout(finish, 15000);
+      if (!loc) return;
+      if (err && err.code === 1) {
+        endLoc(false);
+        locationFailed('Konum izni verilmedi. iPhone: Ayarlar → Gizlilik → Konum Servisleri → Safari Web Siteleri → "Kullanırken". Android: tarayıcıya konum izni ver.');
+      }
+      // diğer hatalar (geçici sinyal kaybı): beklemeye devam
+    }, { enableHighAccuracy: true, maximumAge: 0 });
   }
 
   // ---------- Android uygulaması köprüsü ----------
