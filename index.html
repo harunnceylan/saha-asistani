@@ -530,13 +530,42 @@
   // SPT ölçümleri genelde 1,5 m aralıklarla alınır. Bir sonraki muhtemel
   // derinliği önceden dolduruyoruz ki her seferinde elle yazmak gerekmesin
   // - alan yine de dokunup değiştirilebilir.
+  // Numune boyları: SPT 45 cm, UD 40 cm; karot kendi manevra aralığı kadar.
+  var SPT_LEN = 0.45, UD_LEN = 0.40;
+  function pf(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? NaN : n; }
+  function occupiedIntervals(bh) {
+    var out = [];
+    (bh.readings || []).forEach(function (r) { var d = pf(r.depth); if (!isNaN(d)) out.push([d, d + SPT_LEN]); });
+    (bh.udSamples || []).forEach(function (u) { var d = pf(u.depth); if (!isNaN(d)) out.push([d, d + UD_LEN]); });
+    (bh.karotRuns || []).forEach(function (k) { var a = pf(k.bas), b = pf(k.bit); if (!isNaN(a) && !isNaN(b) && b > a) out.push([a, b]); });
+    return out;
+  }
+  // Önerilen derinlik başka bir numunenin içine düşüyorsa, o numunenin bittiği yere kaydır
+  function shiftFree(bh, cand) {
+    var iv = occupiedIntervals(bh);
+    for (var guard = 0; guard < 50; guard++) {
+      var moved = false;
+      for (var i = 0; i < iv.length; i++) {
+        if (cand >= iv[i][0] - 0.001 && cand < iv[i][1] - 0.001) { cand = iv[i][1]; moved = true; }
+      }
+      if (!moved) break;
+    }
+    return Math.round(cand * 100) / 100;
+  }
+  function nextOnGrid(last, step) { return (Math.floor(last / step + 1e-6) + 1) * step; }
+  function depthStr(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+  function maxOf(arr) { var m = 0, any = false; arr.forEach(function (v) { if (!isNaN(v)) { any = true; if (v > m) m = v; } }); return any ? m : 0; }
+
+  // SPT genelde her 1,5 m'de alınır. Önceki numuneler (UD/karot) o derinliği
+  // kapladıysa öneri, numunenin bittiği derinliğe kayar (ör. 3,00 UD → 3,40 SPT).
   function nextSptDepth(bh) {
-    if (!bh.readings || !bh.readings.length) return '1.5';
-    var depths = bh.readings.map(function (r) { return parseFloat(r.depth); }).filter(function (d) { return !isNaN(d); });
-    if (!depths.length) return '1.5';
-    var next = Math.max.apply(null, depths) + 1.5;
-    next = Math.round(next * 100) / 100; // olası ondalık yuvarlama artıklarını temizle
-    return String(next);
+    var last = maxOf((bh.readings || []).map(function (r) { return pf(r.depth); }));
+    return depthStr(shiftFree(bh, nextOnGrid(last, 1.5)));
+  }
+  // UD genelde her 3 m'de alınır.
+  function nextUdDepth(bh) {
+    var last = maxOf((bh.udSamples || []).map(function (u) { return pf(u.depth); }));
+    return depthStr(shiftFree(bh, nextOnGrid(last, 3)));
   }
 
   function todayISO() {
@@ -1030,7 +1059,7 @@
     html += '<div class="panel">' + '<div class="panel-head"><span class="panel-icon">' + ICONS.tube + '</span><p class="panel-title">UD Numuneleri</p></div>';
     html += renderUdSamplesList(bh);
     html += '<div class="row-2">' +
-      '<input class="input mono" style="width:124px" type="number" inputmode="decimal" placeholder="Derinlik (m)" id="ud-depth">' +
+      '<input class="input mono" style="width:124px" type="number" inputmode="decimal" placeholder="Derinlik (m)" id="ud-depth" value="' + esc(nextUdDepth(bh)) + '">' +
       '<input class="input" placeholder="Zemin tipi" id="ud-soil"></div>' +
       '<button class="btn-dark" data-action="add-ud">UD Numunesi Ekle</button>' +
       '</div>';
@@ -1190,10 +1219,9 @@
     return 'Çok iyi';
   }
   function nextKarotStart(bh) {
-    var runs = bh.karotRuns || [];
     var m = 0;
-    runs.forEach(function (k) { var b = num(k.bit); if (!isNaN(b) && b > m) m = b; });
-    return m > 0 ? String(m) : '';
+    occupiedIntervals(bh).forEach(function (iv) { if (iv[1] > m) m = iv[1]; });
+    return m > 0 ? depthStr(m) : '';
   }
   function renderKarotList(bh) {
     var runs = (bh.karotRuns || []).slice().sort(function (a, b) { return num(a.bas) - num(b.bas); });
