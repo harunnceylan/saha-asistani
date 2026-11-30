@@ -135,6 +135,10 @@
     border:1px solid var(--accent); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;
     display:flex; align-items:center; justify-content:center; gap:7px; margin:8px 0; text-align:center;
   }
+  .reading-row button.wa-btn { color:#1fa855; }
+  .reading-row button.wa-btn.sent { color:var(--ink-faint); }
+  .reading-row .row-btns { display:flex; align-items:center; flex-shrink:0; }
+  .wa-sent { color:#1fa855; font-weight:700; }
   .video-badge { display:inline-flex; align-items:center; gap:3px; color:var(--accent); }
   .section-head-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   .section-head-row .section-label { margin-bottom:0; }
@@ -859,6 +863,7 @@
 
   // ---------- Küçük SVG ikonlar ----------
   var ICONS = {
+    whatsapp: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.69 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>',
     drop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg>',
     core: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M8 14.3V19"/></svg>',
     log: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M9 8h11M9 13h11M4 8h2M4 13h2M4 18h2"/></svg>',
@@ -995,6 +1000,57 @@
     return html;
   }
 
+  // ---------- WhatsApp bildirimi (ofisteki mühendise) ----------
+  var WA_KEY = 'saha-asistani-wa';
+  function waNormalize(v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.charAt(0) === '0') d = '90' + d.slice(1);
+    else if (d.length === 10 && d.charAt(0) === '5') d = '90' + d;
+    return d.length >= 11 ? d : '';
+  }
+  function waPhoneFor(project) {
+    var v = project && project.waPhone;
+    if (v == null || v === '') { try { v = localStorage.getItem(WA_KEY) || ''; } catch (e) { v = ''; } }
+    return waNormalize(v);
+  }
+  function waDepth(d) { var n = parseFloat(String(d).replace(',', '.')); return isNaN(n) ? String(d) : n.toFixed(2); }
+  function waMessage(project, bh, kind, item) {
+    var head = (project && project.name ? project.name : 'Proje') + ' · ' + (bh.sk || 'SK') + ' · ' + waDepth(item.depth) + ' m ';
+    if (kind === 'ud') return head + 'UD alındı' + (item.soil ? ' · ' + item.soil : '');
+    var n = effectiveN(item);
+    var blows = (item.n1 || '–') + '-' + (item.n2 || '–') + '-' + (item.n3 || '–');
+    var tail = item.refu ? ' (R 50/' + (item.refuCm || '?') + ' cm)' : (n != null ? ' (N=' + n + ')' : '');
+    return head + 'SPT: ' + blows + tail + (item.soil ? ' · ' + item.soil : '');
+  }
+  function waOpen(phone, text) {
+    var q = 'phone=' + phone + '&text=' + encodeURIComponent(text);
+    var mobile = !!window.SahaNative || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    var url = mobile ? 'whatsapp://send?' + q : 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
+    if (mobile) window.location.href = url; else window.open(url, '_blank');
+  }
+  function waSend(bh, kind, item) {
+    var project = state.projects.find(function (p) { return p.id === bh.projectId; });
+    var phone = waPhoneFor(project);
+    if (!phone) { alert('Önce Ofis görünümünde proje sayfasındaki “WhatsApp Bildirimi” bölümüne mühendisin numarasını gir.'); return false; }
+    waOpen(phone, waMessage(project, bh, kind, item));
+    item.waSent = true; saveData();
+    return true;
+  }
+  function waButton(bh, kind, item) {
+    var project = state.projects.find(function (p) { return p.id === bh.projectId; });
+    if (!waPhoneFor(project)) return '';
+    return '<button class="wa-btn' + (item.waSent ? ' sent' : '') + '" data-action="wa-send" data-kind="' + kind + '" data-id="' + item.id + '" title="WhatsApp ile mühendise gönder">' + ICONS.whatsapp + '</button>';
+  }
+  function renderWaPanel(project) {
+    var phone = waPhoneFor(project);
+    return '<details class="panel settings ofis-only"><summary><span class="panel-icon" style="color:#1fa855">' + ICONS.whatsapp + '</span><span class="panel-title">WhatsApp Bildirimi</span>' +
+      '<span class="settings-sum mono" id="wa-sum">' + (phone ? '+' + phone : 'kapalı') + '</span></summary>' +
+      '<label class="field" style="margin-top:14px"><span class="field-label">Ofisteki mühendisin numarası</span><input class="input mono" type="tel" inputmode="tel" value="' + esc(project.waPhone != null ? project.waPhone : (function () { try { return localStorage.getItem(WA_KEY) || ''; } catch (e) { return ''; } })()) + '" data-field="p-waPhone" placeholder="0532 123 45 67"></label>' +
+      '<label class="refu-toggle" style="margin:12px 0 4px"><input type="checkbox" data-action="toggle-wa-auto"' + (project.waAuto !== false ? ' checked' : '') + '><span>SPT / UD kaydedilince WhatsApp otomatik açılsın</span></label>' +
+      '<p class="hint">Mesaj hazır yazılı açılır, eleman sadece “Gönder”e basar. Örnek: <span class="mono">' + esc((project.name || 'Proje') + ' · SK-1 · 1.50 m SPT: 5-6-9 (N=15)') + '</span>. İnternet yoksa WhatsApp mesajı bekletir, çekim gelince gönderir. Gönderilen ölçümün yanındaki simge griye döner; tekrar basarak yeniden gönderebilirsin.</p></details>';
+  }
+
   function settingsSum(p) {
     return 'CE ' + (p.ce || '0.75') + ' · ' + (p.cap || 100) + ' mm · γ ' + (p.gamma || 18);
   }
@@ -1027,6 +1083,7 @@
       '<label class="field"><span class="field-label">γ (kN/m³) — lab yoksa</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.gamma || '18') + '" data-field="p-gamma"></label>' +
       '</div><p class="hint" style="margin-top:10px">TBDY 2018 tablosu: N60 = N × CE × CR × CB × CS · N1,60 = CN × N60 · CN = 9,78 √(1/σ′vo) ≤ 1,70 · σ′vo = γ × h (h: SPT bitiş derinliği). CR: &lt;4 m 0,75 · 4–6 m 0,85 · 6–10 m 0,95 · ≥10 m 1,00. γ, kuyuda laboratuvar birim hacim kütlesi varsa onun ortalamasından alınır. Halkalı tokmak CE 0,45–1,00; Sivrikaya ve Toğrol (2003): 0,75.</p></details>';
     html += renderTbdyPanel(project, boreholes);
+    html += renderWaPanel(project);
     if (boreholes.length === 0) {
       html += '<div class="empty-state">Bu projede henüz sondaj kuyusu eklenmedi.</div>';
     } else {
@@ -1104,7 +1161,7 @@
         (r.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(r.soil) + '</span>' : '') +
         (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p>' +
         (corrLine(bh, r) ? '<p class="qa mono ofis-only" style="color:var(--ink-muted);font-weight:500">' + corrLine(bh, r) + '</p>' : '') +
-        '</div><button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div>';
+        '</div><div class="row-btns">' + waButton(bh, 'spt', r) + '<button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div></div>';
     });
     return html + '</div>';
   }
@@ -1119,7 +1176,7 @@
       html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(u.depth) + ' m' +
         (u.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(u.soil) + '</span>' : '') +
         (u.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p></div>' +
-        '<button data-action="remove-ud" data-id="' + u.id + '">' + ICONS.trash + '</button></div>';
+        '<div class="row-btns">' + waButton(bh, 'ud', u) + '<button data-action="remove-ud" data-id="' + u.id + '">' + ICONS.trash + '</button></div></div>';
     });
     return html + '</div>';
   }
@@ -2821,6 +2878,12 @@
   function hasAnySamples(bh) { return (bh.readings && bh.readings.length) || (bh.udSamples && bh.udSamples.length); }
 
   function handleFieldInput(field, value) {
+    if (field === 'p-waPhone') {
+      var pw = currentProject();
+      if (pw) { pw.waPhone = value; saveData(); try { localStorage.setItem(WA_KEY, value); } catch (e) {}
+        var ws = document.getElementById('wa-sum'); if (ws) { var ph = waNormalize(value); ws.textContent = ph ? '+' + ph : (value ? 'numara eksik' : 'kapalı'); } }
+      return;
+    }
     if (field === 'p-ce' || field === 'p-cs' || field === 'p-cap' || field === 'p-gamma' || field === 'p-vs30') {
       var pp = currentProject();
       if (pp) { pp[field.slice(2)] = value; saveData();
@@ -3193,6 +3256,8 @@
       bh2.readings.push(reading);
       saveData();
       render();
+      var pjW = currentProject();
+      if (pjW && pjW.waAuto !== false && waPhoneFor(pjW)) { waSend(bh2, 'spt', reading); render(); }
     } else if (action === 'remove-reading') {
       var bh3 = currentBorehole();
       if (!bh3) return;
@@ -3212,6 +3277,8 @@
       bh4.udSamples.push(sample);
       saveData();
       render();
+      var pjW2 = currentProject();
+      if (pjW2 && pjW2.waAuto !== false && waPhoneFor(pjW2)) { waSend(bh4, 'ud', sample); render(); }
     } else if (action === 'remove-ud') {
       var bh5 = currentBorehole();
       if (!bh5) return;
@@ -3283,6 +3350,16 @@
         if (qp && bq) qp.outerHTML = renderQcPanel(bq);
       }
       applyMode();
+      return;
+    } else if (action === 'wa-send') {
+      var bhW = currentBorehole(); if (!bhW) return;
+      var kindW = el.getAttribute('data-kind');
+      var itemW = (kindW === 'ud' ? (bhW.udSamples || []) : bhW.readings).find(function (x) { return x.id === id; });
+      if (itemW && waSend(bhW, kindW, itemW)) render();
+      return;
+    } else if (action === 'toggle-wa-auto') {
+      var pA = currentProject(); if (!pA) return;
+      pA.waAuto = !!el.checked; saveData();
       return;
     } else if (action === 'toggle-kd') {
       var bhK3 = currentBorehole(); if (!bhK3) return;
