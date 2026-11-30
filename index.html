@@ -227,6 +227,10 @@
   @keyframes spDrill { to { transform:translateY(92px); } }
   #splash .sp-bit { transform-box:fill-box; transform-origin:center; animation:spSpin .18s linear infinite; }
   @keyframes spSpin { 50% { transform:scaleX(-1); } }
+  #splash .sp-flights { animation:spAuger .22s linear infinite; }
+  @keyframes spAuger { from { transform:translateY(0); } to { transform:translateY(-11px); } }
+  #splash .sp-heap path { transform-box:fill-box; transform-origin:bottom; transform:scaleY(0); animation:spHeap 1.2s ease-out .35s forwards; }
+  @keyframes spHeap { to { transform:scaleY(1); } }
   #splash .sp-head { animation:spShake .09s linear 12 alternate .15s; }
   @keyframes spShake { to { transform:translateX(1.5px); } }
   #splash .sp-dust circle { opacity:0; animation:spDust .7s ease-out infinite; }
@@ -247,7 +251,7 @@
     <rect x="0" y="214" width="220" height="46" fill="#6F2C05"/>
     <path d="M0 150 Q55 144 110 150 T220 150" fill="none" stroke="#E9A06C" stroke-width="2"/>
     <!-- delik -->
-    <rect class="sp-hole" x="104" y="150" width="12" height="92" fill="#3A1702"/>
+    <rect class="sp-hole" x="96" y="150" width="28" height="92" fill="#3A1702"/>
     <!-- kule -->
     <g class="sp-head">
       <path d="M84 150 L98 18 L122 18 L136 150" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
@@ -256,17 +260,31 @@
       <rect x="62" y="138" width="96" height="14" rx="3" fill="#2A2622"/>
       <rect x="140" y="118" width="32" height="22" rx="3" fill="#2A2622"/>
     </g>
-    <!-- tij + matkap -->
+    <!-- burgu (auger) -->
+    <defs><clipPath id="augClip" clipPathUnits="userSpaceOnUse"><rect x="97" y="44" width="26" height="92"/></clipPath></defs>
     <g class="sp-rod">
-      <rect x="100" y="24" width="20" height="16" rx="3" fill="#2A2622"/>
-      <rect x="107" y="40" width="6" height="92" fill="#F3F4EF"/>
-      <path class="sp-bit" d="M101 130 L119 130 L114 144 L110 150 L106 144 Z" fill="#fff"/>
+      <rect x="97" y="22" width="26" height="14" rx="3" fill="#2A2622"/>
+      <rect x="104" y="17" width="12" height="7" rx="2" fill="#2A2622"/>
+      <rect x="106.5" y="36" width="7" height="8" fill="#4A443E"/>
+      <g clip-path="url(#augClip)">
+        <g class="sp-flights">
+          <g fill="#A79F92"><path d="M98 20 L122 25 L122 27 L98 22 Z"/><path d="M98 31 L122 36 L122 38 L98 33 Z"/><path d="M98 42 L122 47 L122 49 L98 44 Z"/><path d="M98 53 L122 58 L122 60 L98 55 Z"/><path d="M98 64 L122 69 L122 71 L98 66 Z"/><path d="M98 75 L122 80 L122 82 L98 77 Z"/><path d="M98 86 L122 91 L122 93 L98 88 Z"/><path d="M98 97 L122 102 L122 104 L98 99 Z"/><path d="M98 108 L122 113 L122 115 L98 110 Z"/><path d="M98 119 L122 124 L122 126 L98 121 Z"/><path d="M98 130 L122 135 L122 137 L98 132 Z"/><path d="M98 141 L122 146 L122 148 L98 143 Z"/><path d="M98 152 L122 157 L122 159 L98 154 Z"/><path d="M98 163 L122 168 L122 170 L98 165 Z"/></g>
+          <rect x="107" y="10" width="6" height="170" fill="#E6E1D8"/>
+          <g fill="#FFFFFF"><path d="M98 27 L122 21 L122 24.5 L98 30.5 Z"/><path d="M98 38 L122 32 L122 35.5 L98 41.5 Z"/><path d="M98 49 L122 43 L122 46.5 L98 52.5 Z"/><path d="M98 60 L122 54 L122 57.5 L98 63.5 Z"/><path d="M98 71 L122 65 L122 68.5 L98 74.5 Z"/><path d="M98 82 L122 76 L122 79.5 L98 85.5 Z"/><path d="M98 93 L122 87 L122 90.5 L98 96.5 Z"/><path d="M98 104 L122 98 L122 101.5 L98 107.5 Z"/><path d="M98 115 L122 109 L122 112.5 L98 118.5 Z"/><path d="M98 126 L122 120 L122 123.5 L98 129.5 Z"/><path d="M98 137 L122 131 L122 134.5 L98 140.5 Z"/><path d="M98 148 L122 142 L122 145.5 L98 151.5 Z"/><path d="M98 159 L122 153 L122 156.5 L98 162.5 Z"/><path d="M98 170 L122 164 L122 167.5 L98 173.5 Z"/></g>
+        </g>
+      </g>
+      <path d="M98 136 L122 136 L116 143 L110 151 L104 143 Z" fill="#E6E1D8"/>
+      <path d="M98 136 L101 140 L104 136 M116 136 L119 140 L122 136" fill="none" stroke="#2A2622" stroke-width="1.5"/>
     </g>
-    <!-- toz -->
-    <g class="sp-dust" fill="#F4D2B6">
-      <circle cx="102" cy="150" r="3" style="--dx:-16px"/><circle cx="118" cy="150" r="2.5" style="--dx:15px"/>
-      <circle cx="98" cy="150" r="2" style="--dx:-22px"/><circle cx="122" cy="150" r="3" style="--dx:20px"/>
-      <circle cx="110" cy="150" r="2" style="--dx:4px"/>
+    <!-- çıkan kesintiler (pasa) -->
+    <g class="sp-heap" fill="#D0803F" stroke="#8E3A08" stroke-width="1">
+      <path d="M74 152 Q86 136 98 152 Z"/>
+      <path d="M122 152 Q134 136 146 152 Z"/>
+    </g>
+    <g class="sp-dust" fill="#E9A06C">
+      <circle cx="96" cy="148" r="2.5" style="--dx:-14px"/><circle cx="124" cy="148" r="2.5" style="--dx:14px"/>
+      <circle cx="92" cy="148" r="2" style="--dx:-20px"/><circle cx="128" cy="148" r="2" style="--dx:20px"/>
+      <circle cx="100" cy="148" r="1.8" style="--dx:-8px"/>
     </g>
   </svg>
   <div class="sp-title">Saha Asistanı</div>
