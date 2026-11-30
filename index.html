@@ -242,6 +242,28 @@
   .plan-svg { width:100%; height:auto; display:block; }
 
 
+
+  /* ---------- Saha / Ofis görünümü ---------- */
+  body.mode-saha .ofis-only { display:none !important; }
+  body.mode-saha .card[data-action="open-borehole"] { border-left-color:var(--line) !important; }
+  .mode-switch { display:inline-flex; margin-left:auto; background:var(--line); border-radius:999px; padding:3px; gap:2px; flex-shrink:0; }
+  .mode-switch button { border:0; background:transparent; border-radius:999px; padding:9px 12px; font-family:inherit; font-size:13px; font-weight:700; color:var(--ink-muted); cursor:pointer; white-space:nowrap; }
+  .mode-switch button.on { background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  body.mode-ofis .mode-switch button.on[data-mode="ofis"] { background:var(--ink); color:#fff; }
+  body.mode-saha .mode-switch button.on[data-mode="saha"] { background:var(--accent); color:#fff; }
+  .top-row { align-items:center; }
+  .header-bar .header-input { min-width:0; }
+  .qc-panel { border-color:#E8C9A8; background:#FFFBF6; }
+  .qc-panel.ok { border-color:var(--good); background:var(--good-soft); }
+  .qc-panel .panel-icon { background:transparent; font-size:20px; }
+  details.qc-panel { margin:0 0 12px; }
+  details.qc-panel summary { display:flex; align-items:center; gap:10px; list-style:none; cursor:pointer; }
+  details.qc-panel summary::-webkit-details-marker { display:none; }
+  .qc-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+  .qc-list li { font-size:14px; line-height:1.35; color:var(--ink); }
+  .qc-list li.qc-info { color:var(--ink-muted); }
+  .qc-sk { margin:12px 0 6px; font-weight:800; font-size:14px; }
+
   /* ---------- Sandık ölçümü ---------- */
   .cb-callout { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:var(--accent-soft); color:var(--accent); font-size:15px; }
   .cb-photo-wrap { width:100%; border-radius:10px; overflow:hidden; background:#000; }
@@ -756,7 +778,7 @@
   function renderProjectsView() {
     var html = '<div class="container">';
     html += '<div class="top-row"><div><div class="eyebrow">' + ICONS.layers + '<span>SAHA ASİSTANI</span></div><h1 class="title">Projeler</h1></div>' +
-      '<span class="count mono">' + String(state.projects.length).padStart(2, '0') + ' proje</span></div>';
+      modeSwitch() + '</div>';
 
     html += renderDashboard();
 
@@ -776,7 +798,7 @@
           (pBoreholes.length ? '<div class="progress"><span style="width:' +
             Math.round(100 * pBoreholes.filter(function (b) { return !!b.kuyuBitis; }).length / pBoreholes.length) + '%"></span></div>' : '') +
           '</div>' +
-          (cls ? '<div class="qa-badge"><p class="val mono" style="color:' + cls.c + '">' + worst.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
+          (cls ? '<div class="qa-badge ofis-only"><p class="val mono" style="color:' + cls.c + '">' + worst.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
           '</div></div>';
       });
       html += '</div>';
@@ -804,15 +826,16 @@
     var html = '<div class="header-bar">' +
       '<button class="icon-btn" data-action="back-to-projects">' + ICONS.back + '</button>' +
       '<input class="header-input" id="project-name-input" value="' + esc(project.name) + '" placeholder="Proje adı" data-field="project-name">' +
-      '</div>';
+      modeSwitch() + '</div>';
 
     html += '<div class="container" style="padding-top:16px">';
-    html += '<div class="tool-grid">' +
+    html += renderProjectQc(boreholes);
+    html += '<div class="tool-grid ofis-only">' +
       '<button class="tool-btn" data-action="open-litoloji-table">' + ICONS.table + '<span>Litoloji Tablosu</span></button>' +
       '<button class="tool-btn" data-action="open-plan">' + ICONS.map + '<span>Konum Planı</span></button>' +
       '<button class="tool-btn" data-action="export-excel">' + ICONS.excel + '<span>Excel’e Aktar</span></button>' +
       '</div>';
-    html += '<details class="panel settings"' + (project.er || project.cap || project.gamma ? '' : '') + '><summary><span class="panel-icon">' + ICONS.gear + '</span><span class="panel-title">SPT Düzeltme Ayarları</span>' +
+    html += '<details class="panel settings ofis-only"' + (project.er || project.cap || project.gamma ? '' : '') + '><summary><span class="panel-icon">' + ICONS.gear + '</span><span class="panel-title">SPT Düzeltme Ayarları</span>' +
       '<span class="settings-sum mono">Er %' + (project.er || 60) + ' · ' + (project.cap || 100) + ' mm · γ ' + (project.gamma || 18) + '</span></summary>' +
       '<div class="grid-3" style="margin-top:14px">' +
       '<label class="field"><span class="field-label">Enerji oranı Er (%)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.er || '60') + '" data-field="p-er"></label>' +
@@ -838,12 +861,12 @@
           (b.kuyuBitis ? '<span class="bh-tag done">✓ Bitti · ' + (esc(b.kuyuSonuMetraji) || '?') + ' m · ' + formatDateTR(b.kuyuBitis) + '</span>'
                        : '<span class="bh-tag open">Devam ediyor</span>') +
           '</div>' +
-          (cls ? '<div class="qa-badge"><p class="val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
+          (cls ? '<div class="qa-badge ofis-only"><p class="val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
           '</div></div>';
       });
       html += '</div>';
     }
-    html += '<button class="btn-danger" data-action="delete-project">Projeyi Sil</button>';
+    html += '<button class="btn-danger ofis-only" data-action="delete-project">Projeyi Sil</button>';
     html += '</div>';
     html += '<div class="fab" role="button" tabindex="0" data-action="add-borehole">' + ICONS.plus + '<span>Yeni SK</span></div>';
     return html;
@@ -907,8 +930,8 @@
         d1 + '-' + d2 + '-' + d3 + (r.refu ? ' <span style="color:var(--weak);font-weight:700">(R 50/' + esc(r.refuCm || '?') + ' cm)</span>' : (eN != null ? ' <span style="color:var(--ink-faint)">(N=' + eN + ')</span>' : '')) +
         (r.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(r.soil) + '</span>' : '') +
         (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p>' +
-        (cls ? '<p class="qa mono" style="color:' + cls.c + '">' + qa.toFixed(2) + ' kg/cm² · ' + cls.label + '</p>' : '') +
-        (corrLine(bh, r) ? '<p class="qa mono" style="color:var(--ink-muted);font-weight:500">' + corrLine(bh, r) + '</p>' : '') +
+        (cls ? '<p class="qa mono ofis-only" style="color:' + cls.c + '">' + qa.toFixed(2) + ' kg/cm² · ' + cls.label + '</p>' : '') +
+        (corrLine(bh, r) ? '<p class="qa mono ofis-only" style="color:var(--ink-muted);font-weight:500">' + corrLine(bh, r) + '</p>' : '') +
         '</div><button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div>';
     });
     return html + '</div>';
@@ -1036,9 +1059,10 @@
 
     var html = '<div class="header-bar">' +
       '<button class="icon-btn" data-action="back-to-boreholes">' + ICONS.back + '</button>' +
-      '<span class="header-title">Sondaj Kuyusu Detayı</span></div>';
+      '<span class="header-title">' + (esc(bh.sk) || 'Sondaj Kuyusu') + '</span>' + modeSwitch() + '</div>';
 
     html += '<div class="container" style="padding-top:20px"><div class="stack">';
+    html += renderQcPanel(bh);
 
     html += '<div class="panel">' + '<div class="panel-head"><span class="panel-icon">' + ICONS.info + '</span><p class="panel-title">Kuyu Bilgileri</p></div>' + '<div class="stack-sm">';
     html += '<div class="grid-3">' +
@@ -1047,16 +1071,16 @@
       '<label class="field"><span class="field-label">SK No</span><input class="input" id="f-sk" value="' + esc(bh.sk) + '" placeholder="SK-1" data-field="sk"></label>' +
       '</div>';
 
-    html += '<label class="field"><span class="field-label">Temel derinliği Df (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-Df" value="' + esc(bh.Df) + '" data-field="Df"></label>';
+    html += '<label class="field ofis-only"><span class="field-label">Temel derinliği Df (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-Df" value="' + esc(bh.Df) + '" data-field="Df"></label>';
     html += '</div></div>';
 
 
 
-    html += '<div id="calc-result-wrap">' + renderCalcResultBlock(bh) + '</div>';
+    html += '<div id="calc-result-wrap" class="ofis-only">' + renderCalcResultBlock(bh) + '</div>';
 
     html += '<div class="panel"><div class="panel-head">' +
       '<span class="panel-icon">' + ICONS.hammer + '</span><p class="panel-title">SPT Ölçümleri</p>' +
-      '<button class="btn-mini" style="margin-left:auto" data-action="open-spt-table">' + ICONS.table + '<span>SPT Tablosu</span></button></div>';
+      '<button class="btn-mini ofis-only" style="margin-left:auto" data-action="open-spt-table">' + ICONS.table + '<span>SPT Tablosu</span></button></div>';
     html += renderKuyuStrip(bh);
     html += renderReadingsList(bh);
     html += '<div class="row-2">' +
@@ -1105,7 +1129,7 @@
       '<input class="input" placeholder="Açıklama (ör. çatlaklı kireçtaşı)" id="kr-desc" style="margin-bottom:8px">' +
       '<p class="hint">Karot: alınan toplam karot boyu · RQD parça: 10 cm’den uzun parçaların toplamı. TCR ve RQD otomatik hesaplanır.</p>' +
       '<button class="btn-dark" data-action="add-karot" style="margin-top:0">Manevra Ekle</button>' +
-      '<button class="btn-video" data-action="open-corebox" style="margin-top:10px">' + ICONS.ruler + '<span>Sandık Fotoğrafından TCR / RQD Ölç</span></button>' +
+      '<button class="btn-video ofis-only" data-action="open-corebox" style="margin-top:10px">' + ICONS.ruler + '<span>Sandık Fotoğrafından TCR / RQD Ölç</span></button>' +
       '<label class="btn-video" id="sandik-label" style="margin-top:10px">' + ICONS.photo + '<span id="sandik-text">' + sandikLabel(bh) + '</span>' +
       '<input type="file" accept="image/*" capture="environment" id="sandik-input" style="display:none"></label>' +
       '</div>';
@@ -1129,13 +1153,13 @@
     html += '<label class="field"><span class="field-label">Notlar</span><textarea class="input" id="f-notes" placeholder="Saha notları..." data-field="notes">' + esc(bh.notes) + '</textarea></label>';
     html += '</div></div>';
 
-    html += '<p class="disclaimer">Hesaplama Meyerhof (1956/74) basitleştirilmiş SPT formülüne ve 25 mm oturma kabulüne dayanır. Rapora geçirmeden önce firma standardınla karşılaştır.</p>';
+    html += '<p class="disclaimer ofis-only">Hesaplama Meyerhof (1956/74) basitleştirilmiş SPT formülüne ve 25 mm oturma kabulüne dayanır. Rapora geçirmeden önce firma standardınla karşılaştır.</p>';
 
-    html += '<button class="btn-video" data-action="open-log" style="margin-top:16px">' + ICONS.log + '<span>Sondaj Logu (PDF)</span></button>';
+    html += '<button class="btn-video ofis-only" data-action="open-log" style="margin-top:16px">' + ICONS.log + '<span>Sondaj Logu (PDF)</span></button>';
 
     html += renderFinishBox(bh);
 
-    html += '<button class="btn-danger" data-action="delete-borehole" style="margin-top:4px">Sondaj Kuyusunu Sil</button>';
+    html += '<button class="btn-danger ofis-only" data-action="delete-borehole" style="margin-top:4px">Sondaj Kuyusunu Sil</button>';
 
     html += '</div></div>';
     return html;
@@ -1306,9 +1330,9 @@
   }
   function renderCoordConv(bh) {
     var ll = parseLatLon(bh);
-    if (!ll) return '<div id="coord-conv"></div>';
+    if (!ll) return '<div id="coord-conv" class="ofis-only"></div>';
     var t = toTM3(ll.lat, ll.lon), u = toUTM(ll.lat, ll.lon);
-    return '<div id="coord-conv" class="coord-box">' +
+    return '<div id="coord-conv" class="coord-box ofis-only">' +
       '<div class="coord-row"><span class="coord-k">ITRF96 · TM3 (DOM ' + t.dom + '°)</span>' +
       '<span class="mono">Y ' + fmtCoord(t.Y) + '<br>X ' + fmtCoord(t.X) + '</span></div>' +
       '<div class="coord-row"><span class="coord-k">UTM ' + u.zone + 'N (WGS84)</span>' +
@@ -2170,6 +2194,91 @@
   }
 
 
+  // =====================================================================
+  //  SAHA / OFİS GÖRÜNÜMÜ
+  // =====================================================================
+  var MODE_KEY = 'saha-asistani-mode';
+  var viewMode = (function () { try { return localStorage.getItem(MODE_KEY) || 'saha'; } catch (e) { return 'saha'; } })();
+  function applyMode() {
+    document.body.classList.toggle('mode-saha', viewMode === 'saha');
+    document.body.classList.toggle('mode-ofis', viewMode === 'ofis');
+    document.querySelectorAll('.mode-switch button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === viewMode); });
+  }
+  function modeSwitch() {
+    return '<div class="mode-switch no-print">' +
+      '<button data-action="set-mode" data-mode="saha"' + (viewMode === 'saha' ? ' class="on"' : '') + '>🦺 Saha</button>' +
+      '<button data-action="set-mode" data-mode="ofis"' + (viewMode === 'ofis' ? ' class="on"' : '') + '>🏢 Ofis</button></div>';
+  }
+
+  // ---------- Kalite kontrol (ofis) ----------
+  function qcIssues(bh) {
+    var out = [];
+    function add(level, msg) { out.push({ level: level, msg: msg }); }
+    var rs = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
+    var depthEnd = num(bh.kuyuSonuMetraji) || num(deepestDepth(bh)) || 0;
+    if (!bh.sk) add('warn', 'SK numarası girilmemiş');
+    if (!parseLatLon(bh)) add('warn', 'Koordinat yok');
+    rs.forEach(function (r) {
+      if (!r.refu && (r.n2 === '' || r.n2 == null || r.n3 === '' || r.n3 == null)) add('err', r.depth + ' m SPT: darbe sayısı eksik');
+      if (r.refu && !r.refuCm) add('warn', r.depth + ' m SPT: refü penetrasyonu girilmemiş');
+      if (!r.videoLabel) add('warn', r.depth + ' m SPT: video kaydı yok');
+    });
+    // SPT boşlukları (karot ile kapanan aralıklar hariç)
+    var runs = (bh.karotRuns || []).map(function (k) { return [num(k.bas), num(k.bit)]; });
+    function coveredByCore(a, b) { return runs.some(function (k) { return k[0] <= a + 0.05 && k[1] >= b - 0.05; }); }
+    var prev = 0;
+    rs.forEach(function (r) {
+      var d = num(r.depth);
+      if (d - prev > 2.0 && !coveredByCore(prev, d)) add('warn', depthStr(prev) + '–' + depthStr(d) + ' m arasında SPT yok');
+      prev = d + SPT_LEN;
+    });
+    if (bh.kuyuBitis && depthEnd - prev > 2.0 && !coveredByCore(prev, depthEnd)) add('warn', depthStr(prev) + '–' + depthStr(depthEnd) + ' m arasında SPT yok');
+    // litoloji
+    var lit = (bh.litolojiEntries || []).slice().sort(function (a, b) { return num(a.derinlikBaslangic) - num(b.derinlikBaslangic); });
+    if (!lit.length) add(bh.kuyuBitis ? 'err' : 'warn', 'Litoloji girilmemiş');
+    else {
+      var e0 = 0;
+      lit.forEach(function (e) {
+        var a = num(e.derinlikBaslangic), b = num(e.derinlikBitis);
+        if (a > e0 + 0.01) add('warn', 'Litoloji boşluğu: ' + depthStr(e0) + '–' + depthStr(a) + ' m');
+        if (a < e0 - 0.01) add('warn', 'Litoloji çakışması: ' + depthStr(a) + ' m civarı');
+        if (!e.aciklama) add('warn', depthStr(a) + '–' + depthStr(b) + ' m litoloji açıklaması boş');
+        e0 = Math.max(e0, b);
+      });
+      if (bh.kuyuBitis && depthEnd - e0 > 0.05) add('warn', 'Litoloji kuyu sonuna kadar girilmemiş (' + depthStr(e0) + ' / ' + depthStr(depthEnd) + ' m)');
+    }
+    (bh.karotRuns || []).forEach(function (k) {
+      if (!k.toplamCm) add('warn', k.bas + '–' + k.bit + ' m karot: TCR/RQD girilmemiş');
+    });
+    if (bh.kuyuBitis && !bh.yassYok && isNaN(num(bh.yassIlk)) && isNaN(num(bh.yassSon)) && isNaN(num(bh.yass24))) add('warn', 'YASS bilgisi yok (rastlanmadıysa işaretle)');
+    if (!bh.kuyuBitis) add('info', 'Kuyu henüz bitirilmedi');
+    return out;
+  }
+  function qcListHtml(items) {
+    return items.map(function (i) {
+      var ic = i.level === 'err' ? '⛔' : (i.level === 'warn' ? '⚠️' : 'ℹ️');
+      return '<li class="qc-' + i.level + '">' + ic + ' ' + esc(i.msg) + '</li>';
+    }).join('');
+  }
+  function renderQcPanel(bh) {
+    var items = qcIssues(bh);
+    var serious = items.filter(function (i) { return i.level !== 'info'; });
+    return '<div class="panel ofis-only qc-panel' + (serious.length ? '' : ' ok') + '"><div class="panel-head"><span class="panel-icon">' + (serious.length ? '⚠️' : '✓') + '</span>' +
+      '<p class="panel-title">' + (serious.length ? 'Kontrol: ' + serious.length + ' uyarı' : 'Kontrol: eksik yok') + '</p></div>' +
+      (items.length ? '<ul class="qc-list">' + qcListHtml(items) + '</ul>' : '') + '</div>';
+  }
+  function renderProjectQc(boreholes) {
+    var total = 0, html = '';
+    boreholes.forEach(function (b) {
+      var items = qcIssues(b).filter(function (i) { return i.level !== 'info'; });
+      total += items.length;
+      if (items.length) html += '<p class="qc-sk">' + esc(b.sk || 'SK') + '</p><ul class="qc-list">' + qcListHtml(items) + '</ul>';
+    });
+    if (!boreholes.length) return '';
+    return '<details class="panel ofis-only qc-panel' + (total ? '' : ' ok') + '"' + (total && total <= 6 ? ' open' : '') + '><summary><span class="panel-icon">' + (total ? '⚠️' : '✓') + '</span>' +
+      '<span class="panel-title">' + (total ? 'Kalite Kontrol: ' + total + ' uyarı' : 'Kalite Kontrol: eksik yok') + '</span></summary>' + html + '</details>';
+  }
+
   // ---------- Render + olay bağlama ----------
   function render() {
     var root = document.getElementById('app');
@@ -2199,6 +2308,7 @@
     }
     bindLiveFieldListeners();
     cbAfterRender();
+    applyMode();
   }
 
   // Metin/sayı alanları: her tuş vuruşunda TÜM görünümü yeniden çizmek imleci/odağı
@@ -2609,6 +2719,16 @@
       bhK2.karotRuns = (bhK2.karotRuns || []).filter(function (k) { return k.id !== id; });
       saveData();
       render();
+    } else if (action === 'set-mode') {
+      viewMode = el.getAttribute('data-mode');
+      try { localStorage.setItem(MODE_KEY, viewMode); } catch (e2) {}
+      if (viewMode === 'ofis' && state.view === 'detail') {
+        // kontrol panelini güncel verilerle tazele
+        var qp = document.querySelector('.qc-panel'); var bq = currentBorehole();
+        if (qp && bq) qp.outerHTML = renderQcPanel(bq);
+      }
+      applyMode();
+      return;
     } else if (action === 'open-corebox') {
       state.view = 'corebox'; render(); window.scrollTo(0, 0);
     } else if (action === 'close-corebox') {
