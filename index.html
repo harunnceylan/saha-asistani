@@ -243,6 +243,21 @@
 
 
 
+
+  /* ---------- Yedek ---------- */
+  .backup-banner { display:flex; align-items:center; gap:12px; justify-content:space-between; margin:0 0 14px; padding:12px 14px;
+    border-radius:14px; background:#FFF4E5; border:1.5px solid #E8A23A; }
+  .backup-banner b { display:block; font-size:14px; color:var(--ink); }
+  .backup-banner span { font-size:12px; color:var(--ink-muted); }
+  .backup-banner button { min-height:46px; padding:0 16px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-family:inherit; font-size:15px; font-weight:700; white-space:nowrap; cursor:pointer; }
+  .backup-last { font-size:13px; color:var(--ink-muted); margin:0 0 10px; }
+  .backup-last.warn b { color:#B5651D; }
+  .snap-box { margin-top:12px; font-size:13px; }
+  .snap-box summary { cursor:pointer; color:var(--ink-muted); font-weight:600; }
+  .snap-box ul { list-style:none; padding:0; margin:8px 0 0; display:flex; flex-direction:column; gap:6px; }
+  .snap-box li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+  .snap-box li button { border:1px solid var(--line); background:#FAF9F6; border-radius:8px; padding:8px 10px; font-family:inherit; font-weight:600; cursor:pointer; }
+
   /* ---------- Saha / Ofis görünümü ---------- */
   body.mode-saha .ofis-only { display:none !important; }
   body.mode-saha .card[data-action="open-borehole"] { border-left-color:var(--line) !important; }
@@ -511,10 +526,62 @@
 
   function saveData() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ projects: state.projects, boreholes: state.boreholes }));
+      var json = JSON.stringify({ projects: state.projects, boreholes: state.boreholes });
+      localStorage.setItem(STORAGE_KEY, json);
+      var m = getMeta(); m.lastChangeAt = Date.now(); setMeta(m);
+      dailySnapshot(json);
     } catch (e) {
       console.error('Kayıt hatası', e);
     }
+  }
+
+  // ---------- Yedek bilgisi ve telefondaki otomatik kopyalar ----------
+  var META_KEY = 'saha-asistani-meta', SNAP_KEY = 'saha-asistani-kopyalar';
+  function getMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } }
+  function setMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+  function getSnaps() { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch (e) { return []; } }
+  // Her gün için bir iç kopya (son 7 gün). Yanlışlıkla silme / bozuk içe aktarma durumunda geri dönülebilir.
+  function dailySnapshot(json, force) {
+    try {
+      var day = todayISO(), snaps = getSnaps();
+      var i = snaps.findIndex(function (x) { return x.day === day; });
+      var entry = { day: day, at: Date.now(), data: json };
+      if (i >= 0) { if (force || Date.now() - snaps[i].at > 10 * 60 * 1000) snaps[i] = entry; else return; }
+      else snaps.push(entry);
+      snaps = snaps.slice(-7);
+      localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
+    } catch (e) { /* yer yoksa sessizce geç */ }
+  }
+  function markBackedUp() { var m = getMeta(); m.lastBackupAt = Date.now(); setMeta(m); }
+  function needsBackup() {
+    var m = getMeta();
+    if (!state.boreholes.length) return false;
+    return !m.lastBackupAt || (m.lastChangeAt || 0) > m.lastBackupAt;
+  }
+  function agoText(ts) {
+    if (!ts) return 'hiç alınmadı';
+    var min = Math.round((Date.now() - ts) / 60000);
+    if (min < 2) return 'az önce';
+    if (min < 60) return min + ' dk önce';
+    var h = Math.round(min / 60);
+    if (h < 24) return h + ' saat önce';
+    return Math.round(h / 24) + ' gün önce';
+  }
+  function backupJson() { return JSON.stringify({ projects: state.projects, boreholes: state.boreholes, yedekTarihi: new Date().toISOString() }, null, 2); }
+  // Android: Download/SahaAsistani/Yedek klasörüne sessizce yazar (aynı gün üzerine yazar)
+  function autoBackupNative() {
+    if (!(window.SahaNative && window.SahaNative.saveBackupSilent)) return false;
+    try {
+      var ok = window.SahaNative.saveBackupSilent('saha-yedek-' + todayISO() + '.json', backupJson());
+      if (ok === true || ok === 'true') { markBackedUp(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  function renderBackupBanner() {
+    if (!needsBackup()) return '';
+    var m = getMeta();
+    return '<div class="backup-banner"><div><b>Yedek alınmamış değişiklik var</b><span>Son yedek: ' + agoText(m.lastBackupAt) + '</span></div>' +
+      '<button data-action="export-data">📁 Yedek Al</button></div>';
   }
 
   // ---------- Durum ----------
@@ -775,11 +842,24 @@
       '</div>';
   }
 
+  function renderSnapshots() {
+    var snaps = getSnaps().slice().reverse();
+    if (!snaps.length) return '';
+    var html = '<details class="snap-box ofis-only"><summary>Telefondaki otomatik kopyalar (' + snaps.length + ')</summary><ul>';
+    snaps.forEach(function (x, i) {
+      var cnt = 0; try { cnt = JSON.parse(x.data).boreholes.length; } catch (e) {}
+      html += '<li><span>' + formatDateTR(x.day) + ' · ' + new Date(x.at).toTimeString().slice(0, 5) + ' · ' + cnt + ' kuyu</span>' +
+        '<button data-action="restore-snap" data-id="' + x.day + '">Geri yükle</button></li>';
+    });
+    return html + '</ul><p class="backup-hint">Her gün otomatik bir kopya tutulur (son 7 gün). Yanlışlıkla silinen bir kuyuyu geri getirmek için kullanılır; telefon kaybına karşı “Yedek Al” gerekir.</p></details>';
+  }
+
   function renderProjectsView() {
     var html = '<div class="container">';
     html += '<div class="top-row"><div><div class="eyebrow">' + ICONS.layers + '<span>SAHA ASİSTANI</span></div><h1 class="title">Projeler</h1></div>' +
       modeSwitch() + '</div>';
 
+    html += renderBackupBanner();
     html += renderDashboard();
 
     if (state.projects.length === 0) {
@@ -804,13 +884,17 @@
       html += '</div>';
     }
 
+    var metaB = getMeta();
     html += '<div class="backup-section"><p class="backup-title">Yedekle / Geri Yükle</p>' +
+      '<p class="backup-last' + (needsBackup() ? ' warn' : '') + '">Son yedek: <b>' + agoText(metaB.lastBackupAt) + '</b>' +
+      (window.SahaNative && window.SahaNative.saveBackupSilent ? ' · Android’de kuyu bitince otomatik alınır' : '') + '</p>' +
       '<div class="backup-row">' +
-      '<button class="backup-btn" data-action="export-data">Dosya Olarak İndir</button>' +
+      '<button class="backup-btn" data-action="export-data">Yedek Al</button>' +
       '<label class="backup-btn" style="display:flex;align-items:center;justify-content:center;margin:0">Dosyadan Yükle' +
       '<input type="file" accept=".json,application/json" id="import-file-input" style="display:none"></label>' +
       '</div>' +
-      '<p class="backup-hint">Tüm proje ve sondaj verilerini bir dosyaya kaydeder. Başka bir cihaza aktarmak ya da yedek almak için kullanabilirsin. Not: dosyayı mesajlaşma uygulamasından sadece önizleyip açtığında veri kalıcı olmayabilir — önce cihazına indir/kaydet, sonra oradan aç.</p>' +
+      '<p class="backup-hint">Tüm proje ve sondaj verilerini tek dosyaya kaydeder. iPhone’da “Dosyalara Kaydet → iCloud Drive” seçersen telefon kaybolsa bile yedek durur. Android’de yedekler İndirilenler/SahaAsistani/Yedek klasörüne gider; Google Drive’a da gönderebilirsin.</p>' +
+      renderSnapshots() +
       '</div>';
 
     html += '<div class="fab" role="button" tabindex="0" data-action="add-project">' + ICONS.plus + '<span>Yeni Proje</span></div>';
@@ -829,6 +913,7 @@
       modeSwitch() + '</div>';
 
     html += '<div class="container" style="padding-top:16px">';
+    html += renderBackupBanner();
     html += renderProjectQc(boreholes);
     html += '<div class="tool-grid ofis-only">' +
       '<button class="tool-btn" data-action="open-litoloji-table">' + ICONS.table + '<span>Litoloji Tablosu</span></button>' +
@@ -978,7 +1063,7 @@
     html += '<div class="table-header-info">' +
       (bh.ada ? '<b>Ada:</b> ' + esc(bh.ada) + ' &nbsp; ' : '') +
       (bh.parsel ? '<b>Parsel:</b> ' + esc(bh.parsel) + ' &nbsp; ' : '') +
-      '<b>SK:</b> ' + (esc(bh.sk) || '—') + ' &nbsp; <b>B:</b> ' + esc(bh.B) + ' m &nbsp; <b>Df:</b> ' + esc(bh.Df) + ' m' +
+      '<b>SK:</b> ' + (esc(bh.sk) || '—') + ' &nbsp; <b>Temel genişliği B:</b> ' + esc(bh.B) + ' m &nbsp; <b>Df:</b> ' + esc(bh.Df) + ' m' +
       '<br><b>YASS:</b> ' + yassSummary(bh) + ' &nbsp; <b>Er:</b> %' + projSettings(bh).er + ' &nbsp; <b>Çap:</b> ' + projSettings(bh).cap + ' mm &nbsp; <b>γ:</b> ' + projSettings(bh).gamma + ' kN/m³' +
       '</div>';
 
@@ -1071,7 +1156,10 @@
       '<label class="field"><span class="field-label">SK No</span><input class="input" id="f-sk" value="' + esc(bh.sk) + '" placeholder="SK-1" data-field="sk"></label>' +
       '</div>';
 
-    html += '<label class="field ofis-only"><span class="field-label">Temel derinliği Df (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-Df" value="' + esc(bh.Df) + '" data-field="Df"></label>';
+    html += '<div class="grid-2 ofis-only">';
+    html += '<label class="field"><span class="field-label">Temel genişliği B (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-B" value="' + esc(bh.B) + '" data-field="B"></label>';
+    html += '<label class="field"><span class="field-label">Temel derinliği Df (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" id="f-Df" value="' + esc(bh.Df) + '" data-field="Df"></label>';
+    html += '</div>';
     html += '</div></div>';
 
 
@@ -1671,7 +1759,7 @@
   function r2(v) { return (v == null || isNaN(v)) ? '' : Math.round(v * 100) / 100; }
   function projectWorkbook(project) {
     var bhs = state.boreholes.filter(function (b) { return b.projectId === project.id; });
-    var kuyu = [['SK', 'Ada', 'Parsel', 'Başlangıç', 'Bitiş', 'Derinlik (m)', 'Enlem', 'Boylam', 'TM3 Y', 'TM3 X', 'DOM', 'YASS ilk (m)', 'YASS sondaj sonu (m)', 'YASS 24 saat (m)', 'YASS durumu', 'Df (m)', 'Konum notu', 'Notlar']];
+    var kuyu = [['SK', 'Ada', 'Parsel', 'Başlangıç', 'Bitiş', 'Derinlik (m)', 'Enlem', 'Boylam', 'TM3 Y', 'TM3 X', 'DOM', 'YASS ilk (m)', 'YASS sondaj sonu (m)', 'YASS 24 saat (m)', 'YASS durumu', 'B (m)', 'Df (m)', 'Konum notu', 'Notlar']];
     var spt = [['SK', 'Derinlik (m)', '0-15', '15-30', '30-45', 'N', 'Refü', 'N60', '(N1)60', "σ'v (kPa)", 'Zemin', 'Taşıma gücü (kg/cm²)', 'Sınıf', 'Video']];
     var ud = [['SK', 'Derinlik (m)', 'Zemin']];
     var lit = [['SK', 'Başlangıç (m)', 'Bitiş (m)', 'Açıklama']];
@@ -1680,7 +1768,7 @@
       var ll = parseLatLon(b), t = ll ? toTM3(ll.lat, ll.lon) : null;
       kuyu.push([b.sk || '', n_(b.ada), n_(b.parsel), formatDateTR(b.kuyuBaslangic) || '', formatDateTR(b.kuyuBitis) || '',
         n_(b.kuyuSonuMetraji || deepestDepth(b)), ll ? ll.lat : '', ll ? ll.lon : '', t ? r2(t.Y) : '', t ? r2(t.X) : '', t ? t.dom : '',
-        n_(b.yassIlk), n_(b.yassSon), n_(b.yass24), b.yassYok ? 'Rastlanmadı' : '', n_(b.Df), b.location || '', b.notes || '']);
+        n_(b.yassIlk), n_(b.yassSon), n_(b.yass24), b.yassYok ? 'Rastlanmadı' : '', n_(b.B), n_(b.Df), b.location || '', b.notes || '']);
       (b.readings || []).slice().sort(function (a, c) { return num(a.depth) - num(c.depth); }).forEach(function (r) {
         var c = sptCorrections(b, r), qa = calcBearing(isRefu(r) ? 50 : effectiveN(r), b.B, b.Df), cl = classify(qa);
         spt.push([b.sk || '', n_(r.depth), n_(r.n1), n_(r.n2), n_(r.n3), isRefu(r) ? 50 : (effectiveN(r) == null ? '' : effectiveN(r)),
@@ -1700,7 +1788,7 @@
     var ayar = [['Parametre', 'Değer'], ['Proje', project.name || ''], ['Enerji oranı Er (%)', st.er], ['Kuyu çapı (mm)', st.cap], ['Birim hacim ağırlık γ (kN/m³)', st.gamma],
       ['N60', 'N × (Er/60) × CR × CB'], ['(N1)60', "CN × N60, CN = √(100/σ'v) ≤ 1,7"], ['Oluşturma', formatDateTR(todayISO())]];
     return buildXlsx([
-      { name: 'Kuyular', rows: kuyu, widths: [10, 8, 8, 12, 12, 12, 11, 11, 13, 13, 6, 12, 14, 13, 13, 8, 24, 30] },
+      { name: 'Kuyular', rows: kuyu, widths: [10, 8, 8, 12, 12, 12, 11, 11, 13, 13, 6, 12, 14, 13, 13, 7, 8, 24, 30] },
       { name: 'SPT', rows: spt, widths: [10, 11, 7, 7, 7, 6, 12, 8, 8, 10, 20, 12, 12, 30] },
       { name: 'UD', rows: ud, widths: [10, 11, 24] },
       { name: 'Litoloji', rows: lit, widths: [10, 13, 11, 50] },
@@ -2389,20 +2477,31 @@
   }
 
   function exportData() {
-    var data = JSON.stringify({ projects: state.projects, boreholes: state.boreholes }, null, 2);
+    var data = backupJson();
+    var name = 'saha-yedek-' + todayISO() + '.json';
+    function done() { markBackedUp(); if (state.view === 'projects' || state.view === 'boreholes') render(); }
     if (window.SahaNative) {
-      window.SahaNative.saveTextFile('saha-verisi-' + todayISO() + '.json', data, 'application/json');
+      window.SahaNative.saveTextFile(name, data, 'application/json');
+      done();
+      return;
+    }
+    var file = null;
+    try { file = new File([data], name, { type: 'application/json' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      // iPhone: "Dosyalara Kaydet" → iCloud Drive seçilirse yedek telefon dışında da durur
+      navigator.share({ files: [file], title: name }).then(done).catch(function () {});
       return;
     }
     var blob = new Blob([data], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'saha-verisi-' + todayISO() + '.json';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    done();
   }
 
   function importDataFromFile(file) {
@@ -2419,8 +2518,9 @@
         alert('Bu dosya bir Saha Asistanı yedeği gibi görünmüyor.');
         return;
       }
-      var ok = confirm('Mevcut cihazdaki veriler bu dosyadakiyle değiştirilecek. Devam edilsin mi?');
+      var ok = confirm('Mevcut cihazdaki veriler bu dosyadakiyle değiştirilecek. Devam edilsin mi?\n\n(Mevcut verinin bir kopyası telefonda saklanır, gerekirse geri dönebilirsin.)');
       if (!ok) return;
+      dailySnapshot(JSON.stringify({ projects: state.projects, boreholes: state.boreholes }), true);
       state.projects = data.projects;
       state.boreholes = data.boreholes;
       saveData();
@@ -2548,6 +2648,8 @@
       state.view = 'projects';
       render();
     } else if (action === 'delete-project') {
+      if (!confirm('Proje ve içindeki tüm kuyular silinsin mi? (Silmeden önce telefonda bir kopya saklanır.)')) return;
+      dailySnapshot(JSON.stringify({ projects: state.projects, boreholes: state.boreholes }), true);
       state.boreholes = state.boreholes.filter(function (b) { return b.projectId !== state.selectedProjectId; });
       state.projects = state.projects.filter(function (p) { return p.id !== state.selectedProjectId; });
       saveData();
@@ -2600,6 +2702,7 @@
       bhF.kuyuSonuMetraji = fVal;
       if (!bhF.kuyuBitis) bhF.kuyuBitis = todayISO();
       saveData();
+      autoBackupNative();
       pendingVideoLabel = null;
       state.selectedBoreholeId = null;
       state.view = 'boreholes';
@@ -2613,6 +2716,8 @@
       saveData();
       render();
     } else if (action === 'delete-borehole') {
+      if (!confirm('Bu kuyu ve tüm ölçümleri silinsin mi? (Silmeden önce telefonda bir kopya saklanır.)')) return;
+      dailySnapshot(JSON.stringify({ projects: state.projects, boreholes: state.boreholes }), true);
       state.boreholes = state.boreholes.filter(function (b) { return b.id !== state.selectedBoreholeId; });
       saveData();
       state.selectedBoreholeId = null;
@@ -2719,6 +2824,17 @@
       bhK2.karotRuns = (bhK2.karotRuns || []).filter(function (k) { return k.id !== id; });
       saveData();
       render();
+    } else if (action === 'restore-snap') {
+      var snap = getSnaps().find(function (x) { return x.day === id; });
+      if (!snap) return;
+      if (!confirm(formatDateTR(snap.day) + ' tarihli kopyaya dönülsün mü? Şu anki veriler bu kopyayla değiştirilir (şu anki hâlin de bugünün kopyası olarak saklanır).')) return;
+      var cur = JSON.stringify({ projects: state.projects, boreholes: state.boreholes });
+      var d = JSON.parse(snap.data);
+      if (snap.day !== todayISO()) dailySnapshot(cur, true);
+      state.projects = d.projects || []; state.boreholes = d.boreholes || [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      render();
+      return;
     } else if (action === 'set-mode') {
       viewMode = el.getAttribute('data-mode');
       try { localStorage.setItem(MODE_KEY, viewMode); } catch (e2) {}
