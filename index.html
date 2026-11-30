@@ -1018,6 +1018,14 @@
   function waMessage(project, bh, kind, item) {
     var head = (project && project.name ? project.name : 'Proje') + ' · ' + (bh.sk || 'SK') + ' · ' + waDepth(item.depth) + ' m ';
     if (kind === 'ud') return head + 'UD alındı' + (item.soil ? ' · ' + item.soil : '');
+    var pre = (project && project.name ? project.name : 'Proje') + ' · ' + (bh.sk || 'SK') + ' · ';
+    if (kind === 'lit') return pre + waDepth(item.derinlikBaslangic) + '–' + waDepth(item.derinlikBitis) + ' m Litoloji: ' + (item.aciklama || '—');
+    if (kind === 'karot') {
+      var c = karotCalc(item);
+      return pre + waDepth(item.bas) + '–' + waDepth(item.bit) + ' m Karot manevrası' +
+        (c && c.tcr != null ? ' · TCR %' + Math.round(c.tcr) : '') + (c && c.rqd != null ? ' · RQD %' + Math.round(c.rqd) + ' (' + rqdClass(c.rqd) + ')' : '') +
+        (item.aciklama ? ' · ' + item.aciklama : '');
+    }
     var n = effectiveN(item);
     var blows = (item.n1 || '–') + '-' + (item.n2 || '–') + '-' + (item.n3 || '–');
     var tail = item.refu ? ' (R 50/' + (item.refuCm || '?') + ' cm)' : (n != null ? ' (N=' + n + ')' : '');
@@ -1047,7 +1055,7 @@
     return '<details class="panel settings ofis-only"><summary><span class="panel-icon" style="color:#1fa855">' + ICONS.whatsapp + '</span><span class="panel-title">WhatsApp Bildirimi</span>' +
       '<span class="settings-sum mono" id="wa-sum">' + (phone ? '+' + phone : 'kapalı') + '</span></summary>' +
       '<label class="field" style="margin-top:14px"><span class="field-label">Ofisteki mühendisin numarası</span><input class="input mono" type="tel" inputmode="tel" value="' + esc(project.waPhone != null ? project.waPhone : (function () { try { return localStorage.getItem(WA_KEY) || ''; } catch (e) { return ''; } })()) + '" data-field="p-waPhone" placeholder="0532 123 45 67"></label>' +
-      '<label class="refu-toggle" style="margin:12px 0 4px"><input type="checkbox" data-action="toggle-wa-auto"' + (project.waAuto !== false ? ' checked' : '') + '><span>SPT / UD kaydedilince WhatsApp otomatik açılsın</span></label>' +
+      '<label class="refu-toggle" style="margin:12px 0 4px"><input type="checkbox" data-action="toggle-wa-auto"' + (project.waAuto !== false ? ' checked' : '') + '><span>SPT, UD, litoloji veya karot manevrası kaydedilince WhatsApp otomatik açılsın</span></label>' +
       '<p class="hint">Mesaj hazır yazılı açılır, eleman sadece “Gönder”e basar. Örnek: <span class="mono">' + esc((project.name || 'Proje') + ' · SK-1 · 1.50 m SPT: 5-6-9 (N=15)') + '</span>. İnternet yoksa WhatsApp mesajı bekletir, çekim gelince gönderir. Gönderilen ölçümün yanındaki simge griye döner; tekrar basarak yeniden gönderebilirsin.</p></details>';
   }
 
@@ -1189,7 +1197,7 @@
     entries.forEach(function (e) {
       html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(e.derinlikBaslangic) + '-' + esc(e.derinlikBitis) + ' m</p>' +
         (e.aciklama ? '<p class="qa" style="color:var(--ink-muted);font-weight:500">' + esc(e.aciklama) + '</p>' : '') + '</div>' +
-        '<button data-action="remove-litoloji" data-id="' + e.id + '">' + ICONS.trash + '</button></div>';
+        '<div class="row-btns">' + waButton(bh, 'lit', e) + '<button data-action="remove-litoloji" data-id="' + e.id + '">' + ICONS.trash + '</button></div></div>';
     });
     return html + '</div>';
   }
@@ -1472,7 +1480,7 @@
         (c ? ' <span style="color:var(--ink-faint)">· TCR %' + fmt(c.tcr, 0) + ' · RQD %' + fmt(c.rqd, 0) + '</span>' : '') + '</p>' +
         (c && c.rqd != null ? '<p class="qa">' + rqdClass(c.rqd) + ' kaya' + (k.aciklama ? ' · ' + esc(k.aciklama) : '') + '</p>'
                             : (k.aciklama ? '<p class="qa">' + esc(k.aciklama) + '</p>' : '')) +
-        '</div><button data-action="remove-karot" data-id="' + k.id + '">' + ICONS.trash + '</button></div>';
+        '</div><div class="row-btns">' + waButton(bh, 'karot', k) + '<button data-action="remove-karot" data-id="' + k.id + '">' + ICONS.trash + '</button></div></div>';
     });
     return html + '</div>';
   }
@@ -3297,6 +3305,8 @@
       bh6.litolojiEntries.push(litEntry);
       saveData();
       render();
+      var pjW3 = currentProject();
+      if (pjW3 && pjW3.waAuto !== false && waPhoneFor(pjW3)) { waSend(bh6, 'lit', litEntry); render(); }
     } else if (action === 'remove-litoloji') {
       var bh7 = currentBorehole();
       if (!bh7) return;
@@ -3320,9 +3330,12 @@
       if (!kb || !ke || num(ke) <= num(kb)) { alert('Manevra başlangıç ve bitiş derinliğini gir (bitiş > başlangıç).'); return; }
       if (!bhK.karotRuns) bhK.karotRuns = [];
       if (!hasAnySamples(bhK) && !bhK.karotRuns.length && !bhK.kuyuBaslangic) bhK.kuyuBaslangic = todayISO();
-      bhK.karotRuns.push({ id: uid(), bas: kb, bit: ke, toplamCm: document.getElementById('kr-top').value, rqdCm: document.getElementById('kr-rqd').value, aciklama: document.getElementById('kr-desc').value });
+      var runW = { id: uid(), bas: kb, bit: ke, toplamCm: document.getElementById('kr-top').value, rqdCm: document.getElementById('kr-rqd').value, aciklama: document.getElementById('kr-desc').value };
+      bhK.karotRuns.push(runW);
       saveData();
       render();
+      var pjW4 = currentProject();
+      if (pjW4 && pjW4.waAuto !== false && waPhoneFor(pjW4)) { waSend(bhK, 'karot', runW); render(); }
       var kl = document.getElementById('karot-list'); if (kl) kl.scrollIntoView({ block: 'center' });
     } else if (action === 'remove-karot') {
       var bhK2 = currentBorehole();
@@ -3354,7 +3367,8 @@
     } else if (action === 'wa-send') {
       var bhW = currentBorehole(); if (!bhW) return;
       var kindW = el.getAttribute('data-kind');
-      var itemW = (kindW === 'ud' ? (bhW.udSamples || []) : bhW.readings).find(function (x) { return x.id === id; });
+      var listW = kindW === 'ud' ? bhW.udSamples : kindW === 'lit' ? bhW.litolojiEntries : kindW === 'karot' ? bhW.karotRuns : bhW.readings;
+      var itemW = (listW || []).find(function (x) { return x.id === id; });
       if (itemW && waSend(bhW, kindW, itemW)) render();
       return;
     } else if (action === 'toggle-wa-auto') {
