@@ -1016,6 +1016,7 @@
       '<button class="tool-btn" data-action="open-lab-table">' + ICONS.tube + '<span>Laboratuvar</span></button>' +
       '<button class="tool-btn" data-action="open-plan">' + ICONS.map + '<span>Konum Planı</span></button>' +
       '<button class="tool-btn" data-action="export-excel">' + ICONS.excel + '<span>Excel’e Aktar</span></button>' +
+      '<button class="tool-btn" data-action="export-kml">' + ICONS.mappin + '<span>KML (Google Earth)</span></button>' +
       '</div>';
     html += '<details class="panel settings ofis-only"><summary><span class="panel-icon">' + ICONS.gear + '</span><span class="panel-title">SPT Düzeltme Ayarları</span>' +
       '<span class="settings-sum mono">' + settingsSum(project) + '</span></summary>' +
@@ -1538,6 +1539,7 @@
         '<td class="no-print"><a href="https://maps.google.com/?q=' + p.ll.lat + ',' + p.ll.lon + '" target="_blank" rel="noopener">Harita ↗</a></td></tr>';
     });
     html += '</tbody></table></div>';
+    html += '<button class="btn-video no-print" data-action="export-kml" style="margin-top:16px">' + ICONS.mappin + '<span>KML Olarak Kaydet (Google Earth)</span></button>';
     html += '<button class="btn-dark no-print" data-action="print-page" data-title="Kuyu Konum Planı" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
     html += '</div>';
     return html;
@@ -1875,6 +1877,52 @@
     }
     triggerDownload(blob, filename);
   }
+  // ---------- KML (Google Earth / harita uygulamaları) ----------
+  function buildKml(project, boreholes) {
+    function x(v) { return xmlEsc(v == null ? '' : v); }
+    var pts = [];
+    boreholes.forEach(function (b) { var ll = parseLatLon(b); if (ll) pts.push({ b: b, ll: ll }); });
+    var k = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>' +
+      '<name>' + x((project.name || 'Proje') + ' – Sondaj Kuyuları') + '</name>' +
+      '<description>' + x('Saha Asistanı · ' + formatDateTR(todayISO()) + ' · ' + pts.length + ' kuyu') + '</description>' +
+      '<Style id="bitti"><IconStyle><color>ff3e8e2e</color><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href></Icon></IconStyle><LabelStyle><scale>0.9</scale></LabelStyle></Style>' +
+      '<Style id="devam"><IconStyle><color>ff0a54c2</color><scale>1.1</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/orange-circle.png</href></Icon></IconStyle><LabelStyle><scale>0.9</scale></LabelStyle></Style>';
+    pts.forEach(function (p) {
+      var b = p.b, t = toTM3(p.ll.lat, p.ll.lon), u = toUTM(p.ll.lat, p.ll.lon);
+      var bear = bearingFor(b), n = avgN160(b);
+      var rows = [
+        ['Ada / Parsel', (b.ada || '—') + ' / ' + (b.parsel || '—')],
+        ['Derinlik', (b.kuyuSonuMetraji || deepestDepth(b) || '—') + ' m'],
+        ['Başlangıç – Bitiş', (formatDateTR(b.kuyuBaslangic) || '—') + ' – ' + (formatDateTR(b.kuyuBitis) || 'devam ediyor')],
+        ['Enlem, Boylam (WGS84)', p.ll.lat.toFixed(6) + ', ' + p.ll.lon.toFixed(6) + (b.coords && b.coords.acc ? ' (±' + b.coords.acc + ' m)' : '')],
+        ['ITRF96 TM3 (DOM ' + t.dom + ')', 'Y ' + t.Y.toFixed(2) + ' · X ' + t.X.toFixed(2)],
+        ['UTM ' + u.zone + 'N', 'E ' + u.E.toFixed(2) + ' · N ' + u.N.toFixed(2)],
+        ['Yeraltı suyu', yassSummary(b)],
+        ['SPT sayısı', String((b.readings || []).length) + (n != null ? ' · N1,60 ort. ' + n.toFixed(1) : '')]
+      ];
+      if (bear) rows.push(['Tasarım taşıma gücü', bear.design.toFixed(2) + ' kg/cm²']);
+      if (b.notes) rows.push(['Not', b.notes]);
+      var html = '<table>' + rows.map(function (r) { return '<tr><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>';
+      k += '<Placemark><name>' + x(b.sk || 'SK') + '</name><styleUrl>#' + (b.kuyuBitis ? 'bitti' : 'devam') + '</styleUrl>' +
+        '<description><![CDATA[' + html.replace(/]]>/g, '] ]>') + ']]></description>' +
+        '<ExtendedData><Data name="SK"><value>' + x(b.sk || '') + '</value></Data><Data name="Ada"><value>' + x(b.ada || '') + '</value></Data>' +
+        '<Data name="Parsel"><value>' + x(b.parsel || '') + '</value></Data><Data name="Derinlik_m"><value>' + x(b.kuyuSonuMetraji || deepestDepth(b) || '') + '</value></Data>' +
+        '<Data name="TM3_Y"><value>' + t.Y.toFixed(2) + '</value></Data><Data name="TM3_X"><value>' + t.X.toFixed(2) + '</value></Data><Data name="DOM"><value>' + t.dom + '</value></Data></ExtendedData>' +
+        '<Point><coordinates>' + p.ll.lon.toFixed(7) + ',' + p.ll.lat.toFixed(7) + ',0</coordinates></Point></Placemark>';
+    });
+    k += '</Document></kml>';
+    return { kml: k, count: pts.length, missing: boreholes.length - pts.length };
+  }
+  function exportProjectKml() {
+    var p = currentProject();
+    if (!p) return;
+    var res = buildKml(p, state.boreholes.filter(function (b) { return b.projectId === p.id; }));
+    if (!res.count) { alert('Bu projede koordinatı girilmiş kuyu yok. Kuyu sayfasında “Şu Anki Konumu Al” ile konum ekleyebilirsin.'); return; }
+    if (res.missing && !confirm(res.missing + ' kuyunun koordinatı yok, KML’e sadece ' + res.count + ' kuyu girecek. Devam edilsin mi?')) return;
+    var name = (safeFilenamePart(p.name) || 'Proje') + '_Kuyular_' + todayISO() + '.kml';
+    deliverBlob(new Blob([res.kml], { type: 'application/vnd.google-earth.kml+xml' }), name);
+  }
+
   function exportProjectExcel() {
     var p = currentProject();
     if (!p) return;
@@ -3289,6 +3337,8 @@
       state.view = 'plan'; render(); window.scrollTo(0, 0);
     } else if (action === 'close-plan') {
       state.view = 'boreholes'; render();
+    } else if (action === 'export-kml') {
+      exportProjectKml();
     } else if (action === 'export-excel') {
       exportProjectExcel();
     } else if (action === 'print-page') {
