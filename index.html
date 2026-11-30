@@ -3307,6 +3307,8 @@
     } else if (action === 'remove-reading') {
       var bh3 = currentBorehole();
       if (!bh3) return;
+      var rD = bh3.readings.find(function (x) { return x.id === id; });
+      if (rD && !confirm(waDepth(rD.depth) + ' m SPT (' + (rD.n1 || '–') + '-' + (rD.n2 || '–') + '-' + (rD.n3 || '–') + ') silinsin mi?')) return;
       bh3.readings = bh3.readings.filter(function (r) { return r.id !== id; });
       if (!hasAnySamples(bh3)) bh3.kuyuBaslangic = null;
       saveData();
@@ -3328,6 +3330,8 @@
     } else if (action === 'remove-ud') {
       var bh5 = currentBorehole();
       if (!bh5) return;
+      var uD = (bh5.udSamples || []).find(function (x) { return x.id === id; });
+      if (uD && !confirm(waDepth(uD.depth) + ' m UD numunesi silinsin mi?')) return;
       bh5.udSamples = (bh5.udSamples || []).filter(function (u) { return u.id !== id; });
       if (!hasAnySamples(bh5)) bh5.kuyuBaslangic = null;
       saveData();
@@ -3348,6 +3352,8 @@
     } else if (action === 'remove-litoloji') {
       var bh7 = currentBorehole();
       if (!bh7) return;
+      var lD = (bh7.litolojiEntries || []).find(function (x) { return x.id === id; });
+      if (lD && !confirm(waDepth(lD.derinlikBaslangic) + '–' + waDepth(lD.derinlikBitis) + ' m litoloji kaydı silinsin mi?')) return;
       bh7.litolojiEntries = (bh7.litolojiEntries || []).filter(function (e) { return e.id !== id; });
       saveData();
       render();
@@ -3378,6 +3384,8 @@
     } else if (action === 'remove-karot') {
       var bhK2 = currentBorehole();
       if (!bhK2) return;
+      var kD = (bhK2.karotRuns || []).find(function (x) { return x.id === id; });
+      if (kD && !confirm(waDepth(kD.bas) + '–' + waDepth(kD.bit) + ' m karot manevrası silinsin mi?')) return;
       bhK2.karotRuns = (bhK2.karotRuns || []).filter(function (k) { return k.id !== id; });
       saveData();
       render();
@@ -3446,6 +3454,7 @@
     } else if (action === 'remove-lab') {
       var bhL2 = currentBorehole();
       if (!bhL2) return;
+      if (!confirm('Bu laboratuvar numunesi silinsin mi?')) return;
       bhL2.labSamples = (bhL2.labSamples || []).filter(function (x) { return x.id !== id; });
       saveData(); render();
     } else if (action === 'open-corebox') {
