@@ -406,6 +406,58 @@
     .panel, .card, .stat { box-shadow:none !important; }
   }
 
+
+  /* ---------- JMO EK-5 sondaj logu ---------- */
+  .jl-page { width:718px; margin:12px auto; padding:0; background:#fff; color:#111; font-family:'Cambria','Georgia',serif; font-size:9px; position:relative; }
+  .jl-ek { margin:0 0 2px; text-align:right; font-size:10px; font-weight:700; color:#2F5597; font-family:Arial,sans-serif; }
+  .jl-head { width:100%; border-collapse:collapse; table-layout:fixed; border:2px solid #111; }
+  .jl-head td { border:1px solid #111; padding:1px 4px; height:14px; font-size:9px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .jl-lb { background:#B8CCE4; }
+  .jl-title { text-align:center; font-weight:700; font-size:12px; letter-spacing:.04em; }
+  .jl-r { background:#fff; }
+  .jl-rl { display:block; font-size:8px; color:#333; background:#B8CCE4; margin:-1px -4px 1px; padding:1px 4px; }
+  .jl-yass { width:100%; border-collapse:collapse; }
+  .jl-yass th, .jl-yass td { border:0; border-left:1px solid #111; border-bottom:1px solid #111; font-size:7.5px; padding:0 2px; height:12px; font-weight:400; text-align:center; }
+  .jl-yass th { background:#B8CCE4; }
+  .jl-yass tr:last-child td { border-bottom:0; }
+  .jl-yass th:first-child, .jl-yass td:first-child { border-left:0; }
+  .jl-cols { width:718px; border-collapse:collapse; table-layout:fixed; border:2px solid #111; border-top:0; }
+  .jl-cols th { border:1px solid #111; padding:0; font-weight:400; font-size:8px; }
+  .jl-grp { padding:1px 2px !important; text-align:center; height:12px; line-height:1.1; }
+  .jl-rot div { height:100px; position:relative; overflow:hidden; }
+  .jl-rot span { position:absolute; left:50%; bottom:3px; transform-origin:0 0; transform:rotate(-90deg) translateY(-50%); white-space:nowrap; font-size:7.6px; }
+  .jl-body { position:relative; width:718px; border:2px solid #111; border-top:0; overflow:hidden; box-sizing:content-box; }
+  .jl-row { position:absolute; left:0; right:0; border-top:1px solid #9A9A9A; }
+  .jl-row:first-child { border-top:0; }
+  .jl-vl { position:absolute; top:0; bottom:0; border-left:1px solid #111; }
+  .jl-dl { position:absolute; text-align:center; font-size:8.5px; line-height:17px; background:#fff; }
+  .jl-c { position:absolute; text-align:center; font-size:7.6px; line-height:1.05; padding-top:1px; white-space:nowrap; z-index:2; letter-spacing:-.1px; }
+  .jl-c.jl-ud { color:#0B4F9C; }
+  .jl-c.jl-k { color:#555; }
+  .jl-smark { position:absolute; width:3px; background:#111; z-index:1; }
+  .jl-smark.ud { background:#fff; border:1px solid #0B4F9C; width:2px; }
+  .jl-smark.core { background:repeating-linear-gradient(0deg,#777 0 3px,#fff 3px 6px); border:1px solid #555; width:2px; }
+  .jl-muh { position:absolute; width:6px; border-left:1.5px solid #111; border-right:1.5px solid #111; box-sizing:border-box; z-index:2; }
+  .jl-prf { position:absolute; line-height:0; z-index:2; }
+  .jl-tan { position:absolute; padding:1px 4px; font-size:8.5px; line-height:1.25; border-bottom:1px solid #111; background:#fff; overflow:hidden; z-index:2; box-sizing:border-box; }
+  .jl-rng { font-size:7.5px; color:#666; font-family:ui-monospace,monospace; margin-right:5px; white-space:nowrap; }
+  .jl-run { position:absolute; border-top:1px solid #111; border-bottom:1px solid #111; display:flex; align-items:center; justify-content:center; font-size:8.5px; font-weight:700; background:rgba(255,255,255,.9); z-index:2; box-sizing:border-box; }
+  .jl-water { position:absolute; border-top:1.5px dashed #1F5FA8; z-index:3; }
+  .jl-water span { position:absolute; right:2px; top:-11px; color:#1F5FA8; font-size:10px; }
+  .jl-end { position:absolute; left:0; right:0; border-top:2.5px solid #111; z-index:4; }
+  .jl-endt { position:absolute; padding:0 4px; font-size:8.5px; font-weight:700; z-index:4; }
+  .jl-foot { width:718px; border-collapse:collapse; table-layout:fixed; border:2px solid #111; border-top:0; }
+  .jl-foot td { border:1px solid #111; vertical-align:top; padding:2px 4px; font-size:7px; line-height:1.3; font-family:Arial,sans-serif; }
+  .jl-leg { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; margin-top:4px; padding:4px 6px; border:1px solid #999; font-size:8px; font-family:Arial,sans-serif; }
+  .jl-leg span { display:inline-flex; align-items:center; gap:4px; }
+  .jl-leg i { font-style:normal; font-weight:700; }
+  .kr-more { margin:0 0 10px; }
+  .kr-more summary { font-size:13px; color:var(--ink-muted); font-weight:600; cursor:pointer; padding:6px 0; }
+  @media print {
+    .jl-page { margin:0 auto; }
+    .jl-break { break-after:page; page-break-after:always; }
+    .jl-ek { display:block; }
+  }
   /* ---------- Arazi için büyük dokunma alanları ---------- */
   .btn-dark, .btn-video, .btn-danger, .btn-finish, .btn-reopen { min-height:54px; padding:14px 16px; font-size:16px; border-radius:12px; }
   .btn-video svg, .btn-dark svg { width:20px; height:20px; }
@@ -1116,6 +1168,7 @@
       '<label class="field"><span class="field-label">γ (kN/m³) — lab yoksa</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.gamma || '18') + '" data-field="p-gamma"></label>' +
       '</div><p class="hint" style="margin-top:10px">TBDY 2018 tablosu: N60 = N × CE × CR × CB × CS · N1,60 = CN × N60 · CN = 9,78 √(1/σ′vo) ≤ 1,70 · σ′vo = γ × h (h: SPT bitiş derinliği). CR: &lt;4 m 0,75 · 4–6 m 0,85 · 6–10 m 0,95 · ≥10 m 1,00. γ, kuyuda laboratuvar birim hacim kütlesi varsa onun ortalamasından alınır. Halkalı tokmak CE 0,45–1,00; Sivrikaya ve Toğrol (2003): 0,75.</p></details>';
     html += renderTbdyPanel(project, boreholes);
+    html += renderLogInfoPanel(project);
     html += renderWaPanel(project);
     if (boreholes.length === 0) {
       html += '<div class="empty-state">Bu projede henüz sondaj kuyusu eklenmedi.</div>';
@@ -1384,6 +1437,7 @@
       '<button class="btn-dark" data-action="add-litoloji" style="margin-top:0">Litoloji Ekle</button>' +
       '</div>';
 
+    html += renderBhLogInfoPanel(bh);
     html += renderLabPanel(bh);
 
     // Karotlu sondaj
@@ -1396,6 +1450,12 @@
       '<input class="input mono" style="flex:1" type="number" inputmode="decimal" placeholder="Karot (cm)" id="kr-top">' +
       '<input class="input mono" style="flex:1" type="number" inputmode="decimal" placeholder="RQD parça (cm)" id="kr-rqd"></div>' +
       '<input class="input" placeholder="Açıklama (ör. çatlaklı kireçtaşı)" id="kr-desc" style="margin-bottom:8px">' +
+      '<details class="kr-more"><summary>Kaya özellikleri (isteğe bağlı — log için)</summary>' +
+      '<div class="row-2" style="margin-top:8px"><input class="input mono" style="flex:1" type="number" inputmode="decimal" placeholder="SCR parça (cm)" id="kr-scr">' +
+      '<input class="input mono" style="flex:1" type="number" inputmode="decimal" placeholder="Kırık / 30 cm" id="kr-kirik"></div>' +
+      '<div class="row-2"><select class="input" style="flex:1" id="kr-ayr">' + JMO_AYRISMA.map(function (t, i) { return '<option value="' + (i || '') + '">' + (i ? t : 'Ayrışma derecesi') + '</option>'; }).join('') + '</select>' +
+      '<select class="input" style="flex:1" id="kr-day">' + JMO_DAYANIM.map(function (t, i) { return '<option value="' + (i || '') + '">' + (i ? t : 'Dayanım') + '</option>'; }).join('') + '</select></div>' +
+      '<p class="hint">SCR: çapını koruyan karot parçalarının toplamı.</p></details>' +
       '<p class="hint">Karot: alınan toplam karot boyu · RQD parça: 10 cm’den uzun parçaların toplamı. TCR ve RQD otomatik hesaplanır.</p>' +
       '<button class="btn-dark" data-action="add-karot" style="margin-top:0">Manevra Ekle</button>' +
       '<button class="btn-video ofis-only" data-action="open-corebox" style="margin-top:10px">' + ICONS.ruler + '<span>Sandık Fotoğrafından TCR / RQD Ölç</span></button>' +
@@ -1481,7 +1541,8 @@
     if (isNaN(len) || len <= 0) return null;
     var tcr = Math.min(100, num(k.toplamCm) / len * 100);
     var rqd = Math.min(100, num(k.rqdCm) / len * 100);
-    return { len: len, tcr: isNaN(tcr) ? null : tcr, rqd: isNaN(rqd) ? null : rqd };
+    var scr = Math.min(100, num(k.scrCm) / len * 100);
+    return { len: len, tcr: isNaN(tcr) ? null : tcr, rqd: isNaN(rqd) ? null : rqd, scr: isNaN(scr) ? null : scr };
   }
   function rqdClass(rqd) {
     if (rqd == null || isNaN(rqd)) return '';
@@ -1502,7 +1563,7 @@
     runs.forEach(function (k) {
       var c = karotCalc(k);
       html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(k.bas) + '–' + esc(k.bit) + ' m' +
-        (c ? ' <span style="color:var(--ink-faint)">· TCR %' + fmt(c.tcr, 0) + ' · RQD %' + fmt(c.rqd, 0) + '</span>' : '') + '</p>' +
+        (c ? ' <span style="color:var(--ink-faint)">· TCR %' + fmt(c.tcr, 0) + (c.scr != null ? ' · SCR %' + fmt(c.scr, 0) : '') + ' · RQD %' + fmt(c.rqd, 0) + '</span>' : '') + '</p>' +
         (c && c.rqd != null ? '<p class="qa">' + rqdClass(c.rqd) + ' kaya' + (k.aciklama ? ' · ' + esc(k.aciklama) : '') + '</p>'
                             : (k.aciklama ? '<p class="qa">' + esc(k.aciklama) + '</p>' : '')) +
         '</div><div class="row-btns">' + waButton(bh, 'karot', k) + '<button data-action="remove-karot" data-id="' + k.id + '">' + ICONS.trash + '</button></div></div>';
@@ -1635,199 +1696,363 @@
     return html;
   }
 
-  // ---------- 7) Sondaj logu ----------
-  var LITH_TYPES = [
-    { key: 'rock', words: ['kireçtaş', 'kirectas', 'kaya', 'bazalt', 'andezit', 'granit', 'kumtaş', 'kumtas', 'marn', 'şist', 'sist', 'konglomera', 'mermer', 'dolomit', 'tüf', 'tuf', 'aglomera', 'gnays', 'serpantin', 'ofiyolit'], label: 'Kaya' },
-    { key: 'fill', words: ['dolgu', 'bitkisel', 'toprak'], label: 'Dolgu / Bitkisel toprak' },
-    { key: 'gravel', words: ['çakıl', 'cakil', 'blok'], label: 'Çakıl' },
-    { key: 'sand', words: ['kum'], label: 'Kum' },
-    { key: 'silt', words: ['silt'], label: 'Silt' },
-    { key: 'clay', words: ['kil'], label: 'Kil' },
+  // ---------- 7) Sondaj logu — JMO "Zemin ve Temel Etüt Raporları" EK-5 formatı ----------
+  // Litoloji simgeleri EK-6 lejantından (kod, ad, renk) alınmıştır.
+  var JMO_LITH = [
+    // kayaçlar (önce özel adlar, sonra genel adlar — aynı yerde biterse listede önce olan seçilir)
+    { k: 'kmr', c: 'kmr', l: 'Kömür', w: ['kömür', 'komur', 'linyit'], rock: 1 },
+    { k: 'jps', c: 'jps', l: 'Jips, Anhidrit', w: ['jips', 'alçıtaşı', 'anhidrit'], rock: 1 },
+    { k: 'trv', c: 'trv', l: 'Traverten', w: ['traverten'], rock: 1 },
+    { k: 'dol', c: 'dol', l: 'Dolomit', w: ['dolomit'], rock: 1 },
+    { k: 'kct', c: 'kçt', l: 'Kireçtaşı', w: ['kireçtaş', 'kirectas', 'kalker'], rock: 1 },
+    { k: 'kmrn', c: 'kmrn', l: 'Kumlu Marn', w: ['kumlu marn'], rock: 1 },
+    { k: 'klmr', c: 'klmr', l: 'Killi Marn', w: ['killi marn'], rock: 1 },
+    { k: 'mrn', c: 'mrn', l: 'Marn', w: ['marn'], rock: 1 },
+    { k: 'cmt', c: 'çmt', l: 'Çamurtaşı', w: ['çamurtaş', 'camurtas'], rock: 1 },
+    { k: 'kit', c: 'kit', l: 'Kiltaşı', w: ['kiltaş', 'kiltas'], rock: 1 },
+    { k: 'sy', c: 'şy', l: 'Şeyl', w: ['şeyl', 'seyl'], rock: 1 },
+    { k: 'st', c: 'st', l: 'Silttaşı', w: ['silttaş', 'silttas'], rock: 1 },
+    { k: 'kt', c: 'kt', l: 'Kumtaşı', w: ['kumtaş', 'kumtas'], rock: 1 },
+    { k: 'ct', c: 'çt', l: 'Çakıltaşı (Konglomera)', w: ['çakıltaş', 'cakiltas', 'konglomera'], rock: 1 },
+    { k: 'brs', c: 'brş', l: 'Breş', w: ['breş', 'bres'], rock: 1 },
+    { k: 'fls', c: 'flş', l: 'Filiş', w: ['filiş', 'fliş', 'flis'], rock: 1 },
+    { k: 'grn', c: 'grn', l: 'Granit', w: ['granit', 'granodiyorit', 'monzonit', 'siyenit', 'diyorit'], rock: 1 },
+    { k: 'bz', c: 'bz', l: 'Bazalt', w: ['bazalt'], rock: 1 },
+    { k: 'adz', c: 'adz', l: 'Andezit', w: ['andezit', 'dasit', 'riyolit', 'trakit'], rock: 1 },
+    { k: 'agl', c: 'agl', l: 'Aglomera', w: ['aglomera'], rock: 1 },
+    { k: 'tf', c: 'tf', l: 'Tüf', w: ['tüf', 'tuf', 'ignimbrit'], rock: 1 },
+    { k: 'srp', c: 'S', l: 'Yeşiltaş (Serpantin)', w: ['serpantin', 'yeşiltaş', 'yesiltas'], rock: 1 },
+    { k: 'of', c: 'of', l: 'Ofiyolit', w: ['ofiyolit'], rock: 1 },
+    { k: 'dyb', c: 'dyb', l: 'Diyabaz', w: ['diyabaz', 'gabro'], rock: 1 },
+    { k: 'gny', c: 'gny', l: 'Gnays', w: ['gnays'], rock: 1 },
+    { k: 'sst', c: 'şst', l: 'Şist', w: ['şist', 'sist', 'fillit', 'kayrak'], rock: 1 },
+    { k: 'mr', c: 'mr', l: 'Mermer', w: ['mermer'], rock: 1 },
+    { k: 'kvt', c: 'kvt', l: 'Kuvarsit', w: ['kuvarsit'], rock: 1 },
+    // zeminler
+    { k: 'trb', c: 'trb', l: 'Turba', w: ['turba'], rock: 0 },
+    { k: 'bt', c: 'bt', l: 'Bitkisel toprak', w: ['bitkisel'], rock: 0 },
+    { k: 'dlg', c: 'dlg', l: 'Dolgu', w: ['dolgu'], rock: 0 },
+    { k: 'ym', c: 'ym', l: 'Yamaç molozu', w: ['moloz'], rock: 0 },
+    { k: 'al', c: 'al', l: 'Alüvyon', w: ['alüvyon', 'aluvyon'], rock: 0 },
+    { k: 'c', c: 'ç', l: 'Çakıl', w: ['çakıl', 'cakil', 'blok'], rock: 0 },
+    { k: 'k', c: 'k', l: 'Kum', w: ['kum'], rock: 0 },
+    { k: 's', c: 's', l: 'Silt', w: ['silt'], rock: 0 },
+    { k: 'kl', c: 'kl', l: 'Kil', w: ['kil'], rock: 0 }
   ];
-  function lithType(desc) {
+  var JMO_BY_KEY = {};
+  JMO_LITH.forEach(function (t) { JMO_BY_KEY[t.k] = t; });
+
+  // Açıklamadan ana birimi bulur. Kaya adı varsa kaya; yoksa Türkçe adlandırmada
+  // ana zemin büyük harfle ("siltli KİL") ya da en sonda yazılan isimdir.
+  function jmoLith(desc) {
     var raw = String(desc || '');
-    // 1) Ana zemin büyük harfle yazılmışsa ("Sıkı killi KUM") ona göre seç
-    if (raw !== raw.toLocaleUpperCase('tr-TR')) {
-      var upBest = null, upPos = -1;
-      LITH_TYPES.forEach(function (t) {
-        t.words.forEach(function (w) {
-          var W = w.toLocaleUpperCase('tr-TR');
-          var re = new RegExp(W.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-zçğıöşü])', 'g'), m;
-          while ((m = re.exec(raw))) { if (m.index > upPos) { upPos = m.index; upBest = t.key; } }
+    var low = raw.toLocaleLowerCase('tr-TR');
+    function isLetter(ch) { return !!ch && /[a-zçğıöşüâîû]/i.test(ch); }
+    function scan(list, text) {
+      var best = null, bestEnd = -1;
+      list.forEach(function (t) {
+        t.w.forEach(function (w) {
+          var from = 0, i;
+          while ((i = text.indexOf(w, from)) >= 0) {
+            from = i + 1;
+            if (isLetter(text.charAt(i - 1))) continue; // kelime başında olmalı ("konsistans" ≠ şist)
+            var end = i + w.length;
+            if (end > bestEnd) { bestEnd = end; best = t; }
+          }
         });
       });
-      if (upBest) return upBest;
+      return best;
     }
-    var s = raw.toLocaleLowerCase('tr-TR');
-    // Türkçe adlandırmada ana zemin en sondaki isimdir ("Kumlu KİL" → kil)
-    var best = null, bestPos = -1;
-    LITH_TYPES.forEach(function (t) {
-      t.words.forEach(function (w) {
-        var pos = s.lastIndexOf(w);
-        if (pos > bestPos) { bestPos = pos; best = t.key; }
-      });
-    });
-    // kaya kelimesi geçiyorsa öncelik kayada
-    if (LITH_TYPES[0].words.some(function (w) { return s.indexOf(w) >= 0; })) best = 'rock';
-    return best || 'other';
+    var rock = scan(JMO_LITH.filter(function (t) { return t.rock; }), low);
+    if (rock) return rock.k;
+    var soils = JMO_LITH.filter(function (t) { return !t.rock; });
+    if (raw !== raw.toLocaleUpperCase('tr-TR')) {
+      // büyük harfle yazılmış ana zemin
+      var caps = raw.replace(/[^A-ZÇĞİÖŞÜ ]+/g, ' ').toLocaleLowerCase('tr-TR');
+      var capHit = scan(soils, caps);
+      if (capHit) return capHit.k;
+    }
+    var soil = scan(soils, low);
+    return soil ? soil.k : 'oth';
   }
-  function lithPatternDefs() {
+
+  function jmoPatternDefs() {
+    function pat(id, w, h, body, bg) {
+      return '<pattern id="j-' + id + '" width="' + w + '" height="' + h + '" patternUnits="userSpaceOnUse"><rect width="' + w + '" height="' + h + '" fill="' + (bg || '#fff') + '"/>' + body + '</pattern>';
+    }
+    function txt(x, y, t, col, size) { return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 8) + '" font-family="Arial,sans-serif" font-weight="700" fill="' + col + '">' + t + '</text>'; }
+    var B = '#1E1B18', GR = '#8C8C8C', DG = '#555', Y = '#D9B300', O = '#E08A1E', BL = '#2F8FD8', R = '#D62828', P = '#8E3CC4', PK = '#E0508C', GN = '#1F7A3A', NF = '#2F5D50', BR = '#B07A3A', NV = '#2438A8';
+    var brick = function (c) { return '<path d="M0 .5H24M0 6.5H24M6 .5V6.5M18 6.5V12.5M0 12.5H24" stroke="' + c + '" stroke-width="1" fill="none"/>'; };
     return '<svg width="0" height="0" style="position:absolute"><defs>' +
-      '<pattern id="p-clay" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="#E9DFC9"/><path d="M1 4 H7 M9 4 H15" stroke="#7A6A4F" stroke-width="1"/></pattern>' +
-      '<pattern id="p-silt" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="#EFE7D3"/><path d="M1 3 H6" stroke="#7A6A4F" stroke-width="1"/><circle cx="11" cy="6" r=".9" fill="#7A6A4F"/></pattern>' +
-      '<pattern id="p-sand" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#F6E7B8"/><circle cx="2" cy="2" r=".9" fill="#8A6D2B"/><circle cx="6" cy="6" r=".9" fill="#8A6D2B"/></pattern>' +
-      '<pattern id="p-gravel" width="14" height="12" patternUnits="userSpaceOnUse"><rect width="14" height="12" fill="#F1E3BF"/><ellipse cx="4" cy="4" rx="3" ry="2.2" fill="none" stroke="#6E5A33" stroke-width="1"/><ellipse cx="10.5" cy="9" rx="2.6" ry="2" fill="none" stroke="#6E5A33" stroke-width="1"/></pattern>' +
-      '<pattern id="p-rock" width="20" height="12" patternUnits="userSpaceOnUse"><rect width="20" height="12" fill="#D9D6CF"/><path d="M0 0.5 H20 M0 6.5 H20 M5 0.5 V6.5 M15 6.5 V12" stroke="#5E5A52" stroke-width="1"/></pattern>' +
-      '<pattern id="p-fill" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#E2D6C8"/><path d="M0 8 L8 0" stroke="#6B5A47" stroke-width="1"/></pattern>' +
-      '<pattern id="p-other" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#F2F0EA"/></pattern>' +
+      pat('kl', 24, 10, '<path d="M2 3H10M14 3H22M8 8H16" stroke="' + GR + '" stroke-width="1.1"/>') +
+      pat('s', 24, 10, '<path d="M2 3H9M14 8H21" stroke="' + DG + '" stroke-width="1"/><circle cx="12" cy="3" r=".7" fill="' + DG + '"/><circle cx="14.5" cy="3" r=".7" fill="' + DG + '"/><circle cx="3" cy="8" r=".7" fill="' + DG + '"/><circle cx="5.5" cy="8" r=".7" fill="' + DG + '"/>') +
+      pat('k', 10, 10, '<circle cx="2" cy="2" r="1" fill="' + Y + '"/><circle cx="7" cy="4" r="1" fill="' + Y + '"/><circle cx="4" cy="8" r="1" fill="' + Y + '"/>') +
+      pat('c', 14, 12, '<ellipse cx="4" cy="3.5" rx="2.4" ry="2" fill="none" stroke="' + Y + '" stroke-width="1.1"/><ellipse cx="10.5" cy="9" rx="2.4" ry="2" fill="none" stroke="' + Y + '" stroke-width="1.1"/>') +
+      pat('bt', 16, 12, '<path d="M3 5l1.5 3 1.5-3M4.5 8V4M11 10l1.5 2.5 1.5-2.5M12.5 12V9" stroke="' + B + '" stroke-width=".9" fill="none"/>') +
+      pat('dlg', 8, 8, '<path d="M0 8L8 0M-2 2L2 -2M6 10L10 6" stroke="#6B5A47" stroke-width="1"/>', '#F3EEE6') +
+      pat('ym', 16, 12, '<path d="M2 5L4.5 1 7 5Z M10 11L12.5 7 15 11Z" fill="none" stroke="#C98D5A" stroke-width="1"/><circle cx="12" cy="3" r=".8" fill="#C98D5A"/>') +
+      pat('al', 20, 10, '<path d="M1 6Q5 1 9 6M11 6Q15 1 19 6" stroke="' + B + '" stroke-width=".9" fill="none"/>') +
+      pat('trb', 16, 10, '<rect x="2" y="2" width="5" height="2" fill="' + B + '"/><rect x="9" y="7" width="5" height="2" fill="' + B + '"/>') +
+      pat('kit', 24, 8, '<path d="M1 2H8M11 2H18M1 6H5M8 6H15M18 6H23" stroke="' + DG + '" stroke-width="1"/>') +
+      pat('sy', 24, 6, '<path d="M0 1H24M0 4H8M12 4H20" stroke="' + DG + '" stroke-width="1"/>') +
+      pat('st', 24, 8, '<path d="M0 1H24" stroke="' + O + '" stroke-width="1"/><path d="M3 5H9" stroke="' + O + '" stroke-width="1"/><circle cx="13" cy="5" r=".7" fill="' + O + '"/><circle cx="16" cy="5" r=".7" fill="' + O + '"/>') +
+      pat('cmt', 24, 8, '<path d="M0 1H24M2 5H7M15 5H20" stroke="' + O + '" stroke-width="1"/><circle cx="10" cy="5" r=".7" fill="' + O + '"/><circle cx="12" cy="5" r=".7" fill="' + O + '"/>') +
+      pat('kt', 12, 8, '<path d="M0 1H12" stroke="' + O + '" stroke-width="1"/><circle cx="2" cy="5" r=".7" fill="' + O + '"/><circle cx="5" cy="5" r=".7" fill="' + O + '"/><circle cx="8" cy="5" r=".7" fill="' + O + '"/><circle cx="11" cy="5" r=".7" fill="' + O + '"/>') +
+      pat('ct', 14, 10, '<path d="M0 .5H14" stroke="' + O + '" stroke-width="1"/><ellipse cx="4" cy="5.5" rx="2.2" ry="1.8" fill="none" stroke="' + O + '" stroke-width="1"/><ellipse cx="10.5" cy="5.5" rx="2.2" ry="1.8" fill="none" stroke="' + O + '" stroke-width="1"/>') +
+      pat('brs', 16, 10, '<path d="M0 .5H16" stroke="' + O + '" stroke-width="1"/><path d="M2 8L4.5 4 7 8Z M10 8L12.5 4 15 8Z" fill="none" stroke="' + O + '" stroke-width="1"/>') +
+      pat('fls', 12, 12, '<path d="M0 12L12 0M-3 3L3 -3M9 15L15 9" stroke="#22B04B" stroke-width="1"/><circle cx="9" cy="8" r=".7" fill="#22B04B"/>') +
+      pat('mrn', 24, 12, '<path d="M0 .5Q6 -1 12 .5T24 .5M0 6.5Q6 5 12 6.5T24 6.5M6 .5V6.5M18 6.5V12.5" stroke="' + DG + '" stroke-width="1" fill="none"/>') +
+      pat('kmrn', 24, 12, '<path d="M0 .5Q6 -1 12 .5T24 .5M0 6.5Q6 5 12 6.5T24 6.5M6 .5V6.5M18 6.5V12.5" stroke="' + DG + '" stroke-width="1" fill="none"/><circle cx="12" cy="3.5" r=".7" fill="' + DG + '"/><circle cx="3" cy="9.5" r=".7" fill="' + DG + '"/>') +
+      pat('klmr', 24, 12, '<path d="M0 .5Q6 -1 12 .5T24 .5M0 6.5Q6 5 12 6.5T24 6.5M6 .5V6.5M18 6.5V12.5M10 3.5H14M1 9.5H4" stroke="' + DG + '" stroke-width="1" fill="none"/>') +
+      pat('kct', 24, 12, brick(BL)) +
+      pat('dol', 24, 12, brick('#5A8FB8') + '<path d="M9 5L12 2M21 11L24 8" stroke="#5A8FB8" stroke-width="1"/>') +
+      pat('trv', 6, 6, '<path d="M.5 0V6M0 .5H6" stroke="#7FC4EE" stroke-width="1"/>') +
+      pat('jps', 16, 12, '<path d="M2 4Q4.5 7 7 4M9 10Q11.5 13 14 10" stroke="#999" stroke-width="1.2" fill="none"/>') +
+      pat('kmr', 16, 10, '<ellipse cx="5" cy="4" rx="4" ry="2.4" fill="' + B + '"/><ellipse cx="12" cy="8" rx="3" ry="1.8" fill="' + B + '"/>') +
+      pat('grn', 14, 12, txt(2, 6, '+', R, 9) + txt(9, 12, '+', R, 9)) +
+      pat('bz', 16, 14, txt(2, 7, 'β', P, 8) + txt(10, 14, 'β', P, 8)) +
+      pat('adz', 18, 14, txt(1, 7, '∝', P, 9) + txt(10, 14, '∝', P, 9)) +
+      pat('agl', 14, 12, '<circle cx="4" cy="4" r="1.6" fill="none" stroke="' + PK + '"/><circle cx="10" cy="9" r=".9" fill="' + PK + '"/><circle cx="11" cy="3" r=".6" fill="' + PK + '"/>') +
+      pat('tf', 14, 12, txt(1, 6, 'ᴛ', PK, 8) + txt(8, 12, 'ᴛ', PK, 8)) +
+      pat('srp', 14, 12, txt(1, 6, 'S', NF, 7) + txt(8, 12, 'S', NF, 7)) +
+      pat('of', 16, 12, txt(1, 6, '<', NF, 7) + txt(9, 12, '∧', NF, 7)) +
+      pat('dyb', 14, 12, txt(1, 6, '⊥', NF, 7) + txt(8, 12, '⊥', NF, 7)) +
+      pat('gny', 20, 8, '<path d="M0 2Q2.5 0 5 2T10 2T15 2T20 2M0 6Q2.5 4 5 6T10 6" stroke="#D9A35A" stroke-width="1" fill="none"/>') +
+      pat('sst', 14, 12, txt(1, 6, 'ς', BR, 8) + txt(8, 12, 'ς', BR, 8)) +
+      pat('mr', 24, 12, brick(NV)) +
+      pat('kvt', 20, 8, '<path d="M0 2Q2.5 0 5 2T10 2T15 2T20 2" stroke="#D9A35A" stroke-width="1" fill="none"/><circle cx="3" cy="6" r=".7" fill="#D9A35A"/><circle cx="7" cy="6" r=".7" fill="#D9A35A"/><circle cx="11" cy="6" r=".7" fill="#D9A35A"/>') +
+      pat('oth', 8, 8, '') +
       '</defs></svg>';
   }
-  function lithSwatch(key, w, h) {
-    return '<svg width="' + w + '" height="' + h + '"><rect width="' + w + '" height="' + h + '" fill="url(#p-' + key + ')" stroke="#2A2622" stroke-width="1"/></svg>';
+  function jmoSwatch(key, w, h) {
+    return '<svg width="' + w + '" height="' + h + '" style="display:block"><rect x=".5" y=".5" width="' + (w - 1) + '" height="' + (h - 1) + '" fill="url(#j-' + key + ')" stroke="#1E1B18" stroke-width="1"/></svg>';
+  }
+
+  var JMO_AYRISMA = ['', 'I – Taze', 'II – Az ayrışmış', 'III – Orta ayrışmış', 'IV – Çok ayrışmış', 'V – Tamamen ayrışmış', 'VI – Kalıntı zemin'];
+  var JMO_DAYANIM = ['', 'I – Çok zayıf', 'II – Zayıf', 'III – Orta', 'IV – Dayanımlı', 'V – Çok dayanımlı'];
+  var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+
+  function logInfoP(p) { return (p && p.logInfo) || {}; }
+  function logInfoB(bh) { return (bh && bh.logInfo) || {}; }
+  function jNum(v, d) { var n = num(v); return isNaN(n) ? '' : n.toFixed(d == null ? 2 : d).replace('.', ','); }
+  function addDaysISO(iso, n) { if (!iso) return ''; var t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); }
+
+  // Proje sayfası (Ofis): log üst bilgileri
+  function renderLogInfoPanel(project) {
+    var li = logInfoP(project);
+    function f(key, label, ph) {
+      return '<label class="field" style="margin-top:10px"><span class="field-label">' + label + '</span><input class="input" data-field="pl-' + key + '" value="' + esc(li[key] != null ? li[key] : '') + '" placeholder="' + esc(ph || '') + '"></label>';
+    }
+    var filled = ['yuklenici', 'isveren', 'il', 'ilce', 'jeolog'].filter(function (k) { return li[k]; }).length;
+    return '<details class="panel settings ofis-only"><summary><span class="panel-icon">' + ICONS.log + '</span><span class="panel-title">Sondaj Logu Bilgileri</span>' +
+      '<span class="settings-sum">' + (filled ? filled + '/5 dolu' : 'JMO formatı') + '</span></summary>' +
+      '<p class="hint" style="margin-top:10px">Bu bilgiler bu projedeki bütün kuyuların log başlığına yazılır (JMO Zemin ve Temel Etüt Raporu, EK-5).</p>' +
+      f('yuklenici', 'Yüklenici firma') + f('isveren', 'İşveren') +
+      '<div class="row-2" style="margin:0">' + f('il', 'İl') + f('ilce', 'İlçe') + '</div>' +
+      '<div class="row-2" style="margin:0">' + f('mahalle', 'Mahalle / Köy') + f('pafta', 'Pafta') + '</div>' +
+      f('makine', 'Makine tipi / metodu', 'ör. Kamyon üstü, rotary – sulu') +
+      '<div class="row-2" style="margin:0">' + f('sahmerdan', 'SPT şahmerdan tipi', 'Otomatik') + f('delgi', 'Delgi çapı', 'ör. HQ / 96 mm') + '</div>' +
+      f('jeolog', 'Sorumlu jeoloji mühendisi') +
+      '<div class="row-2" style="margin:0">' + f('sondor', 'Sondör adı soyadı') + f('sondorBelge', 'Sondör belge no') + '</div>' +
+      '</details>';
+  }
+  // Kuyu sayfası (Ofis): kuyuya özel log bilgileri
+  function renderBhLogInfoPanel(bh) {
+    var li = logInfoB(bh);
+    return '<div class="panel ofis-only"><div class="panel-head"><span class="panel-icon">' + ICONS.log + '</span><p class="panel-title">Log Bilgileri</p></div>' +
+      '<div class="row-2" style="margin:0">' +
+      '<label class="field" style="flex:1"><span class="field-label">Sondaj kotu (m)</span><input class="input mono" type="number" inputmode="decimal" data-field="bl-kot" value="' + esc(li.kot || '') + '"></label>' +
+      '<label class="field" style="flex:1"><span class="field-label">Muhafaza borusu (m)</span><input class="input mono" type="number" inputmode="decimal" data-field="bl-muhafaza" value="' + esc(li.muhafaza || '') + '"></label></div>' +
+      '<p class="hint" style="margin-top:8px">Muhafaza borusu derinliği logda ilgili sütunda çizgiyle gösterilir.</p></div>';
   }
 
   function renderLogView(bh) {
-    var p = projectOf(bh);
+    var p = projectOf(bh), li = logInfoP(p), lb = logInfoB(bh);
     var html = '<div class="header-bar no-print">' +
       '<button class="icon-btn" data-action="close-log">' + ICONS.back + '</button>' +
       '<span class="header-title">Sondaj Logu — ' + esc(bh.sk || 'SK') + '</span></div>';
-    html += lithPatternDefs();
-    html += '<p class="log-swipe no-print">↔ Logun tamamı için sağa kaydır · yazdırınca tek sayfaya sığar</p>';
-    html += '<div class="log-scroll"><div class="log-page">';
+    html += jmoPatternDefs();
 
-    var depthMax = Math.max(num(bh.kuyuSonuMetraji) || 0, num(deepestDepth(bh)) || 0, num(nextKarotStart(bh)) || 0);
-    (bh.udSamples || []).forEach(function (u) { var d = num(u.depth); if (!isNaN(d)) depthMax = Math.max(depthMax, d + 0.4); });
-    (bh.karotRuns || []).forEach(function (k) { var d = num(k.bit); if (!isNaN(d)) depthMax = Math.max(depthMax, d); });
-    (bh.readings || []).forEach(function (r) { var d = num(r.depth); if (!isNaN(d)) depthMax = Math.max(depthMax, d + 0.45); });
-    var D = Math.max(2, Math.ceil(depthMax));
-    var S = D <= 15 ? 44 : (D <= 30 ? 30 : 20); // px / m
-    var H = D * S;
+    // ---- derinlik ve sayfalar (her sayfa 15 m, 0,5 m satır)
+    var endDepth = Math.max(num(bh.kuyuSonuMetraji) || 0, num(deepestDepth(bh)) || 0, num(nextKarotStart(bh)) || 0);
+    (bh.readings || []).forEach(function (r) { var d = num(r.depth); if (!isNaN(d)) endDepth = Math.max(endDepth, d + 0.45); });
+    (bh.udSamples || []).forEach(function (u) { var d = num(u.depth); if (!isNaN(d)) endDepth = Math.max(endDepth, d + 0.4); });
+    (bh.karotRuns || []).forEach(function (k) { var d = num(k.bit); if (!isNaN(d)) endDepth = Math.max(endDepth, d); });
+    var PAGE_M = 15, S = 34, ROWS = 30, BODY_H = PAGE_M * S;
+    var pages = Math.max(1, Math.ceil((endDepth - 0.001) / PAGE_M));
+
+    // ---- sütunlar (px) — EK-5 sırası
+    var COLS = [
+      { k: 'dep', w: 30, t: 'Sondaj derinliği (m)', rot: 1 },
+      { k: 'muh', w: 16, t: 'Muhafaza borusu derinliği', rot: 1 },
+      { k: 'kid', w: 16, t: 'Kuyu içi deneyler', rot: 1 },
+      { k: 'odr', w: 46, t: 'Örnek derinliği (m)', rot: 1 },
+      { k: 'otn', w: 30, t: 'Örnek türü ve no', rot: 1 },
+      { k: 's1', w: 19, t: '0-15', rot: 1, g: 'spt' }, { k: 's2', w: 19, t: '15-30', rot: 1, g: 'spt' }, { k: 's3', w: 19, t: '30-45', rot: 1, g: 'spt' }, { k: 'n', w: 21, t: 'N', rot: 1, g: 'spt' },
+      { k: 'pe', w: 22, t: 'Elastisite Modülü (kg/cm²)', rot: 1, g: 'pmt' }, { k: 'pl', w: 22, t: 'Limit Basınç (kg/cm²)', rot: 1, g: 'pmt' },
+      { k: 'tcr', w: 21, t: 'TCR %', rot: 1, g: 'kaya' }, { k: 'scr', w: 21, t: 'SCR %', rot: 1, g: 'kaya' }, { k: 'rqd', w: 21, t: 'RQD %', rot: 1, g: 'kaya' },
+      { k: 'ayr', w: 17, t: 'Ayrışma derecesi', rot: 1, g: 'kaya' }, { k: 'cat', w: 17, t: 'Çatlak sıklığı', rot: 1, g: 'kaya' }, { k: 'day', w: 17, t: 'Dayanım', rot: 1, g: 'kaya' },
+      { k: 'prf', w: 46, t: 'Zemin profili', rot: 1 },
+      { k: 'tan', w: 0, t: 'Zemin tanımlaması', rot: 1 },
+      { k: 'dep2', w: 30, t: 'Sondaj derinliği (m)', rot: 1 }
+    ];
+    var PAGE_W = 718, fixed = 0;
+    COLS.forEach(function (c) { fixed += c.w; });
+    COLS.forEach(function (c) { if (!c.w) c.w = PAGE_W - fixed; });
+    var X = {}, acc = 0;
+    COLS.forEach(function (c) { X[c.k] = { x: acc, w: c.w }; acc += c.w; });
+
     var ll = parseLatLon(bh), tm = ll ? toTM3(ll.lat, ll.lon) : null;
+    var lits = (bh.litolojiEntries || []).slice().sort(function (a, b) { return num(a.derinlikBaslangic) - num(b.derinlikBaslangic); });
+    var rs = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
+    var uds = (bh.udSamples || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
+    var runs = (bh.karotRuns || []).slice().sort(function (a, b) { return num(a.bas) - num(b.bas); });
     var zw = waterDepth(bh);
 
-    // ---- başlık
-    html += '<div class="log-head">' +
-      '<div class="log-title"><div><p class="log-t1">SONDAJ LOGU</p><p class="log-t2">' + esc(p.name || '') + '</p></div>' +
-      '<div class="log-sk">' + esc(bh.sk || 'SK') + '</div></div>' +
-      '<table class="log-info"><tr>' +
-      '<td><b>Ada / Parsel</b>' + (esc(bh.ada) || '—') + ' / ' + (esc(bh.parsel) || '—') + '</td>' +
-      '<td><b>Başlangıç – Bitiş</b>' + (formatDateTR(bh.kuyuBaslangic) || '—') + ' – ' + (formatDateTR(bh.kuyuBitis) || '—') + '</td>' +
-      '<td><b>Kuyu derinliği</b>' + (bh.kuyuSonuMetraji ? esc(bh.kuyuSonuMetraji) + ' m' : (deepestDepth(bh) ? deepestDepth(bh) + ' m' : '—')) + '</td></tr><tr>' +
-      '<td><b>Koordinat (ITRF96 TM3' + (tm ? ' / ' + tm.dom + '°' : '') + ')</b>' + (tm ? 'Y ' + fmtCoord(tm.Y) + ' · X ' + fmtCoord(tm.X) : '—') + '</td>' +
-      '<td><b>Yeraltı suyu</b>' + yassSummary(bh) + '</td>' +
-      '<td><b>SPT düzeltme</b>CE ' + projSettings(bh).ce + ' · ' + projSettings(bh).cap + ' mm · N1,60 ort. ' + (avgN160(bh) == null ? '—' : avgN160(bh).toFixed(1)) + '</td>' +
-      '</tr></table></div>';
+    // YASS satırları
+    var yRows = [];
+    if (bh.yassYok) yRows.push(['—', formatDateTR(bh.kuyuBitis) || '', 'Rastlanmadı']);
+    else {
+      if (!isNaN(num(bh.yassIlk))) yRows.push([jNum(bh.yassIlk), '', 'İlk rastlanma']);
+      if (!isNaN(num(bh.yassSon))) yRows.push([jNum(bh.yassSon), formatDateTR(bh.kuyuBitis) || '', 'Sondaj sonu']);
+      if (!isNaN(num(bh.yass24))) yRows.push([jNum(bh.yass24), formatDateTR(addDaysISO(bh.kuyuBitis, 1)) || '', '24 saat sonra']);
+    }
+    while (yRows.length < 2) yRows.push(['', '', '']);
 
-    // ---- sütun başlıkları
-    var cols = [
-      { k: 'dep', t: 'Derinlik (m)', w: 46 },
-      { k: 'lit', t: 'Litoloji', w: 54 },
-      { k: 'desc', t: 'Zemin Tanımı', w: 0 },
-      { k: 'smp', t: 'Numune', w: 78 },
-      { k: 'spt', t: 'SPT Darbe / N', w: 92 },
-      { k: 'graph', t: 'SPT-N Grafiği', w: 128 },
-      { k: 'core', t: 'TCR / RQD %', w: 74 },
-    ];
-    html += '<div class="log-cols-head">';
-    cols.forEach(function (c) { html += '<div class="lc-' + c.k + '" style="' + (c.w ? 'width:' + c.w + 'px;flex:none' : 'flex:1') + '">' + c.t + '</div>'; });
-    html += '</div>';
-
-    function y(d) { return d * S; }
-    html += '<div class="log-body" style="height:' + H + 'px">';
-
-    // ızgara
-    var grid = '';
-    for (var m = 0; m <= D; m++) grid += '<div class="log-grid" style="top:' + y(m) + 'px"></div>';
-
-    // derinlik sütunu
-    var dep = '<div class="lc-dep" style="width:46px">';
-    for (var m2 = 0; m2 <= D; m2++) dep += '<span class="log-tick" style="top:' + y(m2) + 'px">' + m2 + '</span>';
-    if (zw != null && zw <= D) dep += '<span class="log-water" style="top:' + y(zw) + 'px">▼<small>YASS ' + zw + '</small></span>';
-    dep += '</div>';
-
-    // litoloji + tanım
-    var lits = (bh.litolojiEntries || []).slice().sort(function (a, b) { return num(a.derinlikBaslangic) - num(b.derinlikBaslangic); });
-    var lit = '<div class="lc-lit" style="width:54px">', desc = '<div class="lc-desc" style="flex:1">';
-    lits.forEach(function (e) {
-      var a = num(e.derinlikBaslangic), b = num(e.derinlikBitis);
-      if (isNaN(a) || isNaN(b) || b <= a) return;
-      var t = y(a), h = y(b) - y(a);
-      lit += '<div class="log-layer" style="top:' + t + 'px;height:' + h + 'px">' + lithSwatch(lithType(e.aciklama), 54, Math.max(1, Math.round(h))) + '</div>';
-      desc += '<div class="log-desc" style="top:' + t + 'px;height:' + h + 'px"><span class="mono log-range">' + esc(e.derinlikBaslangic) + '–' + esc(e.derinlikBitis) + ' m</span> ' + esc(e.aciklama || '') + '</div>';
-    });
-    lit += '</div>'; desc += '</div>';
-
-    // numuneler
-    var smp = '<div class="lc-smp" style="width:78px">';
-    var spt = '<div class="lc-spt" style="width:92px">';
-    var rs = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
-    rs.forEach(function (r) {
-      var d = num(r.depth); if (isNaN(d)) return;
-      smp += '<div class="log-smp spt" style="top:' + y(d) + 'px;height:' + Math.max(6, y(0.45)) + 'px" title="SPT"></div>';
-      spt += '<div class="log-sptv mono" style="top:' + y(d) + 'px">' + (r.n1 || '–') + '-' + (r.n2 || '–') + '-' + (r.n3 || '–') + ' <b>' + (isRefu(r) ? 'R' : (effectiveN(r) == null ? '–' : effectiveN(r))) + '</b></div>';
-    });
-    (bh.udSamples || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); }).forEach(function (u, i) {
-      var d = num(u.depth); if (isNaN(d)) return;
-      smp += '<div class="log-smp ud" style="top:' + y(d) + 'px;height:' + Math.max(8, y(0.4)) + 'px" title="UD-' + (i + 1) + ' ' + d.toFixed(2) + ' m"><i>UD' + (i + 1) + '</i></div>';
-    });
-    (bh.karotRuns || []).slice().sort(function (a, b) { return num(a.bas) - num(b.bas); }).forEach(function (k, i) {
-      var a = num(k.bas), b = num(k.bit); if (isNaN(a) || isNaN(b) || b <= a) return;
-      smp += '<div class="log-smp core" style="top:' + y(a) + 'px;height:' + (y(b) - y(a)) + 'px" title="Karot ' + a.toFixed(2) + '–' + b.toFixed(2) + ' m"><i>K' + (i + 1) + '</i></div>';
-    });
-    smp += '</div>'; spt += '</div>';
-
-    // SPT-N grafiği
-    var GW = 128;
-    var gs = '<div class="lc-graph" style="width:' + GW + 'px"><svg width="' + GW + '" height="' + H + '" style="position:absolute;left:0;top:0">';
-    for (var v = 10; v <= 50; v += 10) { var gx = 6 + (GW - 12) * v / 50; gs += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="' + H + '" stroke="#E4E1D8" stroke-width="1"/>'; }
-    var ptsN = [];
-    rs.forEach(function (r) {
-      var d = num(r.depth), N = isRefu(r) ? 50 : effectiveN(r);
-      if (isNaN(d) || N == null) return;
-      ptsN.push({ x: 6 + (GW - 12) * Math.min(N, 50) / 50, y: y(d + 0.3), refu: isRefu(r), N: N });
-    });
-    if (ptsN.length > 1) gs += '<polyline points="' + ptsN.map(function (q) { return q.x + ',' + q.y; }).join(' ') + '" fill="none" stroke="#C2540A" stroke-width="1.6"/>';
-    ptsN.forEach(function (q) {
-      gs += q.refu ? '<path d="M' + (q.x - 5) + ' ' + (q.y - 4) + ' L' + (q.x + 3) + ' ' + q.y + ' L' + (q.x - 5) + ' ' + (q.y + 4) + ' Z" fill="#A6382F"/>'
-                   : '<circle cx="' + q.x + '" cy="' + q.y + '" r="3" fill="#C2540A"/>';
-    });
-    gs += '</svg></div>';
-
-    // karot
-    var core = '<div class="lc-core" style="width:74px">';
-    (bh.karotRuns || []).forEach(function (k) {
-      var a = num(k.bas), b = num(k.bit), c = karotCalc(k);
-      if (!c) return;
-      var t = y(a), h = y(b) - y(a);
-      core += '<div class="log-core" style="top:' + t + 'px;height:' + h + 'px">' +
-        '<span class="bar tcr" style="width:' + (c.tcr || 0) * 0.66 + 'px"></span>' +
-        '<span class="bar rqd" style="width:' + (c.rqd || 0) * 0.66 + 'px"></span>' +
-        '<em class="mono">' + fmt(c.tcr, 0) + ' / ' + fmt(c.rqd, 0) + '</em></div>';
-    });
-    core += '</div>';
-
-    html += grid + '<div class="log-row">' + dep + lit + desc + smp + spt + gs + core + '</div>';
-    html += '</div>'; // log-body
-
-    // ölçek altı N etiketi
-    html += '<div class="log-axis"><span style="width:' + (46 + 54) + 'px"></span><span style="flex:1"></span><span style="width:' + (78 + 92) + 'px"></span>' +
-      '<span class="mono" style="width:' + GW + 'px;display:flex;justify-content:space-between;padding:0 4px"><i>0</i><i>10</i><i>20</i><i>30</i><i>40</i><i>50</i></span><span style="width:74px"></span></div>';
-
-    // açıklama
+    function L(t) { return '<td class="jl-lb">' + t + '</td>'; }
+    function V(t, extra) { return '<td class="jl-v"' + (extra || '') + '>' + (t == null || t === '' ? '' : t) + '</td>'; }
     var used = {};
-    lits.forEach(function (e) { used[lithType(e.aciklama)] = 1; });
-    html += '<div class="log-legend">';
-    LITH_TYPES.concat([{ key: 'other', label: 'Diğer' }]).forEach(function (t) {
-      if (used[t.key]) html += '<span>' + lithSwatch(t.key, 22, 14) + ' ' + t.label + '</span>';
-    });
-    html += '<span><i class="lg-smp spt"></i> SPT</span><span><i class="lg-smp ud"></i> UD</span><span><i class="lg-smp core"></i> Karot</span>' +
-      '<span style="color:#1F5FA8">▼ YASS</span><span><i class="lg-dot"></i> N · <i class="lg-tri"></i> Refü</span></div>';
-    html += '<p class="log-foot">Saha Asistanı ile oluşturuldu · ' + formatDateTR(todayISO()) + '</p>';
-    html += '</div></div>'; // log-page
+
+    html += '<p class="log-swipe no-print">↔ Logun tamamı için sağa kaydır · yazdırınca her sayfa A4’e sığar</p>';
+    html += '<div class="log-scroll">';
+    for (var pg = 0; pg < pages; pg++) {
+      var pt = pg * PAGE_M, pb = pt + PAGE_M;
+      var yy = function (d) { return (d - pt) * S; };
+      html += '<div class="jl-page' + (pg < pages - 1 ? ' jl-break' : '') + '"><p class="jl-ek no-print-x">EK-5</p>';
+
+      // ---- başlık
+      var yt = '<table class="jl-yass"><tr><th>Derinlik</th><th>Tarih</th><th>Açıklama</th></tr>' +
+        yRows.slice(0, 3).map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</table>';
+      html += '<table class="jl-head"><colgroup><col style="width:17%"><col style="width:20%"><col style="width:20%"><col style="width:22%"><col style="width:21%"></colgroup>' +
+        '<tr>' + L('Yüklenici Firma') + V(esc(li.yuklenici || '')) + '<td colspan="2" class="jl-title">SONDAJ LOGU</td>' + '<td class="jl-r">' + '<span class="jl-rl">İşveren</span>' + esc(li.isveren || '') + '</td></tr>' +
+        '<tr>' + L('Proje Adı') + V(esc(p.name || ''), ' colspan="3"') + '<td class="jl-r"></td></tr>' +
+        '<tr>' + L('İl') + V(esc(li.il || '')) + L('Sondaj Derinliği (m)') + V(jNum(bh.kuyuSonuMetraji || endDepth)) + '<td class="jl-r"><span class="jl-rl">Sondaj No</span><b>' + esc(bh.sk || '') + '</b></td></tr>' +
+        '<tr>' + L('İlçe') + V(esc(li.ilce || '')) + L('Başlama Tarihi') + V(formatDateTR(bh.kuyuBaslangic) || '') + '<td class="jl-r"><span class="jl-rl">Sayfa No</span><b>' + (pg + 1) + ' / ' + pages + '</b></td></tr>' +
+        '<tr>' + L('Mahalle/Köy') + V(esc(li.mahalle || '')) + L('Bitiş Tarihi') + V(formatDateTR(bh.kuyuBitis) || '') + '<td class="jl-r" rowspan="3" style="vertical-align:top"><span class="jl-rl">Sorumlu Jeoloji Mühendisi</span>' + esc(li.jeolog || '') + '<span class="jl-rl" style="margin-top:6px">Adı Soyadı · İmza</span></td></tr>' +
+        '<tr>' + L('Pafta') + V(esc(li.pafta || '')) + L('Makine Tipi/Metodu') + V(esc(li.makine || '')) + '</tr>' +
+        '<tr>' + L('Ada') + V(esc(bh.ada || '')) + L('SPT Şahmerdan Tipi') + V(esc(li.sahmerdan || 'Otomatik')) + '</tr>' +
+        '<tr>' + L('Parsel') + V(esc(bh.parsel || '')) + L('Delgi Çapı') + V(esc(li.delgi || '')) + '<td class="jl-r" rowspan="4" style="vertical-align:top"><span class="jl-rl">Sondör Belge No</span>' + esc(li.sondorBelge || '') + '<span class="jl-rl" style="margin-top:6px">Adı Soyadı</span>' + esc(li.sondor || '') + '</td></tr>' +
+        '<tr>' + L('Sondaj Kotu') + V(lb.kot ? jNum(lb.kot) + ' m' : '') + L('Yeraltı Suyu (m)').replace('<td', '<td rowspan="3"') + '<td rowspan="3" class="jl-v" style="padding:0">' + yt + '</td></tr>' +
+        '<tr>' + L('Koordinat X') + V(tm ? fmtCoord(tm.X) : '') + '</tr>' +
+        '<tr>' + L('Koordinat Y') + V(tm ? fmtCoord(tm.Y) + ' <small>(TM3 / ' + tm.dom + '°)</small>' : '') + '</tr>' +
+        '</table>';
+
+      // ---- sütun başlıkları
+      var gTitle = { spt: 'Standart Penetrasyon Testi (SPT)', pmt: 'Presiyometre Deneyi', kaya: 'Kaya özellikleri' };
+      var gSpan = { spt: 4, pmt: 2, kaya: 6 };
+      var r1 = '', r3 = '', seen = {};
+      COLS.forEach(function (c) {
+        if (!c.g) { r1 += '<th rowspan="3" class="jl-rot"><div style="width:' + c.w + 'px"><span>' + c.t + '</span></div></th>'; return; }
+        if (!seen[c.g]) { seen[c.g] = 1; r1 += '<th colspan="' + gSpan[c.g] + '" class="jl-grp">' + gTitle[c.g] + '</th>'; }
+        r3 += '<th class="jl-rot"><div style="width:' + c.w + 'px"><span>' + c.t + '</span></div></th>';
+      });
+      html += '<table class="jl-cols"><colgroup>' + COLS.map(function (c) { return '<col style="width:' + c.w + 'px">'; }).join('') + '</colgroup>' +
+        '<tr>' + r1 + '</tr><tr><th colspan="3" class="jl-grp">Darbe sayısı</th><th class="jl-grp" style="border-top:0"></th><th colspan="2" class="jl-grp" style="border-top:0"></th><th colspan="6" class="jl-grp" style="border-top:0"></th></tr><tr>' + r3 + '</tr></table>';
+
+      // ---- gövde
+      var b = '<div class="jl-body" style="height:' + BODY_H + 'px">';
+      // satır çizgileri ve derinlik etiketleri
+      for (var i = 0; i < ROWS; i++) {
+        var top = i * S / 2, lab = (pt + i * 0.5).toFixed(1).replace('.', ',');
+        b += '<div class="jl-row" style="top:' + top + 'px"></div>';
+        b += '<span class="jl-dl" style="left:' + X.dep.x + 'px;width:' + X.dep.w + 'px;top:' + top + 'px">' + lab + '</span>';
+        b += '<span class="jl-dl" style="left:' + X.dep2.x + 'px;width:' + X.dep2.w + 'px;top:' + top + 'px">' + lab + '</span>';
+      }
+      // sütun çizgileri
+      COLS.forEach(function (c, ci) { if (ci > 0) b += '<div class="jl-vl" style="left:' + X[c.k].x + 'px"></div>'; });
+
+      var cell = function (col, d, h, inner, cls) {
+        return '<div class="jl-c ' + (cls || '') + '" style="left:' + X[col].x + 'px;width:' + X[col].w + 'px;top:' + yy(d) + 'px' + (h ? ';height:' + h + 'px' : '') + '">' + inner + '</div>';
+      };
+      // muhafaza borusu
+      var muh = num(lb.muhafaza);
+      if (!isNaN(muh) && muh > pt) b += '<div class="jl-muh" style="left:' + (X.muh.x + X.muh.w / 2 - 3) + 'px;top:0;height:' + (Math.min(muh, pb) - pt) * S + 'px"></div>';
+
+      // litoloji
+      lits.forEach(function (e) {
+        var a = num(e.derinlikBaslangic), bb = num(e.derinlikBitis);
+        if (isNaN(a) || isNaN(bb) || bb <= a || bb <= pt || a >= pb) return;
+        var a2 = Math.max(a, pt), b2 = Math.min(bb, pb), h = (b2 - a2) * S, key = jmoLith(e.aciklama);
+        used[key] = 1;
+        b += '<div class="jl-prf" style="left:' + X.prf.x + 'px;width:' + X.prf.w + 'px;top:' + yy(a2) + 'px;height:' + h + 'px">' + jmoSwatch(key, X.prf.w, Math.max(2, Math.round(h))) + '</div>';
+        b += '<div class="jl-tan" style="left:' + X.tan.x + 'px;width:' + X.tan.w + 'px;top:' + yy(a2) + 'px;height:' + h + 'px"><span class="jl-rng">' + jNum(a) + ' – ' + jNum(bb) + ' m' + (a < pt ? ' (devam)' : '') + '</span>' + esc(e.aciklama || '') + '</div>';
+      });
+
+      // SPT
+      rs.forEach(function (r, idx) {
+        var d = num(r.depth); if (isNaN(d) || d < pt || d >= pb) return;
+        var no = 'SPT-' + (idx + 1), N = effectiveN(r);
+        b += cell('odr', d, 0, jNum(d) + '-' + jNum(d + 0.45));
+        b += cell('otn', d, 0, no);
+        b += cell('s1', d, 0, esc(r.n1 || '')) + cell('s2', d, 0, esc(r.n2 || '')) + cell('s3', d, 0, esc(r.n3 || ''));
+        b += cell('n', d, 0, '<b>' + (isRefu(r) ? 'R' : (N == null ? '' : N)) + '</b>');
+        b += '<div class="jl-smark" style="left:' + (X.otn.x + 1) + 'px;top:' + yy(d) + 'px;height:' + 0.45 * S + 'px"></div>';
+      });
+      // UD
+      uds.forEach(function (u, idx) {
+        var d = num(u.depth); if (isNaN(d) || d < pt || d >= pb) return;
+        b += cell('odr', d, 0, jNum(d) + '-' + jNum(d + 0.4), 'jl-ud');
+        b += cell('otn', d, 0, 'UD-' + (idx + 1), 'jl-ud');
+        b += '<div class="jl-smark ud" style="left:' + (X.otn.x + 1) + 'px;top:' + yy(d) + 'px;height:' + 0.4 * S + 'px"></div>';
+      });
+      // Karot manevraları
+      runs.forEach(function (k, idx) {
+        var a = num(k.bas), bb = num(k.bit); if (isNaN(a) || isNaN(bb) || bb <= a || bb <= pt || a >= pb) return;
+        var a2 = Math.max(a, pt), b2 = Math.min(bb, pb), h = (b2 - a2) * S, c = karotCalc(k);
+        if (a >= pt) {
+          b += cell('odr', a, 0, jNum(a) + '-' + jNum(bb), 'jl-k');
+          b += cell('otn', a, 0, 'K-' + (idx + 1), 'jl-k');
+        }
+        b += '<div class="jl-smark core" style="left:' + (X.otn.x + 1) + 'px;top:' + yy(a2) + 'px;height:' + h + 'px"></div>';
+        var mid = (a2 + b2) / 2, vals = {
+          tcr: c && c.tcr != null ? Math.round(c.tcr) : '', scr: c && c.scr != null ? Math.round(c.scr) : '', rqd: c && c.rqd != null ? Math.round(c.rqd) : '',
+          ayr: ROMAN[+k.ayrisma] || '', cat: k.kirik || '', day: ROMAN[+k.dayanim] || ''
+        };
+        ['tcr', 'scr', 'rqd', 'ayr', 'cat', 'day'].forEach(function (col) {
+          b += '<div class="jl-run" style="left:' + X[col].x + 'px;width:' + X[col].w + 'px;top:' + yy(a2) + 'px;height:' + h + 'px"><span>' + vals[col] + '</span></div>';
+        });
+      });
+      // yeraltı suyu
+      if (zw != null && zw >= pt && zw < pb) b += '<div class="jl-water" style="left:' + X.prf.x + 'px;width:' + X.prf.w + 'px;top:' + yy(zw) + 'px"><span>▼</span></div>';
+      // kuyu sonu
+      if (endDepth > pt && endDepth <= pb) {
+        b += '<div class="jl-end" style="top:' + yy(endDepth) + 'px"></div>';
+        if (endDepth < pb - 0.3) b += '<div class="jl-endt" style="left:' + X.tan.x + 'px;width:' + X.tan.w + 'px;top:' + (yy(endDepth) + 2) + 'px">Kuyu sonu: ' + jNum(endDepth) + ' m</div>';
+      }
+      b += '</div>';
+      html += b;
+
+      // ---- alt bilgi (EK-5'teki sabit tablolar)
+      html += '<table class="jl-foot"><tr>' +
+        '<td><b>Kıvam durumu (ince daneli)</b><br>N 0-2 Çok yumuşak<br>N 3-4 Yumuşak<br>N 5-8 Orta katı<br>N 9-15 Katı<br>N 16-30 Çok katı<br>N &gt;30 Sert</td>' +
+        '<td><b>Sıkılık (iri daneli)</b><br>N 0-4 Çok gevşek<br>N 5-10 Gevşek<br>N 11-30 Orta sıkı<br>N 31-50 Sıkı<br>N &gt;50 Çok sıkı</td>' +
+        '<td><b>Oranlar</b><br>%0-10 Pek az<br>%10-20 Az<br>%20-35 Çok<br>%35-50 Ve</td>' +
+        '<td><b>Kırıklar / 30 cm</b><br>&lt;1 Seyrek<br>1-2 Orta<br>2-10 Sık<br>10-20 Çok sık<br>&gt;20 Parçalı</td></tr><tr>' +
+        '<td><b>Dayanımlılık</b><br>I Çok zayıf<br>II Zayıf<br>III Orta<br>IV Dayanımlı<br>V Çok dayanımlı</td>' +
+        '<td><b>Ayrışma</b><br>I Taze<br>II Az ayrışmış<br>III Orta ayrışmış<br>IV Çok ayrışmış<br>V Tamamen ayrışmış<br>VI Kalıntı</td>' +
+        '<td><b>Kaya kalitesi tanımı (RQD)</b><br>%0-25 Çok kötü<br>%25-50 Kötü<br>%50-75 Orta<br>%75-90 İyi<br>%90-100 Çok iyi</td>' +
+        '<td><b>Açıklamalar</b><br>UD Örselenmemiş örnek<br>DS Örselenmiş örnek<br>SPT Standart Penetrasyon Testi<br>TCR Toplam Karot Yüzdesi<br>SCR Çapını Koruyan Karot %si<br>K Karot örnek · R Refü</td></tr></table>';
+      // lejant (bu kuyuda kullanılan simgeler)
+      var lg = Object.keys(used).filter(function (k) { return k !== 'oth'; });
+      html += '<div class="jl-leg"><b>Lejant:</b>' + lg.map(function (k) { var t = JMO_BY_KEY[k]; return '<span>' + jmoSwatch(k, 26, 13) + ' <i>' + t.c + '</i> ' + t.l + '</span>'; }).join('') +
+        '<span style="color:#1F5FA8">▼ YASS</span><span style="margin-left:auto;color:#999">Saha Asistanı · ' + formatDateTR(todayISO()) + '</span></div>';
+      html += '</div>'; // jl-page
+    }
+    html += '</div>'; // log-scroll
 
     html += '<div class="container no-print" style="padding-top:0;min-height:0">' +
       '<button class="btn-dark" data-action="print-page" data-title="Sondaj Logu ' + esc(bh.sk || '') + '" style="display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>' +
-      '<p class="hint" style="margin-top:8px">Litoloji deseni açıklamadaki son zemin adından seçilir (ör. “Kumlu KİL” → kil).</p></div>';
+      '<p class="hint" style="margin-top:8px">JMO EK-5 formatı · her sayfa 15 m. Zemin profili simgesi litoloji açıklamasındaki ana birimden seçilir (ör. “siltli KİL” → kil, “killi kireçtaşı” → kireçtaşı). Firma, il/ilçe, mühendis ve sondör bilgileri proje sayfasındaki “Sondaj Logu Bilgileri” bölümünden girilir.</p></div>';
     return html;
   }
 
@@ -2943,6 +3168,8 @@
   function hasAnySamples(bh) { return (bh.readings && bh.readings.length) || (bh.udSamples && bh.udSamples.length); }
 
   function handleFieldInput(field, value) {
+    if (field.indexOf('pl-') === 0) { var pjL = currentProject(); if (pjL) { pjL.logInfo = pjL.logInfo || {}; pjL.logInfo[field.slice(3)] = value; saveData(); } return; }
+    if (field.indexOf('bl-') === 0) { var bhL = currentBorehole(); if (bhL) { bhL.logInfo = bhL.logInfo || {}; bhL.logInfo[field.slice(3)] = value; saveData(); } return; }
     if (field === 'p-waPhone') {
       var pw = currentProject();
       if (pw) { pw.waPhone = value; saveData(); try { localStorage.setItem(WA_KEY, value); } catch (e) {}
@@ -3394,7 +3621,9 @@
       if (!kb || !ke || num(ke) <= num(kb)) { alert('Manevra başlangıç ve bitiş derinliğini gir (bitiş > başlangıç).'); return; }
       if (!bhK.karotRuns) bhK.karotRuns = [];
       if (!hasAnySamples(bhK) && !bhK.karotRuns.length && !bhK.kuyuBaslangic) bhK.kuyuBaslangic = todayISO();
-      var runW = { id: uid(), bas: kb, bit: ke, toplamCm: document.getElementById('kr-top').value, rqdCm: document.getElementById('kr-rqd').value, aciklama: document.getElementById('kr-desc').value };
+      var runW = { id: uid(), bas: kb, bit: ke, toplamCm: document.getElementById('kr-top').value, rqdCm: document.getElementById('kr-rqd').value, aciklama: document.getElementById('kr-desc').value,
+        scrCm: (document.getElementById('kr-scr') || {}).value || '', kirik: (document.getElementById('kr-kirik') || {}).value || '',
+        ayrisma: (document.getElementById('kr-ayr') || {}).value || '', dayanim: (document.getElementById('kr-day') || {}).value || '' };
       bhK.karotRuns.push(runW);
       saveData();
       render();
