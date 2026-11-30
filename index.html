@@ -266,6 +266,29 @@
   .snap-box li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
   .snap-box li button { border:1px solid var(--line); background:#FAF9F6; border-radius:8px; padding:8px 10px; font-family:inherit; font-weight:600; cursor:pointer; }
 
+
+
+  .calc-line { margin:4px 0 6px; padding:10px 12px; border-radius:10px; background:#FAF9F6; border:1px solid var(--line); font-size:13.5px; line-height:1.6; }
+  .ks-box { border:1px solid var(--line); border-radius:12px; background:#FAF9F6; padding:8px 12px; display:flex; flex-direction:column; justify-content:center; }
+  .ks-box span { font-size:11px; font-weight:700; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.04em; }
+  .ks-box b { font-size:18px; }
+  .ks-box em { font-style:normal; font-size:11px; color:var(--ink-muted); }
+  /* ---------- Laboratuvar / TBDY ---------- */
+  .lab-form { margin-top:12px; }
+  .lab-form summary { cursor:pointer; font-weight:700; color:var(--accent); font-size:15px; min-height:44px; display:flex; align-items:center; }
+  .lab-sec { margin:14px 0 6px; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint); }
+  .lab-form .grid-2 { margin-bottom:8px; }
+  select.input { appearance:auto; }
+  .lab-table th, .lab-table td { white-space:nowrap; }
+  .avg-row td { background:#F6EBDD; font-weight:700; }
+  .lab-text { margin:0; font-size:14px; line-height:1.55; color:var(--ink); }
+  .spt-title { margin:14px 0 6px; font-weight:800; text-align:center; letter-spacing:.03em; }
+  .tbdy-res { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+  .tbdy-res > div { background:#FAF9F6; border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; }
+  .tbdy-res span { display:block; font-size:11px; color:var(--ink-faint); font-weight:600; }
+  .tbdy-res b { display:block; font-size:17px; margin-top:2px; }
+  .tbdy-res em { display:block; font-style:normal; font-size:13px; font-weight:800; color:var(--accent); }
+
   /* ---------- Saha / Ofis görünümü ---------- */
   body.mode-saha .ofis-only { display:none !important; }
   body.mode-saha .card[data-action="open-borehole"] { border-left-color:var(--line) !important; }
@@ -634,18 +657,69 @@
     return n2 + n3;
   }
 
+  // Renk yalnızca görsel ayrım için; sınıf adı verilmez (standart bir sınıflama değildir).
   function classify(qa) {
     if (qa == null || isNaN(qa)) return null;
-    if (qa < 1.5) return { label: 'Zayıf zemin', c: 'var(--weak)', soft: 'var(--weak-soft)' };
-    if (qa < 3) return { label: 'Orta zemin', c: 'var(--medium)', soft: 'var(--medium-soft)' };
-    return { label: 'İyi zemin', c: 'var(--good)', soft: 'var(--good-soft)' };
+    return { label: '', c: 'var(--ink)', soft: 'var(--surface)' };
   }
 
-  function governingFor(bh) {
-    if (!bh.readings || !bh.readings.length) return null;
-    var vals = bh.readings.map(function (r) { return calcBearing(effectiveN(r), bh.B, bh.Df); }).filter(function (v) { return v != null; });
-    if (!vals.length) return null;
-    return Math.min.apply(null, vals);
+  // ---------- Taşıma gücü: Meyerhof (B > 1,2 m, 25 mm oturma), rapordaki uygulama ----------
+  // qa (kN/m²) = 8 × N_ort × ((B + 0,3) / B)² × Kd ;  B ≤ 1,2 m için qa = 12 × N_ort × Kd
+  // N_ort: arazi SPT-N ortalaması (seçime göre tüm deneyler / temel altı / elle)
+  // Kd: rapordaki uygulamada 1 ; istenirse 1 + 0,33·Df/B ≤ 1,33
+  function nOrtFor(bh) {
+    var mode = bh.nOrtMode || 'all';
+    if (mode === 'manual') { var m = num(bh.nOrtManual); return isNaN(m) ? null : { n: m, src: 'elle girildi', list: [] }; }
+    var B = num(bh.B), Df = num(bh.Df);
+    var rs = (bh.readings || []).filter(function (r) { return effectiveN(r) != null; });
+    var lbl = 'tüm SPT deneyleri';
+    if (mode === 'below' && !isNaN(Df)) {
+      var top = Df, bot = Df + (isNaN(B) ? 0 : 2 * B);
+      rs = rs.filter(function (r) { var d = num(r.depth); return d >= top - 0.001 && d <= bot + 0.001; });
+      lbl = 'temel altı ' + depthStr(top) + '–' + depthStr(bot) + ' m (Df … Df+2B)';
+    }
+    if (!rs.length) return null;
+    var vals = rs.map(function (r) { return effectiveN(r); });
+    return { n: vals.reduce(function (a, b) { return a + b; }, 0) / vals.length, src: lbl, list: vals };
+  }
+  function bearingFor(bh) {
+    var no = nOrtFor(bh), B = num(bh.B), Df = num(bh.Df);
+    if (!no || isNaN(B) || B <= 0) return null;
+    var Kd = bh.kdUse ? Math.min(1 + 0.33 * ((isNaN(Df) ? 0 : Df) / B), 1.33) : 1;
+    var nR = Math.round(no.n);                      // raporlarda N_ort tam sayıya yuvarlanıyor
+    var qa = B > 1.2 ? 8 * nR * Math.pow((B + 0.3) / B, 2) * Kd : 12 * nR * Kd;
+    var qaKg = qa / 98.07;
+    var auto = Math.floor(Math.round(qaKg * 100) / 100 * 2 + 1e-9) / 2; // tasarım: 0,5 kg/cm² adımla aşağı (2 hane yuvarlanmış değerden)
+    var design = !isNaN(num(bh.qTasarim)) && num(bh.qTasarim) > 0 ? num(bh.qTasarim) : auto;
+    return { nOrt: no.n, nR: nR, src: no.src, list: no.list, B: B, Df: Df, Kd: Kd, qa: qa, qaKg: qaKg, autoDesign: auto, design: design,
+      designManual: !isNaN(num(bh.qTasarim)) && num(bh.qTasarim) > 0, ks: design * 400 * 3 };
+  }
+  function governingFor(bh) { var b = bearingFor(bh); return b ? b.design : null; }
+  function trNum(v, d) { return Number(v).toFixed(d).replace('.', ','); }
+  function renderCalcResultBlock(bh) {
+    var b = bearingFor(bh);
+    var html = '<div class="panel" style="margin-top:0"><div class="panel-head"><span class="panel-icon">' + ICONS.ruler + '</span><p class="panel-title">Taşıma Gücü (Meyerhof)</p></div>';
+    html += '<div class="grid-2">' +
+      '<label class="field"><span class="field-label">N_ort seçimi</span><select class="input" data-field="nOrtMode">' +
+      '<option value="all"' + ((bh.nOrtMode || 'all') === 'all' ? ' selected' : '') + '>Tüm SPT ortalaması</option>' +
+      '<option value="below"' + (bh.nOrtMode === 'below' ? ' selected' : '') + '>Temel altı (Df … Df+2B)</option>' +
+      '<option value="manual"' + (bh.nOrtMode === 'manual' ? ' selected' : '') + '>Elle gir</option></select></label>' +
+      '<label class="field"><span class="field-label">N_ort (elle)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(bh.nOrtManual || '') + '" data-field="nOrtManual"' + (bh.nOrtMode === 'manual' ? '' : ' disabled') + '></label>' +
+      '</div>' +
+      '<label class="refu-toggle" style="margin:10px 0"><input type="checkbox" data-action="toggle-kd"' + (bh.kdUse ? ' checked' : '') + '><span>Derinlik faktörü Kd = 1 + 0,33·Df/B (≤ 1,33)</span></label>';
+    if (!b) {
+      html += '<p class="hint">Hesap için temel genişliği B ve en az bir SPT değeri gerekli.</p></div>';
+      return html;
+    }
+    html += '<div class="calc-line mono">q<sub>a</sub> = 8 × ' + b.nR + ' × ((' + trNum(b.B, 1) + ' + 0,3) / ' + trNum(b.B, 1) + ')² × ' + trNum(b.Kd, 2) +
+      ' = <b>' + trNum(b.qa, 1) + ' kN/m²</b> = <b>' + trNum(b.qaKg, 2) + ' kg/cm²</b></div>' +
+      '<p class="hint">N_ort = ' + trNum(b.nOrt, 1) + ' (' + esc(b.src) + (b.list.length ? ': ' + b.list.join(', ') : '') + ') → ' + b.nR + '</p>' +
+      '<div class="grid-2" style="margin-top:8px">' +
+      '<label class="field"><span class="field-label">Tasarım dayanımı (kg/cm²)</span><input class="input mono" type="number" inputmode="decimal" step="0.05" value="' + esc(bh.qTasarim || '') + '" placeholder="' + trNum(b.autoDesign, 2) + ' (öneri)" data-field="qTasarim"></label>' +
+      '<div class="ks-box"><span>Yatak katsayısı Ks</span><b class="mono">' + Math.round(b.ks) + ' t/m³</b><em>' + trNum(b.design, 2) + ' × 400 × 3</em></div>' +
+      '</div>' +
+      '<p class="hint" style="margin-top:8px">Meyerhof (B &gt; 1,2 m, en fazla 25 mm oturma). Tasarım değeri boş bırakılırsa 0,5 kg/cm² adımla aşağı yuvarlanır.</p></div>';
+    return html;
   }
 
   // SPT ölçümleri genelde 1,5 m aralıklarla alınır. Bir sonraki muhtemel
@@ -884,14 +958,14 @@
         var govs = pBoreholes.map(governingFor).filter(function (v) { return v != null; });
         var worst = govs.length ? Math.min.apply(null, govs) : null;
         var cls = classify(worst);
-        html += '<div class="card" role="button" tabindex="0" data-action="open-project" data-id="' + p.id + '" style="border-left:4px solid ' + (cls ? cls.c : 'var(--line)') + '">' +
+        html += '<div class="card" role="button" tabindex="0" data-action="open-project" data-id="' + p.id + '" style="border-left:4px solid var(--line)">' +
           '<div class="card-row"><div style="min-width:0"><p class="card-title">' + (esc(p.name) || 'İsimsiz proje') + '</p>' +
           '<p class="card-sub">' + pBoreholes.length + ' kuyu · ' + pBoreholes.filter(function (b) { return !!b.kuyuBitis; }).length + ' bitti · ' +
             fmtM(pBoreholes.reduce(function (a, b) { return a + boreholeMetraj(b); }, 0)) + ' m</p>' +
           (pBoreholes.length ? '<div class="progress"><span style="width:' +
             Math.round(100 * pBoreholes.filter(function (b) { return !!b.kuyuBitis; }).length / pBoreholes.length) + '%"></span></div>' : '') +
           '</div>' +
-          (cls ? '<div class="qa-badge ofis-only"><p class="val mono" style="color:' + cls.c + '">' + worst.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
+          (cls ? '<div class="qa-badge ofis-only"><p class="val mono">' + worst.toFixed(2) + '</p><p class="unit">kg/cm² (en düşük)</p></div>' : '') +
           '</div></div>';
       });
       html += '</div>';
@@ -915,6 +989,9 @@
     return html;
   }
 
+  function settingsSum(p) {
+    return 'CE ' + (p.ce || '0.75') + ' · ' + (p.cap || 100) + ' mm · γ ' + (p.gamma || 18);
+  }
   function renderBoreholesView() {
     var project = state.projects.find(function (p) { return p.id === state.selectedProjectId; });
     if (!project) { state.view = 'projects'; return renderProjectsView(); }
@@ -930,16 +1007,19 @@
     html += renderProjectQc(boreholes);
     html += '<div class="tool-grid ofis-only">' +
       '<button class="tool-btn" data-action="open-litoloji-table">' + ICONS.table + '<span>Litoloji Tablosu</span></button>' +
+      '<button class="tool-btn" data-action="open-lab-table">' + ICONS.tube + '<span>Laboratuvar</span></button>' +
       '<button class="tool-btn" data-action="open-plan">' + ICONS.map + '<span>Konum Planı</span></button>' +
       '<button class="tool-btn" data-action="export-excel">' + ICONS.excel + '<span>Excel’e Aktar</span></button>' +
       '</div>';
-    html += '<details class="panel settings ofis-only"' + (project.er || project.cap || project.gamma ? '' : '') + '><summary><span class="panel-icon">' + ICONS.gear + '</span><span class="panel-title">SPT Düzeltme Ayarları</span>' +
-      '<span class="settings-sum mono">Er %' + (project.er || 60) + ' · ' + (project.cap || 100) + ' mm · γ ' + (project.gamma || 18) + '</span></summary>' +
-      '<div class="grid-3" style="margin-top:14px">' +
-      '<label class="field"><span class="field-label">Enerji oranı Er (%)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.er || '60') + '" data-field="p-er"></label>' +
-      '<label class="field"><span class="field-label">Kuyu çapı (mm)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.cap || '100') + '" data-field="p-cap"></label>' +
-      '<label class="field"><span class="field-label">γ (kN/m³)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.gamma || '18') + '" data-field="p-gamma"></label>' +
-      '</div><p class="hint" style="margin-top:10px">N60 = N × (Er/60) × CR × CB · (N1)60 = CN × N60, CN = √(100/σ′v) ≤ 1,7 (Liao & Whitman). CR tij boyuna göre otomatik. Türkiye’de halka (donut) tokmakta Er genelde %45–60.</p></details>';
+    html += '<details class="panel settings ofis-only"><summary><span class="panel-icon">' + ICONS.gear + '</span><span class="panel-title">SPT Düzeltme Ayarları</span>' +
+      '<span class="settings-sum mono">' + settingsSum(project) + '</span></summary>' +
+      '<div class="grid-2" style="margin-top:14px">' +
+      '<label class="field"><span class="field-label">Enerji katsayısı CE</span><input class="input mono" type="number" inputmode="decimal" step="0.01" value="' + esc(project.ce || '0.75') + '" data-field="p-ce"></label>' +
+      '<label class="field"><span class="field-label">Numune alıcı CS</span><input class="input mono" type="number" inputmode="decimal" step="0.01" value="' + esc(project.cs || '1.00') + '" data-field="p-cs"></label>' +
+      '<label class="field"><span class="field-label">Kuyu çapı (mm) → CB</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.cap || '100') + '" data-field="p-cap"></label>' +
+      '<label class="field"><span class="field-label">γ (kN/m³) — lab yoksa</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.gamma || '18') + '" data-field="p-gamma"></label>' +
+      '</div><p class="hint" style="margin-top:10px">TBDY 2018 tablosu: N60 = N × CE × CR × CB × CS · N1,60 = CN × N60 · CN = 9,78 √(1/σ′vo) ≤ 1,70 · σ′vo = γ × h (h: SPT bitiş derinliği). CR: &lt;4 m 0,75 · 4–6 m 0,85 · 6–10 m 0,95 · ≥10 m 1,00. γ, kuyuda laboratuvar birim hacim kütlesi varsa onun ortalamasından alınır. Halkalı tokmak CE 0,45–1,00; Sivrikaya ve Toğrol (2003): 0,75.</p></details>';
+    html += renderTbdyPanel(project, boreholes);
     if (boreholes.length === 0) {
       html += '<div class="empty-state">Bu projede henüz sondaj kuyusu eklenmedi.</div>';
     } else {
@@ -953,13 +1033,13 @@
         if (b.ada) subtitleParts.push('Ada ' + esc(b.ada));
         if (b.parsel) subtitleParts.push('Parsel ' + esc(b.parsel));
         var subtitle = subtitleParts.join(' · ') || 'Ada/Parsel girilmedi';
-        html += '<div class="card" role="button" tabindex="0" data-action="open-borehole" data-id="' + b.id + '" style="border-left:4px solid ' + (cls ? cls.c : 'var(--line)') + '">' +
+        html += '<div class="card" role="button" tabindex="0" data-action="open-borehole" data-id="' + b.id + '" style="border-left:4px solid var(--line)">' +
           '<div class="card-row"><div style="min-width:0"><p class="card-title">' + (esc(b.sk) || 'İsimsiz SK') + '</p>' +
           '<p class="card-sub">' + subtitle + '</p>' +
           (b.kuyuBitis ? '<span class="bh-tag done">✓ Bitti · ' + (esc(b.kuyuSonuMetraji) || '?') + ' m · ' + formatDateTR(b.kuyuBitis) + '</span>'
                        : '<span class="bh-tag open">Devam ediyor</span>') +
           '</div>' +
-          (cls ? '<div class="qa-badge ofis-only"><p class="val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + '</p><p class="unit" style="color:' + cls.c + '">kg/cm²</p></div>' : '') +
+          (cls ? '<div class="qa-badge ofis-only"><p class="val mono">' + gov.toFixed(2) + '</p><p class="unit">kg/cm²</p></div>' : '') +
           '</div></div>';
       });
       html += '</div>';
@@ -968,16 +1048,6 @@
     html += '</div>';
     html += '<div class="fab" role="button" tabindex="0" data-action="add-borehole">' + ICONS.plus + '<span>Yeni SK</span></div>';
     return html;
-  }
-
-  function renderCalcResultBlock(bh) {
-    var gov = governingFor(bh);
-    var cls = classify(gov);
-    if (!cls) return '';
-    return '<div class="result-box" id="calc-result-block" style="background:' + cls.soft + ';border:1px solid ' + cls.c + '">' +
-      '<p class="result-label" style="color:' + cls.c + '">Kritik Taşıma Gücü</p>' +
-      '<p class="result-val mono" style="color:' + cls.c + '">' + gov.toFixed(2) + ' <span class="unit">kg/cm²</span></p>' +
-      '<p class="result-cls" style="color:' + cls.c + '">' + cls.label + '</p></div>';
   }
 
   function deepestDepth(bh) {
@@ -1021,14 +1091,11 @@
     var html = '<div class="readings-list" id="readings-list">';
     bh.readings.forEach(function (r) {
       var eN = effectiveN(r);
-      var qa = calcBearing(eN, bh.B, bh.Df);
-      var cls = classify(qa);
       var d1 = r.n1 || '–', d2 = r.n2 || '–', d3 = r.n3 || '–';
       html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(r.depth) + ' m <span style="color:var(--ink-faint)">·</span> ' +
         d1 + '-' + d2 + '-' + d3 + (r.refu ? ' <span style="color:var(--weak);font-weight:700">(R 50/' + esc(r.refuCm || '?') + ' cm)</span>' : (eN != null ? ' <span style="color:var(--ink-faint)">(N=' + eN + ')</span>' : '')) +
         (r.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(r.soil) + '</span>' : '') +
         (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + '</span>' : '') + '</p>' +
-        (cls ? '<p class="qa mono ofis-only" style="color:' + cls.c + '">' + qa.toFixed(2) + ' kg/cm² · ' + cls.label + '</p>' : '') +
         (corrLine(bh, r) ? '<p class="qa mono ofis-only" style="color:var(--ink-muted);font-weight:500">' + corrLine(bh, r) + '</p>' : '') +
         '</div><button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div>';
     });
@@ -1073,37 +1140,39 @@
 
     var sorted = (bh.readings || []).slice().sort(function (a, b) { return parseFloat(a.depth) - parseFloat(b.depth); });
 
+    var stt = projSettings(bh);
     html += '<div class="table-header-info">' +
       (bh.ada ? '<b>Ada:</b> ' + esc(bh.ada) + ' &nbsp; ' : '') +
       (bh.parsel ? '<b>Parsel:</b> ' + esc(bh.parsel) + ' &nbsp; ' : '') +
-      '<b>SK:</b> ' + (esc(bh.sk) || '—') + ' &nbsp; <b>Temel genişliği B:</b> ' + esc(bh.B) + ' m &nbsp; <b>Df:</b> ' + esc(bh.Df) + ' m' +
-      '<br><b>YASS:</b> ' + yassSummary(bh) + ' &nbsp; <b>Er:</b> %' + projSettings(bh).er + ' &nbsp; <b>Çap:</b> ' + projSettings(bh).cap + ' mm &nbsp; <b>γ:</b> ' + projSettings(bh).gamma + ' kN/m³' +
+      '<b>SK:</b> ' + (esc(bh.sk) || '—') + ' &nbsp; <b>YASS:</b> ' + yassSummary(bh) +
+      '<br><b>γ:</b> ' + gammaFor(bh) + ' kN/m³ (' + gammaSource(bh) + ') &nbsp; <b>CE:</b> ' + stt.ce + ' &nbsp; <b>CB:</b> ' + stt.cb.toFixed(2) + ' (' + stt.cap + ' mm) &nbsp; <b>CS:</b> ' + stt.cs.toFixed(2) +
       '</div>';
 
     if (!sorted.length) {
       html += '<div class="empty-state">Bu kuyu için henüz SPT ölçümü yok.</div>';
     } else {
+      html += '<p class="spt-title">' + esc(bh.sk || 'SK') + ' SPT DEĞERLERİNİN DÜZELTİLMESİ</p>';
       html += '<div class="spt-table-wrap"><table class="spt-table"><thead><tr>' +
-        '<th>Derinlik (m)</th><th>0-15</th><th>15-30</th><th>30-45</th><th>N</th><th>N60</th><th>(N1)60</th><th>Zemin Cinsi</th><th>Taşıma Gücü (kg/cm²)</th><th>Sınıf</th>' +
+        '<th>SPT No</th><th colspan="2">Derinlik (m)</th><th>15</th><th>30</th><th>45</th><th>N30</th><th>γ (kN/m³)</th><th>σ′vo (kN/m²)</th><th>CN</th><th>CR</th><th>CS</th><th>CB</th><th>CE</th><th>N60</th><th>N1,60</th>' +
         '</tr></thead><tbody>';
-      sorted.forEach(function (r) {
-        var eN = effectiveN(r);
-        var qa = calcBearing(eN, bh.B, bh.Df);
-        var cls = classify(qa);
+      sorted.forEach(function (r, i) {
+        var c = sptCorrections(bh, r);
+        var pre = r.refu ? '≥' : '';
         html += '<tr>' +
-          '<td class="mono">' + esc(r.depth) + '</td>' +
-          '<td class="mono">' + (r.n1 || '–') + '</td>' +
-          '<td class="mono">' + (r.n2 || '–') + '</td>' +
-          '<td class="mono">' + (r.n3 || '–') + '</td>' +
-          '<td class="mono">' + esc(nLabel(r)) + '</td>' +
-          '<td class="mono">' + (sptCorrections(bh, r) ? (r.refu ? '≥' : '') + fmt(sptCorrections(bh, r).n60) : '–') + '</td>' +
-          '<td class="mono">' + (sptCorrections(bh, r) ? (r.refu ? '≥' : '') + fmt(sptCorrections(bh, r).n160) : '–') + '</td>' +
-          '<td>' + esc(r.soil || '—') + '</td>' +
-          '<td class="mono">' + (qa != null ? qa.toFixed(2) : '–') + '</td>' +
-          '<td' + (cls ? ' style="color:' + cls.c + ';font-weight:600"' : '') + '>' + (cls ? cls.label : '—') + '</td>' +
+          '<td style="font-weight:600">SPT-' + (i + 1) + '</td>' +
+          '<td class="mono">' + depthStr(num(r.depth)) + '</td><td class="mono">' + depthStr(num(r.depth) + SPT_LEN) + '</td>' +
+          '<td class="mono">' + (r.n1 || '–') + '</td><td class="mono">' + (r.n2 || '–') + '</td><td class="mono">' + (r.n3 || '–') + '</td>' +
+          '<td class="mono" style="font-weight:700">' + esc(r.refu ? 'R' : (effectiveN(r) == null ? '–' : effectiveN(r))) + '</td>' +
+          (c ? '<td class="mono">' + c.gamma.toFixed(1) + '</td><td class="mono">' + c.sv.toFixed(2) + '</td><td class="mono">' + c.CN.toFixed(2) + '</td><td class="mono">' + c.CR.toFixed(2) + '</td>' +
+               '<td class="mono">' + c.CS.toFixed(2) + '</td><td class="mono">' + c.CB.toFixed(2) + '</td><td class="mono">' + c.CE.toFixed(2) + '</td>' +
+               '<td class="mono">' + pre + c.n60.toFixed(2) + '</td><td class="mono" style="font-weight:700">' + pre + c.n160.toFixed(2) + '</td>'
+             : '<td colspan="9">–</td>') +
           '</tr>';
       });
+      var av = avgN160(bh), n30 = n60_30(bh);
+      html += '<tr class="avg-row"><td colspan="14" style="text-align:right">N1,60 ort.</td><td class="mono" colspan="2" style="font-weight:800">' + (av == null ? '–' : av.toFixed(2)) + '</td></tr>';
       html += '</tbody></table></div>';
+      if (n30 != null) html += '<p class="hint" style="margin-top:8px">(N60)30 = ' + n30.toFixed(1) + ' → TBDY 2018: ' + classN(n30) + (sorted.some(function (r) { return r.refu; }) ? ' · Refü olan deneylerde N = 50 alınmıştır.' : '') + '</p>';
 
       html += '<button class="btn-dark no-print" data-action="print-spt-table" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
     }
@@ -1218,6 +1287,8 @@
       '<button class="btn-dark" data-action="add-litoloji" style="margin-top:0">Litoloji Ekle</button>' +
       '</div>';
 
+    html += renderLabPanel(bh);
+
     // Karotlu sondaj
     html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.core + '</span><p class="panel-title">Karotlu Sondaj</p></div>';
     html += renderKarotList(bh);
@@ -1304,46 +1375,6 @@
     if (!isNaN(num(bh.yassSon))) parts.push('Sondaj sonu: ' + bh.yassSon + ' m');
     if (!isNaN(num(bh.yass24))) parts.push('24 saat: ' + bh.yass24 + ' m');
     return parts.length ? parts.join(' · ') : '—';
-  }
-
-  // ---------- 4) SPT düzeltmeleri ----------
-  function projSettings(bh) {
-    var p = projectOf(bh);
-    var er = num(p.er); if (isNaN(er) || er <= 0) er = 60;
-    var cap = num(p.cap); if (isNaN(cap) || cap <= 0) cap = 100;
-    var g = num(p.gamma); if (isNaN(g) || g <= 0) g = 18;
-    return { er: er, cap: cap, gamma: g };
-  }
-  function rodCorr(depth) {
-    var L = depth + 1.0; // tij boyu ≈ derinlik + ~1 m yüzey payı
-    if (L < 3) return 0.75;
-    if (L < 4) return 0.80;
-    if (L < 6) return 0.85;
-    if (L < 10) return 0.95;
-    return 1.0;
-  }
-  function boreCorr(mm) { return mm <= 115 ? 1.0 : (mm <= 150 ? 1.05 : 1.15); }
-  function sigmaV(bh, z, gamma) {
-    var zw = waterDepth(bh);
-    if (zw == null || z <= zw) return gamma * z;
-    return gamma * zw + (gamma - 9.81) * (z - zw);
-  }
-  function sptCorrections(bh, r) {
-    var N = isRefu(r) ? 50 : effectiveN(r);
-    var z = num(r.depth);
-    if (N == null || isNaN(z) || z <= 0) return null;
-    var st = projSettings(bh);
-    var CE = st.er / 60, CR = rodCorr(z), CB = boreCorr(st.cap);
-    var n60 = N * CE * CR * CB;
-    var sv = sigmaV(bh, z, st.gamma);
-    var CN = sv > 0 ? Math.min(1.7, Math.sqrt(100 / sv)) : 1.7;
-    return { N: N, n60: n60, n160: CN * n60, CN: CN, CR: CR, CE: CE, CB: CB, sv: sv, refu: isRefu(r) };
-  }
-  function corrLine(bh, r) {
-    var c = sptCorrections(bh, r);
-    if (!c) return '';
-    var op = c.refu ? ' ≥ ' : ' = ';
-    return 'N60' + op + fmt(c.n60) + ' · (N1)60' + op + fmt(c.n160);
   }
 
   // ---------- 3) Karot ----------
@@ -1583,7 +1614,7 @@
       '<td><b>Kuyu derinliği</b>' + (bh.kuyuSonuMetraji ? esc(bh.kuyuSonuMetraji) + ' m' : (deepestDepth(bh) ? deepestDepth(bh) + ' m' : '—')) + '</td></tr><tr>' +
       '<td><b>Koordinat (ITRF96 TM3' + (tm ? ' / ' + tm.dom + '°' : '') + ')</b>' + (tm ? 'Y ' + fmtCoord(tm.Y) + ' · X ' + fmtCoord(tm.X) : '—') + '</td>' +
       '<td><b>Yeraltı suyu</b>' + yassSummary(bh) + '</td>' +
-      '<td><b>Enerji oranı / Kuyu çapı</b>%' + projSettings(bh).er + ' / ' + projSettings(bh).cap + ' mm</td>' +
+      '<td><b>SPT düzeltme</b>CE ' + projSettings(bh).ce + ' · ' + projSettings(bh).cap + ' mm · N1,60 ort. ' + (avgN160(bh) == null ? '—' : avgN160(bh).toFixed(1)) + '</td>' +
       '</tr></table></div>';
 
     // ---- sütun başlıkları
@@ -1773,7 +1804,8 @@
   function projectWorkbook(project) {
     var bhs = state.boreholes.filter(function (b) { return b.projectId === project.id; });
     var kuyu = [['SK', 'Ada', 'Parsel', 'Başlangıç', 'Bitiş', 'Derinlik (m)', 'Enlem', 'Boylam', 'TM3 Y', 'TM3 X', 'DOM', 'YASS ilk (m)', 'YASS sondaj sonu (m)', 'YASS 24 saat (m)', 'YASS durumu', 'B (m)', 'Df (m)', 'Konum notu', 'Notlar']];
-    var spt = [['SK', 'Derinlik (m)', '0-15', '15-30', '30-45', 'N', 'Refü', 'N60', '(N1)60', "σ'v (kPa)", 'Zemin', 'Taşıma gücü (kg/cm²)', 'Sınıf', 'Video']];
+    var spt = [['SK', 'SPT No', 'Başlangıç (m)', 'Bitiş (m)', '15', '30', '45', 'N30', 'Refü', 'γ (kN/m³)', "σ'vo (kN/m²)", 'CN', 'CR', 'CS', 'CB', 'CE', 'N60', 'N1,60', 'Zemin', 'Video']];
+    var lab = [['SK', 'Numune', 'Başlangıç (m)', 'Bitiş (m)', 'w (%)', 'γn (g/cm³)', '#10 kalan (%)', '#200 geçen (%)', 'LL', 'PL', 'PI', 'Sınıf (TS 1500)', 'Ic', 'LI', 'Cc', 'c UU (kPa)', 'φ UU (°)', "c' (kPa)", "φ' (°)", 'Şişme (%)', 'Şişme basıncı (kPa)', 'Kıvam', 'Plastisite', 'Sıkışabilirlik']];
     var ud = [['SK', 'Derinlik (m)', 'Zemin']];
     var lit = [['SK', 'Başlangıç (m)', 'Bitiş (m)', 'Açıklama']];
     var kar = [['SK', 'Başlangıç (m)', 'Bitiş (m)', 'Manevra (cm)', 'Toplam karot (cm)', 'RQD parçaları (cm)', 'TCR (%)', 'RQD (%)', 'Kaya kalitesi', 'Açıklama']];
@@ -1782,11 +1814,17 @@
       kuyu.push([b.sk || '', n_(b.ada), n_(b.parsel), formatDateTR(b.kuyuBaslangic) || '', formatDateTR(b.kuyuBitis) || '',
         n_(b.kuyuSonuMetraji || deepestDepth(b)), ll ? ll.lat : '', ll ? ll.lon : '', t ? r2(t.Y) : '', t ? r2(t.X) : '', t ? t.dom : '',
         n_(b.yassIlk), n_(b.yassSon), n_(b.yass24), b.yassYok ? 'Rastlanmadı' : '', n_(b.B), n_(b.Df), b.location || '', b.notes || '']);
-      (b.readings || []).slice().sort(function (a, c) { return num(a.depth) - num(c.depth); }).forEach(function (r) {
-        var c = sptCorrections(b, r), qa = calcBearing(isRefu(r) ? 50 : effectiveN(r), b.B, b.Df), cl = classify(qa);
-        spt.push([b.sk || '', n_(r.depth), n_(r.n1), n_(r.n2), n_(r.n3), isRefu(r) ? 50 : (effectiveN(r) == null ? '' : effectiveN(r)),
-          isRefu(r) ? '50/' + (r.refuCm || '?') + ' cm' : '', c ? r2(c.n60) : '', c ? r2(c.n160) : '', c ? r2(c.sv) : '', r.soil || '',
-          qa != null ? r2(qa) : '', cl ? cl.label : '', r.videoLabel || '']);
+      (b.readings || []).slice().sort(function (a, c) { return num(a.depth) - num(c.depth); }).forEach(function (r, i) {
+        var c = sptCorrections(b, r);
+        spt.push([b.sk || '', 'SPT-' + (i + 1), n_(r.depth), r2(num(r.depth) + SPT_LEN), n_(r.n1), n_(r.n2), n_(r.n3), isRefu(r) ? 50 : (effectiveN(r) == null ? '' : effectiveN(r)),
+          isRefu(r) ? '50/' + (r.refuCm || '?') + ' cm' : '', c ? r2(c.gamma) : '', c ? r2(c.sv) : '', c ? r2(c.CN) : '', c ? c.CR : '', c ? c.CS : '', c ? c.CB : '', c ? c.CE : '',
+          c ? r2(c.n60) : '', c ? r2(c.n160) : '', r.soil || '', r.videoLabel || '']);
+      });
+      (b.labSamples || []).slice().sort(function (x, y) { return num(x.bas) - num(y.bas); }).forEach(function (sm) {
+        var lc = labCalc(sm);
+        lab.push([b.sk || '', sm.ref || '', n_(sm.bas), n_(sm.bit), n_(sm.w), n_(sm.gn), n_(sm.p10), n_(sm.p200), n_(sm.ll), n_(sm.pl), isNaN(lc.pi) ? '' : r2(lc.pi), lc.uscs || '',
+          isNaN(lc.ic) ? '' : r2(lc.ic), isNaN(lc.li) ? '' : r2(lc.li), isNaN(lc.cc) ? '' : r2(lc.cc), n_(sm.cu), n_(sm.phiu), n_(sm.c2), n_(sm.phi2), n_(sm.swell), n_(sm.swellp),
+          icDesc(lc.ic) || '', plastDesc(lc.pi) || '', ccDesc(lc.cc) || '']);
       });
       (b.udSamples || []).forEach(function (u) { ud.push([b.sk || '', n_(u.depth), u.soil || '']); });
       (b.litolojiEntries || []).slice().sort(function (a, c) { return num(a.derinlikBaslangic) - num(c.derinlikBaslangic); }).forEach(function (e) {
@@ -1797,12 +1835,19 @@
         kar.push([b.sk || '', n_(k.bas), n_(k.bit), c ? r2(c.len) : '', n_(k.toplamCm), n_(k.rqdCm), c ? r2(c.tcr) : '', c ? r2(c.rqd) : '', c ? rqdClass(c.rqd) : '', k.aciklama || '']);
       });
     });
-    var st = { er: num(project.er) || 60, cap: num(project.cap) || 100, gamma: num(project.gamma) || 18 };
-    var ayar = [['Parametre', 'Değer'], ['Proje', project.name || ''], ['Enerji oranı Er (%)', st.er], ['Kuyu çapı (mm)', st.cap], ['Birim hacim ağırlık γ (kN/m³)', st.gamma],
-      ['N60', 'N × (Er/60) × CR × CB'], ['(N1)60', "CN × N60, CN = √(100/σ'v) ≤ 1,7"], ['Oluşturma', formatDateTR(todayISO())]];
+    var st = { ce: num(project.ce) || 0.75, cs: num(project.cs) || 1, cap: num(project.cap) || 100, gamma: num(project.gamma) || 18 };
+    var nsP = bhs.map(n60_30).filter(function (v) { return v != null; });
+    var csP = bhs.map(cu_30).filter(function (v) { return v != null; });
+    var nAvgP = nsP.length ? nsP.reduce(function (a, b2) { return a + b2; }, 0) / nsP.length : null;
+    var cAvgP = csP.length ? csP.reduce(function (a, b2) { return a + b2; }, 0) / csP.length : null;
+    var ayar = [['Parametre', 'Değer'], ['Proje', project.name || ''], ['Enerji katsayısı CE', st.ce], ['Numune alıcı CS', st.cs], ['Kuyu çapı (mm)', st.cap], ['Kuyu çapı katsayısı CB', boreCorr(st.cap)], ['γ (kN/m³, lab yoksa)', st.gamma],
+      ['N60', 'N × CE × CR × CB × CS'], ['N1,60', "CN × N60, CN = 9,78 √(1/σ'vo) ≤ 1,70, σ'vo = γ × h (h: SPT bitiş derinliği)"], ['CR', '<4 m 0,75 · 4–6 m 0,85 · 6–10 m 0,95 · ≥10 m 1,00'],
+      ['(Vs)30 (m/s)', n_(project.vs30)], ['TBDY sınıfı (Vs30)', classVs(num(project.vs30)) || ''], ['(N60)30 ort.', nAvgP == null ? '' : r2(nAvgP)], ['TBDY sınıfı ((N60)30)', classN(nAvgP) || ''],
+      ['(cu)30 ort. (kPa)', cAvgP == null ? '' : r2(cAvgP)], ['TBDY sınıfı ((cu)30)', classCu(cAvgP) || ''], ['Oluşturma', formatDateTR(todayISO())]];
     return buildXlsx([
       { name: 'Kuyular', rows: kuyu, widths: [10, 8, 8, 12, 12, 12, 11, 11, 13, 13, 6, 12, 14, 13, 13, 7, 8, 24, 30] },
-      { name: 'SPT', rows: spt, widths: [10, 11, 7, 7, 7, 6, 12, 8, 8, 10, 20, 12, 12, 30] },
+      { name: 'SPT', rows: spt, widths: [8, 8, 12, 10, 6, 6, 6, 6, 11, 9, 12, 7, 6, 6, 6, 6, 8, 8, 20, 30] },
+      { name: 'Laboratuvar', rows: lab, widths: [8, 9, 12, 10, 7, 10, 12, 13, 7, 7, 7, 14, 7, 7, 7, 11, 9, 9, 8, 9, 16, 13, 13, 22] },
       { name: 'UD', rows: ud, widths: [10, 11, 24] },
       { name: 'Litoloji', rows: lit, widths: [10, 13, 11, 50] },
       { name: 'Karot', rows: kar, widths: [10, 13, 11, 12, 16, 17, 9, 9, 13, 30] },
@@ -2319,7 +2364,8 @@
     var depthEnd = num(bh.kuyuSonuMetraji) || num(deepestDepth(bh)) || 0;
     if (!bh.sk) add('warn', 'SK numarası girilmemiş');
     if (!parseLatLon(bh)) add('warn', 'Koordinat yok');
-    rs.forEach(function (r) {
+    rs.forEach(function (r, i) {
+      if (i > 0 && Math.abs(num(r.depth) - num(rs[i - 1].depth)) < SPT_LEN - 0.001) add('err', 'SPT-' + i + ' ve SPT-' + (i + 1) + ' aynı/çakışan derinlikte (' + rs[i - 1].depth + ' – ' + r.depth + ' m)');
       if (!r.refu && (r.n2 === '' || r.n2 == null || r.n3 === '' || r.n3 == null)) add('err', r.depth + ' m SPT: darbe sayısı eksik');
       if (r.refu && !r.refuCm) add('warn', r.depth + ' m SPT: refü penetrasyonu girilmemiş');
       if (!r.videoLabel) add('warn', r.depth + ' m SPT: video kaydı yok');
@@ -2352,6 +2398,12 @@
       if (!k.toplamCm) add('warn', k.bas + '–' + k.bit + ' m karot: TCR/RQD girilmemiş');
     });
     if (bh.kuyuBitis && !bh.yassYok && isNaN(num(bh.yassIlk)) && isNaN(num(bh.yassSon)) && isNaN(num(bh.yass24))) add('warn', 'YASS bilgisi yok (rastlanmadıysa işaretle)');
+    (bh.labSamples || []).forEach(function (s) {
+      var c = labCalc(s);
+      if (!isNaN(num(s.bit)) && num(s.bit) <= num(s.bas)) add('err', (s.ref || 'Lab numunesi') + ': bitiş derinliği başlangıçtan küçük');
+      if (c.pi > 50) add('warn', (s.ref || 'Numune') + ': PI = ' + c.pi.toFixed(1) + ' (> 50) — TBDY ZF koşulunu kontrol et');
+      if (!isNaN(num(s.cu)) && num(s.cu) > 0 && num(s.cu) < 25) add('warn', (s.ref || 'Numune') + ': cu < 25 kPa (yumuşak kil) — ZE koşulunu kontrol et');
+    });
     if (!bh.kuyuBitis) add('info', 'Kuyu henüz bitirilmedi');
     return out;
   }
@@ -2380,6 +2432,291 @@
       '<span class="panel-title">' + (total ? 'Kalite Kontrol: ' + total + ' uyarı' : 'Kalite Kontrol: eksik yok') + '</span></summary>' + html + '</details>';
   }
 
+  // =====================================================================
+  //  TÜRKİYE UYGULAMASI: SPT düzeltmeleri (TBDY 2018 tablosu),
+  //  laboratuvar yorumları (TS 1500 / USCS, Sowers, Bowles), TBDY zemin sınıfı
+  // =====================================================================
+
+  // ---------- SPT düzeltme ayarları ----------
+  function projSettings(bh) {
+    var p = projectOf(bh);
+    var ce = num(p.ce); if (isNaN(ce) || ce <= 0) ce = 0.75;
+    var cap = num(p.cap); if (isNaN(cap) || cap <= 0) cap = 100;
+    var cs = num(p.cs); if (isNaN(cs) || cs <= 0) cs = 1.0;
+    var g = num(p.gamma); if (isNaN(g) || g <= 0) g = 18;
+    return { ce: ce, cap: cap, cb: boreCorr(cap), cs: cs, gamma: g, er: Math.round(ce * 60) };
+  }
+  // Kuyu için kullanılacak γ (kN/m³): laboratuvar ortalaması varsa o, yoksa proje değeri
+  function gammaFor(bh) {
+    var arr = (bh.labSamples || []).map(function (s) { return num(s.gn); }).filter(function (v) { return !isNaN(v) && v > 0; });
+    if (arr.length) return Math.round(arr.reduce(function (a, b) { return a + b; }, 0) / arr.length * 9.81 * 10) / 10;
+    return projSettings(bh).gamma;
+  }
+  function gammaSource(bh) {
+    return (bh.labSamples || []).some(function (s) { return num(s.gn) > 0; }) ? 'laboratuvar ort.' : 'proje ayarı';
+  }
+  // TBDY 2018 tablosu (raporlardaki uygulama): deney başlangıç derinliğine göre
+  function rodCorr(z) {
+    if (z < 4) return 0.75;
+    if (z < 6) return 0.85;
+    if (z < 10) return 0.95;
+    return 1.0;
+  }
+  function boreCorr(mm) { return mm <= 115 ? 1.0 : (mm <= 150 ? 1.05 : 1.15); }
+  // σ'vo = γ × h ; h = SPT bitiş derinliği (z + 0,45). YASS altında γ' = γ − γw
+  function sigmaV(bh, h, gamma) {
+    var zw = waterDepth(bh);
+    if (zw == null || h <= zw) return gamma * h;
+    return gamma * zw + (gamma - 9.81) * (h - zw);
+  }
+  function sptCorrections(bh, r) {
+    var N = isRefu(r) ? 50 : effectiveN(r);
+    var z = num(r.depth);
+    if (N == null || isNaN(z) || z <= 0) return null;
+    var st = projSettings(bh), g = gammaFor(bh);
+    var h = z + SPT_LEN;
+    var sv = sigmaV(bh, h, g);
+    var CN = sv > 0 ? Math.min(1.70, 9.78 * Math.sqrt(1 / sv)) : 1.70;
+    var CR = rodCorr(z);
+    var n60 = N * st.ce * CR * st.cb * st.cs;
+    return { N: N, n60: n60, n160: CN * n60, CN: CN, CR: CR, CE: st.ce, CB: st.cb, CS: st.cs, sv: sv, gamma: g, h: h, refu: isRefu(r) };
+  }
+  function corrLine(bh, r) {
+    var c = sptCorrections(bh, r);
+    if (!c) return '';
+    var op = c.refu ? ' ≥ ' : ' = ';
+    return 'N60' + op + fmt(c.n60) + ' · N1,60' + op + fmt(c.n160) + ' · CN ' + fmt(c.CN, 2);
+  }
+  function sptNo(bh, r) {
+    var rs = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
+    return 'SPT-' + (rs.indexOf(r) + 1);
+  }
+  function avgN160(bh) {
+    var v = (bh.readings || []).map(function (r) { var c = sptCorrections(bh, r); return c ? c.n160 : NaN; }).filter(function (x) { return !isNaN(x); });
+    return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+  }
+
+  // ---------- Laboratuvar ----------
+  function labCalc(s) {
+    var w = num(s.w), ll = num(s.ll), pl = num(s.pl), p200 = num(s.p200), p10 = num(s.p10);
+    var pi = (!isNaN(ll) && !isNaN(pl)) ? ll - pl : NaN;
+    var ic = (!isNaN(pi) && pi > 0 && !isNaN(w)) ? (ll - w) / pi : NaN;
+    var li = (!isNaN(pi) && pi > 0 && !isNaN(w)) ? (w - pl) / pi : NaN;
+    var cc = !isNaN(ll) ? 0.009 * (ll - 10) : NaN; // Terzaghi & Peck (normal konsolide)
+    return { pi: pi, ic: ic, li: li, cc: cc, uscs: uscsClass(ll, pi, p200, p10) };
+  }
+  // TS 1500 / USCS (elek: #10 kalan = çakıl, #200 geçen = ince)
+  function uscsClass(ll, pi, p200, p10) {
+    function fineSym() {
+      if (isNaN(ll) || isNaN(pi)) return null;
+      var A = 0.73 * (ll - 20);
+      if (ll < 50) {
+        if (pi > 7 && pi >= A) return 'CL';
+        if (pi >= 4 && pi <= 7 && pi >= A) return 'CL-ML';
+        return 'ML';
+      }
+      return pi >= A ? 'CH' : 'MH';
+    }
+    if (!isNaN(p200) && p200 >= 50) return fineSym() || 'İnce daneli (LL/PL gerekli)';
+    if (isNaN(p200)) return fineSym() || '';
+    var gravel = isNaN(p10) ? 0 : p10;
+    var sand = 100 - gravel - p200;
+    var G = gravel > sand ? 'G' : 'S';
+    if (p200 < 5) return G + 'W / ' + G + 'P (Cu, Cc gerekli)';
+    var f = fineSym();
+    var fs = !f ? '?' : (f === 'CL' || f === 'CH') ? 'C' : (f === 'CL-ML' ? 'C-M' : 'M');
+    if (p200 <= 12) return G + 'P-' + G + (fs === 'C-M' ? 'C' : fs) + ' (dereceleme gerekli)';
+    return fs === 'C-M' ? G + 'C-' + G + 'M' : G + fs;
+  }
+  var USCS_NAMES = {
+    CH: 'Yüksek plastisiteli KİL', CL: 'Düşük plastisiteli KİL', MH: 'Yüksek plastisiteli SİLT', ML: 'Düşük plastisiteli SİLT',
+    'CL-ML': 'Siltli KİL', SC: 'Killi KUM', SM: 'Siltli KUM', GC: 'Killi ÇAKIL', GM: 'Siltli ÇAKIL', 'SC-SM': 'Siltli killi KUM', 'GC-GM': 'Siltli killi ÇAKIL'
+  };
+  function plastDesc(pi) { if (isNaN(pi)) return null; return pi < 5 ? 'Plastik değil' : pi < 15 ? 'Az plastik' : pi <= 40 ? 'Orta plastik' : 'Çok plastik'; }
+  function dryStrength(pi) { if (isNaN(pi)) return null; return pi < 5 ? 'Çok düşük' : pi < 15 ? 'Düşük' : pi <= 40 ? 'Orta' : 'Yüksek'; }
+  function icDesc(ic) { if (isNaN(ic)) return null; return ic < 0.05 ? 'Çok yumuşak' : ic < 0.25 ? 'Yumuşak' : ic < 0.75 ? 'Sıkı' : ic <= 1.0 ? 'Sert' : 'Çok sert'; }
+  function liDesc(li) { if (isNaN(li)) return null; return li < 0 ? 'Kuru' : li <= 1 ? 'Plastik' : 'Akışkan'; }
+  function ccDesc(cc) { if (isNaN(cc)) return null; return cc < 0.20 ? 'Düşük sıkışabilir' : cc < 0.40 ? 'Orta-yüksek sıkışabilir' : 'Yüksek sıkışabilir'; }
+
+  function sampleOptions(bh) {
+    var opts = [];
+    var rs = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
+    rs.forEach(function (r, i) { var d = num(r.depth); if (!isNaN(d)) opts.push({ ref: 'SPT-' + (i + 1), bas: d, bit: d + SPT_LEN }); });
+    var us = (bh.udSamples || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
+    us.forEach(function (u, i) { var d = num(u.depth); if (!isNaN(d)) opts.push({ ref: 'UD-' + (i + 1), bas: d, bit: d + UD_LEN }); });
+    return opts.sort(function (a, b) { return a.bas - b.bas; });
+  }
+
+  function labRowText(s) {
+    var c = labCalc(s), parts = [];
+    if (!isNaN(num(s.w))) parts.push('w %' + s.w);
+    if (!isNaN(num(s.ll))) parts.push('LL ' + s.ll + (isNaN(c.pi) ? '' : ' · PI ' + fmt(c.pi)));
+    if (!isNaN(num(s.cu))) parts.push('cu ' + s.cu + ' kPa' + (isNaN(num(s.phiu)) ? '' : ' / φ ' + s.phiu + '°'));
+    if (!isNaN(num(s.c2))) parts.push("c' " + s.c2 + ' kPa / φ\' ' + (s.phi2 || '–') + '°');
+    if (!isNaN(num(s.swell))) parts.push('şişme %' + s.swell);
+    return parts.join(' · ');
+  }
+  function renderLabList(bh) {
+    var list = (bh.labSamples || []).slice().sort(function (a, b) { return num(a.bas) - num(b.bas); });
+    var html = '<div class="readings-list" id="lab-list">';
+    list.forEach(function (s) {
+      var c = labCalc(s);
+      html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(s.ref || 'Numune') + ' · ' + esc(depthStr(num(s.bas))) + '–' + esc(depthStr(num(s.bit))) + ' m' +
+        (c.uscs ? ' <b style="color:var(--accent)">' + esc(c.uscs) + '</b>' : '') + '</p>' +
+        '<p class="qa mono" style="color:var(--ink-muted);font-weight:500">' + esc(labRowText(s)) + '</p>' +
+        ([icDesc(c.ic), plastDesc(c.pi), ccDesc(c.cc)].filter(Boolean).length ? '<p class="qa" style="color:var(--ink-faint);font-weight:500">' + [icDesc(c.ic), plastDesc(c.pi), ccDesc(c.cc)].filter(Boolean).join(' · ') + '</p>' : '') +
+        '</div><button data-action="remove-lab" data-id="' + s.id + '">' + ICONS.trash + '</button></div>';
+    });
+    return html + '</div>';
+  }
+  function labField(id, label, ph) {
+    return '<label class="field"><span class="field-label">' + label + '</span><input class="input mono" type="number" inputmode="decimal" id="lab-' + id + '" placeholder="' + (ph || '') + '"></label>';
+  }
+  function renderLabPanel(bh) {
+    var opts = sampleOptions(bh);
+    var html = '<div class="panel ofis-only"><div class="panel-head"><span class="panel-icon">' + ICONS.tube + '</span><p class="panel-title">Laboratuvar Sonuçları</p></div>';
+    html += renderLabList(bh);
+    html += '<details class="lab-form"' + ((bh.labSamples || []).length ? '' : ' open') + '><summary>+ Numune sonucu ekle</summary>' +
+      '<label class="field" style="margin-top:10px"><span class="field-label">Numune</span><select class="input" id="lab-ref">' +
+      opts.map(function (o) { return '<option value="' + o.ref + '|' + depthStr(o.bas) + '|' + depthStr(o.bit) + '">' + o.ref + ' (' + depthStr(o.bas) + '–' + depthStr(o.bit) + ' m)</option>'; }).join('') +
+      '<option value="|">Diğer (derinliği elle gir)</option></select></label>' +
+      '<div class="grid-2" id="lab-depth-row"' + (opts.length ? ' style="display:none"' : '') + '>' + labField('bas', 'Başlangıç (m)') + labField('bit', 'Bitiş (m)') + '</div>' +
+      '<p class="lab-sec">Fiziksel / indeks</p>' +
+      '<div class="grid-2">' + labField('w', 'Su içeriği w (%)') + labField('gn', 'Birim hacim kütle (g/cm³)', 'ör. 1,84') + '</div>' +
+      '<div class="grid-2">' + labField('p10', '#10 elek kalan (%)') + labField('p200', '#200 elek geçen (%)') + '</div>' +
+      '<div class="grid-2">' + labField('ll', 'Likit limit LL (%)') + labField('pl', 'Plastik limit PL (%)') + '</div>' +
+      '<p class="lab-sec">Mekanik (varsa)</p>' +
+      '<div class="grid-2">' + labField('cu', 'Üç eksenli UU c (kPa)') + labField('phiu', 'UU φ (°)') + '</div>' +
+      '<div class="grid-2">' + labField('c2', "Kesme kutusu c' (kPa)") + labField('phi2', "Kesme kutusu φ' (°)") + '</div>' +
+      '<div class="grid-2">' + labField('swell', 'Şişme yüzdesi (%)') + labField('swellp', 'Şişme basıncı (kPa)') + '</div>' +
+      '<p class="hint">PI, kıvamlılık/likitlik indisi, Cc ve TS 1500 (USCS) sınıfı otomatik hesaplanır. 1 kgf/cm² = 98,07 kPa.</p>' +
+      '<button class="btn-dark" data-action="add-lab">Sonucu Kaydet</button></details>';
+    return html + '</div>';
+  }
+
+  function labSummaryText(samples) {
+    var cs = samples.map(labCalc);
+    function mode(arr) {
+      var m = {}, best = null;
+      arr.filter(Boolean).forEach(function (x) { m[x] = (m[x] || 0) + 1; if (!best || m[x] > m[best]) best = x; });
+      return best;
+    }
+    function rangeDesc(arr) {
+      var u = []; arr.filter(Boolean).forEach(function (x) { if (u.indexOf(x) < 0) u.push(x); });
+      return u.join('-');
+    }
+    var uscs = mode(cs.map(function (c) { return c.uscs; }));
+    var parts = [];
+    var a = rangeDesc(cs.map(function (c) { return icDesc(c.ic); })); if (a) parts.push('Kıvamlılık indisine göre ' + a);
+    a = rangeDesc(cs.map(function (c) { return plastDesc(c.pi); })); if (a) parts.push('Plastisite indisine göre ' + a);
+    a = rangeDesc(cs.map(function (c) { return dryStrength(c.pi); })); if (a) parts.push('Kuru dayanımı ' + a);
+    a = rangeDesc(cs.map(function (c) { return liDesc(c.li); })); if (a) parts.push('Likitlik indisine göre ' + a);
+    a = rangeDesc(cs.map(function (c) { return ccDesc(c.cc); })); if (a) parts.push('Sıkışabilirliği ' + a);
+    if (!parts.length && !uscs) return '';
+    return 'Laboratuvar sonuçlarına göre incelenen birim; ' + parts.join(', ') + (uscs ? ', ' + (USCS_NAMES[uscs] || '') + ' (' + uscs + ')' : '') + ' olarak belirlenmiştir.';
+  }
+
+  function renderLabTableView(project, boreholes) {
+    var html = '<div class="header-bar"><button class="icon-btn no-print" data-action="close-lab-table">' + ICONS.back + '</button>' +
+      '<span class="header-title">Laboratuvar Deney Sonuçları</span></div><div class="container" style="padding-top:16px">';
+    var all = [];
+    boreholes.forEach(function (b) { (b.labSamples || []).slice().sort(function (x, y) { return num(x.bas) - num(y.bas); }).forEach(function (s) { all.push({ b: b, s: s }); }); });
+    if (!all.length) return html + '<div class="empty-state">Bu projede laboratuvar sonucu girilmemiş. Kuyu sayfasında (Ofis) “Laboratuvar Sonuçları” bölümünden ekleyebilirsin.</div></div>';
+    function cell(v, d) { var n = num(v); return isNaN(n) ? '' : (d == null ? String(v) : n.toFixed(d)); }
+    html += '<p class="table-header-info"><b>' + esc(project.name || '') + '</b> · ' + all.length + ' numune</p>';
+    html += '<div class="spt-table-wrap"><table class="spt-table lab-table"><thead><tr>' +
+      '<th>Kuyu</th><th>Numune</th><th>Derinlik (m)</th><th>w (%)</th><th>γn (g/cm³)</th><th>#10 kalan</th><th>#200 geçen</th><th>LL</th><th>PL</th><th>PI</th><th>Sınıf</th><th>Ic</th><th>Cc</th><th>c UU (kPa)</th><th>φ UU</th><th>c\' (kPa)</th><th>φ\'</th><th>Şişme %</th></tr></thead><tbody>';
+    var sums = {}; function acc(k, v) { var n = num(v); if (isNaN(n)) return; sums[k] = sums[k] || [0, 0]; sums[k][0] += n; sums[k][1]++; }
+    all.forEach(function (x) {
+      var s = x.s, c = labCalc(s);
+      ['w', 'gn', 'p10', 'p200', 'll', 'pl', 'cu', 'phiu', 'c2', 'phi2', 'swell'].forEach(function (k) { acc(k, s[k]); });
+      acc('pi', c.pi); acc('ic', c.ic); acc('cc', c.cc);
+      html += '<tr><td style="font-weight:600">' + esc(x.b.sk || '') + '</td><td>' + esc(s.ref || '') + '</td><td class="mono">' + depthStr(num(s.bas)) + '–' + depthStr(num(s.bit)) + '</td>' +
+        '<td class="mono">' + cell(s.w, 1) + '</td><td class="mono">' + cell(s.gn, 2) + '</td><td class="mono">' + cell(s.p10, 1) + '</td><td class="mono">' + cell(s.p200, 1) + '</td>' +
+        '<td class="mono">' + cell(s.ll, 1) + '</td><td class="mono">' + cell(s.pl, 1) + '</td><td class="mono">' + (isNaN(c.pi) ? '' : c.pi.toFixed(1)) + '</td><td style="font-weight:700">' + esc(c.uscs || '') + '</td>' +
+        '<td class="mono">' + (isNaN(c.ic) ? '' : c.ic.toFixed(2)) + '</td><td class="mono">' + (isNaN(c.cc) ? '' : c.cc.toFixed(2)) + '</td>' +
+        '<td class="mono">' + cell(s.cu, 2) + '</td><td class="mono">' + cell(s.phiu, 1) + '</td><td class="mono">' + cell(s.c2, 2) + '</td><td class="mono">' + cell(s.phi2, 1) + '</td><td class="mono">' + cell(s.swell, 1) + '</td></tr>';
+    });
+    function avg(k, d) { return sums[k] ? (sums[k][0] / sums[k][1]).toFixed(d) : ''; }
+    html += '<tr class="avg-row"><td colspan="3">Ortalama</td><td class="mono">' + avg('w', 1) + '</td><td class="mono">' + avg('gn', 2) + '</td><td class="mono">' + avg('p10', 1) + '</td><td class="mono">' + avg('p200', 1) + '</td><td class="mono">' + avg('ll', 1) + '</td><td class="mono">' + avg('pl', 1) + '</td><td class="mono">' + avg('pi', 1) + '</td><td></td><td class="mono">' + avg('ic', 2) + '</td><td class="mono">' + avg('cc', 2) + '</td><td class="mono">' + avg('cu', 2) + '</td><td class="mono">' + avg('phiu', 1) + '</td><td class="mono">' + avg('c2', 2) + '</td><td class="mono">' + avg('phi2', 1) + '</td><td class="mono">' + avg('swell', 1) + '</td></tr>';
+    html += '</tbody></table></div>';
+    var txt = labSummaryText(all.map(function (x) { return x.s; }));
+    if (txt) html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.info + '</span><p class="panel-title">Rapor için değerlendirme cümlesi</p></div><p class="lab-text">' + esc(txt) + '</p>' +
+      '<p class="hint">Sowers (1979) plastisite ve sıkışabilirlik, Bowles (1984) likitlik indisi tablolarına göre üretildi. Cc ≈ 0,009 (LL − 10), normal konsolide kil varsayımıyla.</p></div>';
+    html += '<button class="btn-dark no-print" data-action="print-page" data-title="Laboratuvar Deney Sonuçları" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
+    return html + '</div>';
+  }
+
+  // ---------- TBDY 2018 yerel zemin sınıfı ----------
+  // (X)30 = 30 / Σ(hi / Xi) ; tabakalar ölçüm noktaları arasındaki orta noktalarla ayrılır,
+  // son değer 30 m'ye kadar uzatılır.
+  function harmonic30(points) {
+    var p = points.filter(function (x) { return !isNaN(x.z) && x.v > 0; }).sort(function (a, b) { return a.z - b.z; });
+    if (!p.length) return null;
+    var sum = 0, top = 0;
+    for (var i = 0; i < p.length && top < 30; i++) {
+      var bottom = i < p.length - 1 ? Math.min(30, (p[i].z + p[i + 1].z) / 2) : 30;
+      if (bottom > top) sum += (bottom - top) / p[i].v;
+      top = bottom;
+    }
+    return sum > 0 ? 30 / sum : null;
+  }
+  function n60_30(bh) {
+    return harmonic30((bh.readings || []).map(function (r) { var c = sptCorrections(bh, r); return { z: num(r.depth) + SPT_LEN / 2, v: c ? c.n60 : NaN }; }));
+  }
+  function cu_30(bh) {
+    return harmonic30((bh.labSamples || []).map(function (s) { return { z: (num(s.bas) + num(s.bit)) / 2, v: num(s.cu) }; }));
+  }
+  function classVs(v) { return v == null || isNaN(v) ? null : v > 2336 ? 'ZA' : v >= 760 ? 'ZB' : v >= 360 ? 'ZC' : v >= 180 ? 'ZD' : 'ZE'; }
+  function classN(n) { return n == null ? null : n > 50 ? 'ZC' : n >= 15 ? 'ZD' : 'ZE'; }
+  function classCu(c) { return c == null ? null : c > 250 ? 'ZC' : c >= 70 ? 'ZD' : 'ZE'; }
+  function tbdyFlags(boreholes) {
+    var f = [];
+    var soft = 0, highPI = 0;
+    boreholes.forEach(function (b) {
+      (b.labSamples || []).forEach(function (s) {
+        var c = labCalc(s), cu = num(s.cu), w = num(s.w);
+        if (c.pi > 20 && w > 40 && cu < 25) soft++;
+        if (c.pi > 50) highPI++;
+      });
+    });
+    if (soft) f.push('ZE koşulu kontrol edilmeli: PI > 20, w > %40 ve cu < 25 kPa olan ' + soft + ' numune var (toplam kalınlık > 3 m ise ZE).');
+    if (highPI) f.push('ZF koşulu kontrol edilmeli: PI > 50 olan ' + highPI + ' numune var (toplam kalınlık > 8 m ise ZF).');
+    return f;
+  }
+  function renderTbdyPanel(project, boreholes) {
+    var vs = num(project.vs30);
+    var rows = '', ns = [], cs = [];
+    boreholes.forEach(function (b) {
+      var n = n60_30(b), c = cu_30(b);
+      if (n != null) ns.push(n);
+      if (c != null) cs.push(c);
+      if (n == null && c == null) return;
+      rows += '<tr><td style="font-weight:600">' + esc(b.sk || 'SK') + '</td><td class="mono">' + (n == null ? '–' : n.toFixed(1)) + '</td><td>' + (classN(n) || '–') + '</td>' +
+        '<td class="mono">' + (c == null ? '–' : c.toFixed(1)) + '</td><td>' + (classCu(c) || '–') + '</td>' +
+        '<td class="mono">' + (avgN160(b) == null ? '–' : avgN160(b).toFixed(2)) + '</td></tr>';
+    });
+    function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+    var nAvg = mean(ns), cAvg = mean(cs);
+    var byVs = classVs(vs), byN = classN(nAvg), byCu = classCu(cAvg);
+    var final = byVs || byN || byCu;
+    var html = '<details class="panel settings ofis-only"><summary><span class="panel-icon">' + ICONS.strata + '</span><span class="panel-title">TBDY 2018 Zemin Sınıfı</span>' +
+      '<span class="settings-sum mono">' + (final ? final + (byVs ? ' (Vs30)' : byN ? ' ((N60)30)' : ' ((cu)30)') : '—') + '</span></summary>' +
+      '<label class="field" style="margin-top:14px"><span class="field-label">(Vs)30 — jeofizikten (m/s)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.vs30 || '') + '" data-field="p-vs30" placeholder="ör. 326"></label>';
+    html += '<div class="tbdy-res">' +
+      '<div><span>(Vs)30</span><b class="mono">' + (isNaN(vs) ? '–' : vs) + '</b><em>' + (byVs || '') + '</em></div>' +
+      '<div><span>(N60)30 ort.</span><b class="mono">' + (nAvg == null ? '–' : nAvg.toFixed(1)) + '</b><em>' + (byN || '') + '</em></div>' +
+      '<div><span>(cu)30 ort.</span><b class="mono">' + (cAvg == null ? '–' : cAvg.toFixed(1)) + '</b><em>' + (byCu || '') + '</em></div></div>';
+    if (rows) html += '<div class="spt-table-wrap" style="margin-top:10px"><table class="spt-table"><thead><tr><th>Kuyu</th><th>(N60)30</th><th>Sınıf</th><th>(cu)30 kPa</th><th>Sınıf</th><th>N1,60 ort.</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    var warns = tbdyFlags(boreholes);
+    var cls = [byVs, byN, byCu].filter(Boolean);
+    if (cls.length > 1 && cls.some(function (x) { return x !== cls[0]; })) warns.unshift('Yöntemler farklı sınıf veriyor (' + [byVs ? 'Vs30 → ' + byVs : '', byN ? '(N60)30 → ' + byN : '', byCu ? '(cu)30 → ' + byCu : ''].filter(Boolean).join(', ') + '). Raporda hangisinin esas alındığını belirt.');
+    if (warns.length) html += '<ul class="qc-list" style="margin-top:10px">' + warns.map(function (w) { return '<li class="qc-warn">⚠️ ' + esc(w) + '</li>'; }).join('') + '</ul>';
+    html += '<p class="hint" style="margin-top:10px">ZA > 2336 · ZB 760–2336 · ZC 360–760 / N60 > 50 / cu > 250 · ZD 180–360 / 15–50 / 70–250 · ZE < 180 / < 15 / < 70. (X)30 = 30 / Σ(hᵢ/Xᵢ); son ölçüm 30 m’ye uzatılır.</p></details>';
+    return html;
+  }
+
+
   // ---------- Render + olay bağlama ----------
   function render() {
     var root = document.getElementById('app');
@@ -2390,6 +2727,10 @@
       var bhForTable = state.boreholes.find(function (b) { return b.id === state.selectedBoreholeId; });
       if (bhForTable) root.innerHTML = renderSptTableView(bhForTable);
       else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
+    } else if (state.view === 'lab-table') {
+      var prL = currentProject();
+      if (prL) root.innerHTML = renderLabTableView(prL, state.boreholes.filter(function (b) { return b.projectId === prL.id; }));
+      else { state.view = 'projects'; root.innerHTML = renderProjectsView(); }
     } else if (state.view === 'corebox') {
       var bhCb = currentBorehole();
       if (bhCb) root.innerHTML = renderCoreBoxView(bhCb); else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
@@ -2426,11 +2767,24 @@
   function hasAnySamples(bh) { return (bh.readings && bh.readings.length) || (bh.udSamples && bh.udSamples.length); }
 
   function handleFieldInput(field, value) {
-    if (field === 'p-er' || field === 'p-cap' || field === 'p-gamma') {
+    if (field === 'p-ce' || field === 'p-cs' || field === 'p-cap' || field === 'p-gamma' || field === 'p-vs30') {
       var pp = currentProject();
-      if (pp) { pp[field.slice(2) === 'er' ? 'er' : field.slice(2)] = value; saveData();
+      if (pp) { pp[field.slice(2)] = value; saveData();
         var sum = document.querySelector('.settings-sum');
-        if (sum) sum.textContent = 'Er %' + (pp.er || 60) + ' · ' + (pp.cap || 100) + ' mm · γ ' + (pp.gamma || 18); }
+        if (sum) sum.textContent = settingsSum(pp);
+        if (field === 'p-vs30') {
+          var tp = document.querySelector('details.settings + details.settings') || null;
+          clearTimeout(window.__tbdyT);
+          window.__tbdyT = setTimeout(function () {
+            var el = document.activeElement && document.activeElement.getAttribute('data-field') === 'p-vs30';
+            var panels = document.querySelectorAll('details.settings');
+            var tb = panels[1];
+            if (tb) { tb.outerHTML = renderTbdyPanel(pp, state.boreholes.filter(function (b) { return b.projectId === pp.id; }));
+              var nt = document.querySelectorAll('details.settings')[1]; if (nt) { nt.open = true; if (el) { var inp = nt.querySelector('[data-field="p-vs30"]'); if (inp) { inp.focus(); var v = inp.value; inp.value = ''; inp.value = v; } } }
+              bindLiveFieldListeners(); }
+          }, 600);
+        }
+      }
       return;
     }
     if (field === 'project-name') {
@@ -2452,12 +2806,22 @@
       if (field === 'location') { bh.coords = null; }
       saveData();
       if (field === 'location') refreshCoordConv(bh);
-    } else if (field === 'B' || field === 'Df') {
+    } else if (field === 'B' || field === 'Df' || field === 'nOrtMode' || field === 'nOrtManual' || field === 'qTasarim') {
       bh[field] = value;
       saveData();
+      if (field === 'nOrtMode' || field === 'qTasarim' || field === 'nOrtManual') {
+        clearTimeout(window.__calcT);
+        var keep = field;
+        window.__calcT = setTimeout(function () {
+          var w2 = document.getElementById('calc-result-wrap');
+          if (w2) { w2.innerHTML = renderCalcResultBlock(bh); bindLiveFieldListeners();
+            if (keep !== 'nOrtMode') { var i2 = w2.querySelector('[data-field="' + keep + '"]'); if (i2) { i2.focus(); var v2 = i2.value; i2.value = ''; i2.value = v2; } } }
+        }, keep === 'nOrtMode' ? 0 : 700);
+        return;
+      }
       // Bağımlı hesaplamaları odak kaybetmeden tazele
       var wrap = document.getElementById('calc-result-wrap');
-      if (wrap) wrap.innerHTML = renderCalcResultBlock(bh);
+      if (wrap) { var foc = document.activeElement; wrap.innerHTML = renderCalcResultBlock(bh); wrap.querySelectorAll('[data-field]').forEach(function (el2) { el2.addEventListener('input', function () { handleFieldInput(el2.getAttribute('data-field'), el2.value); }); }); }
       var list = document.getElementById('readings-list');
       if (list) list.outerHTML = renderReadingsList(bh);
     } else if (field === 'bitis') {
@@ -2563,6 +2927,10 @@
   window.addEventListener('resize', function () { if (state.view === 'corebox') cbAfterRender(); });
 
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'lab-ref') {
+      var row = document.getElementById('lab-depth-row');
+      if (row) row.style.display = e.target.value === '|' ? '' : 'none';
+    }
     if (e.target && e.target.id === 'cb-photo' && e.target.files && e.target.files[0]) {
       cbLoadPhoto(e.target.files[0]); e.target.value = ''; return;
     }
@@ -2862,6 +3230,37 @@
       }
       applyMode();
       return;
+    } else if (action === 'toggle-kd') {
+      var bhK3 = currentBorehole(); if (!bhK3) return;
+      bhK3.kdUse = !!el.checked; saveData();
+      var w3 = document.getElementById('calc-result-wrap'); if (w3) { w3.innerHTML = renderCalcResultBlock(bhK3); bindLiveFieldListeners(); }
+      return;
+    } else if (action === 'open-lab-table') {
+      state.view = 'lab-table'; render(); window.scrollTo(0, 0);
+    } else if (action === 'close-lab-table') {
+      state.view = 'boreholes'; render();
+    } else if (action === 'add-lab') {
+      var bhL = currentBorehole();
+      if (!bhL) return;
+      var refv = (document.getElementById('lab-ref') || { value: '|' }).value.split('|');
+      var smp = { id: uid(), ref: refv[0] || 'Numune' };
+      if (refv[0]) { smp.bas = refv[1]; smp.bit = refv[2]; }
+      else { smp.bas = document.getElementById('lab-bas').value; smp.bit = document.getElementById('lab-bit').value; }
+      if (isNaN(num(smp.bas))) { alert('Numune derinliğini gir.'); return; }
+      ['w', 'gn', 'p10', 'p200', 'll', 'pl', 'cu', 'phiu', 'c2', 'phi2', 'swell', 'swellp'].forEach(function (k) {
+        var e2 = document.getElementById('lab-' + k); if (e2 && e2.value !== '') smp[k] = e2.value;
+      });
+      if (!isNaN(num(smp.ll)) && !isNaN(num(smp.pl)) && num(smp.pl) > num(smp.ll)) { alert('Plastik limit, likit limitten büyük olamaz.'); return; }
+      if (!bhL.labSamples) bhL.labSamples = [];
+      bhL.labSamples.push(smp);
+      saveData();
+      render();
+      var ll2 = document.getElementById('lab-list'); if (ll2) ll2.scrollIntoView({ block: 'center' });
+    } else if (action === 'remove-lab') {
+      var bhL2 = currentBorehole();
+      if (!bhL2) return;
+      bhL2.labSamples = (bhL2.labSamples || []).filter(function (x) { return x.id !== id; });
+      saveData(); render();
     } else if (action === 'open-corebox') {
       state.view = 'corebox'; render(); window.scrollTo(0, 0);
     } else if (action === 'close-corebox') {
@@ -3080,7 +3479,7 @@
     // Telefonun geri tuşu: bir üst ekrana döner, en üstteyse uygulamadan çıkar.
     window.__nativeBack = function () {
       if (state.view === 'spt-table' || state.view === 'log' || state.view === 'corebox') { state.view = 'detail'; }
-      else if (state.view === 'plan') { state.view = 'boreholes'; }
+      else if (state.view === 'plan' || state.view === 'lab-table') { state.view = 'boreholes'; }
       else if (state.view === 'litoloji-table') { state.view = 'boreholes'; }
       else if (state.view === 'detail') { pendingVideoLabel = null; state.selectedBoreholeId = null; state.view = 'boreholes'; }
       else if (state.view === 'boreholes') { state.selectedProjectId = null; state.view = 'projects'; }
