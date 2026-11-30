@@ -342,7 +342,10 @@
   .cb-total em { display:block; font-style:normal; font-size:10px; color:var(--ink-muted); }
 
   /* ---------- Sondaj logu ---------- */
-  .log-page { max-width:760px; margin:0 auto; padding:16px 12px 8px; background:#fff; color:#1E1B18; font-size:11px; }
+  .log-swipe { display:none; margin:8px 16px 0; font-size:12px; color:var(--ink-muted); }
+  @media (max-width:700px) { .log-swipe { display:block; } }
+  .log-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .log-page { max-width:760px; min-width:660px; margin:0 auto; padding:16px 12px 8px; background:#fff; color:#1E1B18; font-size:11px; }
   .log-head { border:1.5px solid #1E1B18; margin-bottom:6px; }
   .log-title { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-bottom:1.5px solid #1E1B18; }
   .log-t1 { margin:0; font-size:16px; font-weight:800; letter-spacing:.08em; }
@@ -369,11 +372,14 @@
   .log-layer svg rect { stroke:none; }
   .log-desc { position:absolute; left:0; right:0; padding:3px 6px; border-bottom:1px solid #1E1B18; overflow:hidden; font-size:10.5px; line-height:1.3; }
   .log-range { font-size:9.5px; color:#777; display:block; }
-  .log-smp { position:absolute; left:12px; right:12px; border:1.5px solid #1E1B18; }
-  .log-smp.spt { background:#1E1B18; }
-  .log-smp.ud { background:#fff; }
-  .log-smp.ud i { position:absolute; left:100%; top:0; font-size:8px; font-style:normal; font-weight:700; margin-left:2px; }
-  .log-smp.core { left:4px; right:auto; width:6px; background:repeating-linear-gradient(0deg,#888 0 3px,#fff 3px 6px); border-width:1px; }
+  .log-smp { position:absolute; border:1.5px solid #1E1B18; box-sizing:border-box; }
+  .log-smp.spt { left:5px; width:16px; background:#1E1B18; }
+  .log-smp.ud { left:26px; width:16px; background:#fff; }
+  .log-smp.core { left:48px; width:12px; background:repeating-linear-gradient(0deg,#8A8478 0 4px,#fff 4px 8px); border-width:1px; }
+  .log-smp i { position:absolute; left:100%; top:-1px; margin-left:2px; font-size:8px; font-style:normal; font-weight:700; white-space:nowrap; color:#1E1B18; background:rgba(255,255,255,.85); line-height:1.1; }
+  .log-smp.spt i { display:none; }
+  .log-smp.core i { left:auto; right:100%; margin:0 2px 0 0; }
+  .log-smp-head { position:absolute; top:2px; font-size:7.5px; color:#888; font-weight:700; }
   .log-sptv { position:absolute; left:4px; right:2px; font-size:10px; white-space:nowrap; }
   .log-sptv b { color:#C2540A; }
   .log-core { position:absolute; left:0; right:0; border-bottom:1px solid #CFCAC0; padding:2px 3px; }
@@ -393,7 +399,8 @@
   .log-foot { font-size:9px; color:#888; margin:8px 0 0; text-align:right; }
   @media print {
     @page { size:A4; margin:10mm; }
-    .log-page { max-width:none; padding:0; }
+    .log-page { max-width:none; min-width:0; padding:0; }
+    .log-scroll { overflow:visible; }
     .log-head, .log-cols-head { break-inside:avoid; }
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .panel, .card, .stat { box-shadow:none !important; }
@@ -1685,9 +1692,12 @@
       '<button class="icon-btn" data-action="close-log">' + ICONS.back + '</button>' +
       '<span class="header-title">Sondaj Logu — ' + esc(bh.sk || 'SK') + '</span></div>';
     html += lithPatternDefs();
-    html += '<div class="log-page">';
+    html += '<p class="log-swipe no-print">↔ Logun tamamı için sağa kaydır · yazdırınca tek sayfaya sığar</p>';
+    html += '<div class="log-scroll"><div class="log-page">';
 
     var depthMax = Math.max(num(bh.kuyuSonuMetraji) || 0, num(deepestDepth(bh)) || 0, num(nextKarotStart(bh)) || 0);
+    (bh.udSamples || []).forEach(function (u) { var d = num(u.depth); if (!isNaN(d)) depthMax = Math.max(depthMax, d + 0.4); });
+    (bh.karotRuns || []).forEach(function (k) { var d = num(k.bit); if (!isNaN(d)) depthMax = Math.max(depthMax, d); });
     (bh.readings || []).forEach(function (r) { var d = num(r.depth); if (!isNaN(d)) depthMax = Math.max(depthMax, d + 0.45); });
     var D = Math.max(2, Math.ceil(depthMax));
     var S = D <= 15 ? 44 : (D <= 30 ? 30 : 20); // px / m
@@ -1713,7 +1723,7 @@
       { k: 'dep', t: 'Derinlik (m)', w: 46 },
       { k: 'lit', t: 'Litoloji', w: 54 },
       { k: 'desc', t: 'Zemin Tanımı', w: 0 },
-      { k: 'smp', t: 'Numune', w: 52 },
+      { k: 'smp', t: 'Numune', w: 78 },
       { k: 'spt', t: 'SPT Darbe / N', w: 92 },
       { k: 'graph', t: 'SPT-N Grafiği', w: 128 },
       { k: 'core', t: 'TCR / RQD %', w: 74 },
@@ -1748,7 +1758,7 @@
     lit += '</div>'; desc += '</div>';
 
     // numuneler
-    var smp = '<div class="lc-smp" style="width:52px">';
+    var smp = '<div class="lc-smp" style="width:78px">';
     var spt = '<div class="lc-spt" style="width:92px">';
     var rs = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); });
     rs.forEach(function (r) {
@@ -1756,13 +1766,13 @@
       smp += '<div class="log-smp spt" style="top:' + y(d) + 'px;height:' + Math.max(6, y(0.45)) + 'px" title="SPT"></div>';
       spt += '<div class="log-sptv mono" style="top:' + y(d) + 'px">' + (r.n1 || '–') + '-' + (r.n2 || '–') + '-' + (r.n3 || '–') + ' <b>' + (isRefu(r) ? 'R' : (effectiveN(r) == null ? '–' : effectiveN(r))) + '</b></div>';
     });
-    (bh.udSamples || []).forEach(function (u) {
+    (bh.udSamples || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); }).forEach(function (u, i) {
       var d = num(u.depth); if (isNaN(d)) return;
-      smp += '<div class="log-smp ud" style="top:' + y(d) + 'px;height:' + Math.max(6, y(0.5)) + 'px"><i>UD</i></div>';
+      smp += '<div class="log-smp ud" style="top:' + y(d) + 'px;height:' + Math.max(8, y(0.4)) + 'px" title="UD-' + (i + 1) + ' ' + d.toFixed(2) + ' m"><i>UD' + (i + 1) + '</i></div>';
     });
-    (bh.karotRuns || []).forEach(function (k) {
+    (bh.karotRuns || []).slice().sort(function (a, b) { return num(a.bas) - num(b.bas); }).forEach(function (k, i) {
       var a = num(k.bas), b = num(k.bit); if (isNaN(a) || isNaN(b) || b <= a) return;
-      smp += '<div class="log-smp core" style="top:' + y(a) + 'px;height:' + (y(b) - y(a)) + 'px"></div>';
+      smp += '<div class="log-smp core" style="top:' + y(a) + 'px;height:' + (y(b) - y(a)) + 'px" title="Karot ' + a.toFixed(2) + '–' + b.toFixed(2) + ' m"><i>K' + (i + 1) + '</i></div>';
     });
     smp += '</div>'; spt += '</div>';
 
@@ -1792,7 +1802,7 @@
       core += '<div class="log-core" style="top:' + t + 'px;height:' + h + 'px">' +
         '<span class="bar tcr" style="width:' + (c.tcr || 0) * 0.66 + 'px"></span>' +
         '<span class="bar rqd" style="width:' + (c.rqd || 0) * 0.66 + 'px"></span>' +
-        '<em class="mono">' + fmt(c.tcr, 0) + '/' + fmt(c.rqd, 0) + '</em></div>';
+        '<em class="mono">' + fmt(c.tcr, 0) + ' / ' + fmt(c.rqd, 0) + '</em></div>';
     });
     core += '</div>';
 
@@ -1800,7 +1810,7 @@
     html += '</div>'; // log-body
 
     // ölçek altı N etiketi
-    html += '<div class="log-axis"><span style="width:' + (46 + 54) + 'px"></span><span style="flex:1"></span><span style="width:' + (52 + 92) + 'px"></span>' +
+    html += '<div class="log-axis"><span style="width:' + (46 + 54) + 'px"></span><span style="flex:1"></span><span style="width:' + (78 + 92) + 'px"></span>' +
       '<span class="mono" style="width:' + GW + 'px;display:flex;justify-content:space-between;padding:0 4px"><i>0</i><i>10</i><i>20</i><i>30</i><i>40</i><i>50</i></span><span style="width:74px"></span></div>';
 
     // açıklama
@@ -1813,7 +1823,7 @@
     html += '<span><i class="lg-smp spt"></i> SPT</span><span><i class="lg-smp ud"></i> UD</span><span><i class="lg-smp core"></i> Karot</span>' +
       '<span style="color:#1F5FA8">▼ YASS</span><span><i class="lg-dot"></i> N · <i class="lg-tri"></i> Refü</span></div>';
     html += '<p class="log-foot">Saha Asistanı ile oluşturuldu · ' + formatDateTR(todayISO()) + '</p>';
-    html += '</div>'; // log-page
+    html += '</div></div>'; // log-page
 
     html += '<div class="container no-print" style="padding-top:0;min-height:0">' +
       '<button class="btn-dark" data-action="print-page" data-title="Sondaj Logu ' + esc(bh.sk || '') + '" style="display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>' +
