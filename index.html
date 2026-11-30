@@ -768,9 +768,14 @@
     return depthStr(shiftFree(bh, nextOnGrid(last, 1.5)));
   }
   // UD genelde her 3 m'de alınır.
+  // Kuyu zaten daha derine indiyse (ör. SPT 15 m'ye kadar, UD hâlâ 9 m'de kalmışsa)
+  // geriye dönük derinlik önerilmez: UD, sıradaki numune derinliğinden önerilir.
   function nextUdDepth(bh) {
     var last = maxOf((bh.udSamples || []).map(function (u) { return pf(u.depth); }));
-    return depthStr(shiftFree(bh, nextOnGrid(last, 3)));
+    var deepest = maxOf(occupiedIntervals(bh).map(function (iv) { return iv[1]; }));
+    var cand = nextOnGrid(last, 3);
+    if (cand < deepest - 0.001) return nextSptDepth(bh);
+    return depthStr(shiftFree(bh, cand));
   }
 
   function todayISO() {
