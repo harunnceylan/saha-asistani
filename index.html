@@ -2162,6 +2162,34 @@
       }
     }
 
+    // SPT N değerlerini kuyular arasında birbirine bağla (renk, bir kuyunun N renginden diğerininkine geçer)
+    if (sec.showN !== false) {
+      var gid = 0;
+      function nList(bh) {
+        return (bh.readings || []).map(function (r) {
+          var d = num(r.depth), n = isRefu(r) ? 50 : effectiveN(r);
+          return (isNaN(d) || n == null) ? null : { d: d, n: n };
+        }).filter(Boolean).sort(function (a, b) { return a.d - b.d; });
+      }
+      for (var ni = 0; ni < wells.length - 1; ni++) {
+        var NA = wells[ni], NB = wells[ni + 1], la = nList(NA.b), lb2 = nList(NB.b), pairsN = [], jn = 0;
+        // aynı derinlik seviyesindeki deneyler eşlenir (±0,8 m), sıra korunur
+        la.forEach(function (ra) {
+          while (jn < lb2.length && lb2[jn].d < ra.d - 0.8) jn++;
+          if (jn < lb2.length && Math.abs(lb2[jn].d - ra.d) <= 0.8) { pairsN.push([ra, lb2[jn]]); jn++; }
+        });
+        for (var q = 0; q < pairsN.length; q++) {
+          var pa = pairsN[q][0], pb = pairsN[q][1];
+          var x1 = X(NA.x) + CW, x2 = X(NB.x) - CW, y1 = Y(NA.kot - pa.d - 0.22), y2 = Y(NB.kot - pb.d - 0.22);
+          var id = 'sn' + (++gid);
+          s += '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + x1.toFixed(1) + '" y1="0" x2="' + x2.toFixed(1) + '" y2="0">' +
+            '<stop offset="0" stop-color="' + secNColor(pa.n) + '"/><stop offset="1" stop-color="' + secNColor(pb.n) + '"/></linearGradient></defs>';
+          s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#fff" stroke-width="4.6" stroke-linecap="round" opacity=".9"/>' +
+            '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="url(#' + id + ')" stroke-width="2.6" stroke-linecap="round"/>';
+        }
+      }
+    }
+
     // kuyu kolonları
     wells.forEach(function (w) {
       var cx = X(w.x);
