@@ -516,6 +516,29 @@
   #splash .sp-hole { transform-box:fill-box; transform-origin:top; transform:scaleY(0); animation:spHole 1.3s cubic-bezier(.45,0,.3,1) .15s forwards; }
   @keyframes spHole { to { transform:scaleY(1); } }
   @media (prefers-reduced-motion: reduce) { #splash * { animation-duration:.01s !important; animation-iteration-count:1 !important; } }
+  /* ---------- Jeolojik kesit ---------- */
+  .sec-wrap { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:12px; }
+  .sec-svg { display:block; width:100%; min-width:640px; height:auto; }
+  .sec-title { display:flex; flex-direction:column; gap:2px; margin-bottom:10px; font-size:12px; color:var(--ink-muted); }
+  .sec-title b { font-size:15px; color:var(--ink); letter-spacing:.02em; }
+  .sec-leg { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12px; color:var(--ink); }
+  .sec-leg span { display:inline-flex; align-items:center; gap:6px; }
+  .sec-leg i { font-style:normal; font-weight:700; }
+  .sec-row { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; margin-top:8px; background:#FAF9F6; cursor:pointer; }
+  .sec-row.sel { background:var(--accent-soft); border-color:var(--accent); cursor:default; }
+  .sec-row .btn-mini { min-width:44px; padding:10px; }
+  .sec-row .btn-mini:disabled { opacity:.35; }
+  .sec-no { width:30px; height:30px; flex:none; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+  .sec-no.off { background:transparent; color:var(--accent); border:1.5px dashed var(--accent); }
+  .sec-pair { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
+  .sec-pair .field { margin-top:8px; }
+  .sec-pair select.input { font-size:14px; }
+  @media print {
+    .sec-page { page:kesit; padding:0 !important; max-width:none; }
+    .sec-wrap { border:none; overflow:visible; }
+    .sec-svg { min-width:0; }
+  }
+  @page kesit { size:A4 landscape; margin:8mm; }
 </style>
 </head>
 <body>
@@ -1283,6 +1306,7 @@
       '<button class="tool-btn" data-action="open-litoloji-table">' + ICONS.table + '<span>Litoloji Tablosu</span></button>' +
       '<button class="tool-btn" data-action="open-lab-table">' + ICONS.tube + '<span>Laboratuvar</span></button>' +
       '<button class="tool-btn" data-action="open-plan">' + ICONS.map + '<span>Konum Planı</span></button>' +
+      '<button class="tool-btn" data-action="open-sections">' + ICONS.strata + '<span>Kesit</span></button>' +
       '<button class="tool-btn" data-action="export-excel">' + ICONS.excel + '<span>Excel’e Aktar</span></button>' +
       '<button class="tool-btn" data-action="export-kml">' + ICONS.mappin + '<span>KML (Google Earth)</span></button>' +
       '</div>';
@@ -1816,6 +1840,20 @@
     var bw = bar * s;
     svg += '<g transform="translate(18 ' + (W - 20) + ')"><rect width="' + bw + '" height="5" fill="var(--ink)"/><rect width="' + (bw / 2) + '" height="5" fill="#fff" stroke="var(--ink)" stroke-width="1"/>' +
       '<text y="-5" font-size="10" fill="var(--ink-muted)">0</text><text x="' + bw + '" y="-5" text-anchor="end" font-size="10" fill="var(--ink-muted)">' + bar + ' m</text></g>';
+    // kesit hatları
+    (project.sections || []).forEach(function (sc) {
+      var sp = (sc.bhIds || []).map(function (id) { return pts.find(function (p) { return p.b.id === id; }); }).filter(Boolean);
+      if (sp.length < 2) return;
+      var qs = sp.map(px);
+      svg += '<polyline points="' + qs.map(function (q) { return q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' ') + '" fill="none" stroke="#2438A8" stroke-width="2" stroke-dasharray="6 4"/>';
+      var nm = String(sc.name || '').split('-');
+      function endLabel(a, b, t) {
+        var dx = a.x - b.x, dy = a.y - b.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+        svg += '<text x="' + (a.x + dx / L * 18).toFixed(1) + '" y="' + (a.y + dy / L * 18 + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#2438A8">' + esc(t) + '</text>';
+      }
+      if (nm.length === 2 && nm[0].trim() && nm[1].trim()) { endLabel(qs[0], qs[1], nm[0].trim()); endLabel(qs[qs.length - 1], qs[qs.length - 2], nm[1].trim()); }
+      else endLabel(qs[0], qs[1], sc.name || 'Kesit');
+    });
     pts.forEach(function (p) {
       var q = px(p);
       var done = !!p.b.kuyuBitis;
@@ -1825,7 +1863,7 @@
     });
     svg += '</svg>';
     html += '<div class="panel" style="margin-top:0">' + svg +
-      '<p class="hint" style="margin-top:8px">● Yeşil: bitmiş kuyu · ● Turuncu: devam eden. ITRF96 / TM3 DOM ' + dom + '° üzerinde çizilmiştir.</p></div>';
+      '<p class="hint" style="margin-top:8px">● Yeşil: bitmiş kuyu · ● Turuncu: devam eden' + ((project.sections || []).length ? ' · Mavi kesikli çizgi: kesit hattı' : '') + '. ITRF96 / TM3 DOM ' + dom + '° üzerinde çizilmiştir.</p></div>';
     html += '<div class="spt-table-wrap" style="margin-top:14px"><table class="spt-table"><thead><tr><th>SK</th><th>Y (m)</th><th>X (m)</th><th>Enlem</th><th>Boylam</th><th class="no-print"></th></tr></thead><tbody>';
     pts.forEach(function (p) {
       html += '<tr><td style="font-weight:600">' + esc(p.b.sk || '—') + '</td><td class="mono">' + fmtCoord(p.t.Y) + '</td><td class="mono">' + fmtCoord(p.t.X) +
@@ -1837,6 +1875,445 @@
     html += '<button class="btn-dark no-print" data-action="print-page" data-title="Kuyu Konum Planı" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
     html += '</div>';
     return html;
+  }
+
+  // ---------- 6b) Jeolojik kesit (iki ya da daha fazla kuyu arasında) ----------
+  // Kesitler projede saklanır: project.sections = [{ id, name, bhIds, exag, showN, showW, showUD, gaps, links }]
+  // gaps: { 'idA|idB': metre }  (boşsa koordinattan hesaplanır)
+  // links: { 'idA|idB': [[i, j], ...] }  (yoksa otomatik korelasyon kullanılır)
+  var SEC_EXAGS = [1, 2, 5, 10, 20, 50, 100];
+
+  function bhKot(bh) { return num(logInfoB(bh).kot); }
+  function bhEndDepth(bh) {
+    var d = Math.max(num(bh.kuyuSonuMetraji) || 0, num(deepestDepth(bh)) || 0);
+    (bh.litolojiEntries || []).forEach(function (e) { var b = num(e.derinlikBitis); if (!isNaN(b)) d = Math.max(d, b); });
+    return d;
+  }
+  // Litoloji girişlerini birimlere çevirir; ardışık aynı türdeki girişler tek birim olur.
+  function secUnits(bh) {
+    var es = (bh.litolojiEntries || []).filter(function (e) {
+      var t = num(e.derinlikBaslangic), b = num(e.derinlikBitis);
+      return !isNaN(t) && !isNaN(b) && b > t;
+    }).slice().sort(function (a, b) { return num(a.derinlikBaslangic) - num(b.derinlikBaslangic); });
+    var out = [];
+    es.forEach(function (e) {
+      var k = jmoLith(e.aciklama), t = num(e.derinlikBaslangic), b = num(e.derinlikBitis);
+      var last = out[out.length - 1];
+      if (last && last.k === k && Math.abs(last.b - t) < 0.051) { last.b = b; last.desc.push(e.aciklama || ''); }
+      else out.push({ k: k, t: t, b: b, desc: [e.aciklama || ''] });
+    });
+    return out;
+  }
+  function secLithName(k) { return k === 'oth' ? 'Tanımsız' : ((JMO_BY_KEY[k] && JMO_BY_KEY[k].l) || k); }
+  // Otomatik korelasyon: iki kuyunun birim dizileri arasında en uzun ortak alt dizi (sırayı bozmadan).
+  function secAutoLinks(ua, ub) {
+    var n = ua.length, m = ub.length, L = [], i, j;
+    for (i = 0; i <= n; i++) { L.push([]); for (j = 0; j <= m; j++) L[i].push(0); }
+    function same(a, b) { return a.k === b.k && a.k !== 'oth'; }
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--)
+      L[i][j] = same(ua[i], ub[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = []; i = 0; j = 0;
+    while (i < n && j < m) {
+      if (same(ua[i], ub[j]) && L[i][j] === L[i + 1][j + 1] + 1) { out.push([i, j]); i++; j++; }
+      else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    }
+    return out;
+  }
+  function secValidLinks(links, n, m) {
+    var out = [], li = -1, lj = -1;
+    (links || []).slice().sort(function (a, b) { return a[0] - b[0]; }).forEach(function (p) {
+      var i = p[0], j = p[1];
+      if (i > li && j > lj && i < n && j < m) { out.push([i, j]); li = i; lj = j; }
+    });
+    return out;
+  }
+  function secNewDraft(p) {
+    return { id: null, name: secNextName(p), bhIds: [], exag: 'auto', showN: true, showW: true, showUD: false, gaps: {} };
+  }
+  function currentSection() {
+    var p = currentProject();
+    return p && (p.sections || []).find(function (s) { return s.id === state.selectedSectionId; });
+  }
+  function secNextName(p) {
+    var used = (p.sections || []).map(function (s) { return s.name; });
+    for (var c = 65; c < 91; c++) { var nm = String.fromCharCode(c) + '-' + String.fromCharCode(c) + "'"; if (used.indexOf(nm) < 0) return nm; }
+    return 'Kesit ' + ((p.sections || []).length + 1);
+  }
+  function secPairDist(a, b) {
+    var la = parseLatLon(a), lb = parseLatLon(b);
+    if (!la || !lb) return NaN;
+    var dom = Math.round(la.lon / 3) * 3, ta = toTM3(la.lat, la.lon, dom), tb = toTM3(lb.lat, lb.lon, dom);
+    return Math.sqrt(Math.pow(ta.Y - tb.Y, 2) + Math.pow(ta.X - tb.X, 2));
+  }
+
+  // Kesit geometrisi: kuyular, mesafeler, kuyu çiftleri arası bağlantılar, uyarılar
+  function secBuild(sec) {
+    var warn = [];
+    var bhs = (sec.bhIds || []).map(function (id) { return state.boreholes.find(function (b) { return b.id === id; }); }).filter(Boolean);
+    var known = bhs.map(bhKot).filter(function (v) { return !isNaN(v); });
+    var fallbackKot = known.length ? known.reduce(function (a, b) { return a + b; }, 0) / known.length : 0;
+    if (!known.length && bhs.length) warn.push('Hiçbir kuyuda sondaj kotu girilmemiş; kuyu ağızları aynı seviyede (0,00 m) kabul edildi. Kotları Ofis → kuyu → Log Bilgileri’nden girebilirsin.');
+    var wells = bhs.map(function (b) {
+      var kot = bhKot(b), nm = b.sk || 'SK';
+      if (isNaN(kot)) {
+        if (known.length) warn.push(nm + ': sondaj kotu girilmemiş, diğer kuyuların ortalaması (' + trNum(fallbackKot, 2) + ' m) kabul edildi (Ofis → kuyu → Log Bilgileri).');
+        kot = fallbackKot;
+      }
+      var units = secUnits(b);
+      if (!units.length) warn.push(nm + ': litoloji girilmemiş, kuyu boş çizildi.');
+      if (units.some(function (u) { return u.k === 'oth'; })) warn.push(nm + ': bazı litoloji açıklamalarından zemin türü anlaşılamadı (“Tanımsız”); bunlar otomatik bağlanmaz.');
+      var end = Math.max(bhEndDepth(b), units.length ? units[units.length - 1].b : 0, 1);
+      return { b: b, name: nm, kot: kot, units: units, end: end };
+    });
+    var x = 0;
+    var gaps = sec.gaps || {};
+    wells.forEach(function (w, i) {
+      if (i > 0) {
+        var p = wells[i - 1], key = p.b.id + '|' + w.b.id, d = num(gaps[key]);
+        if (isNaN(d) || d <= 0) d = secPairDist(p.b, w.b);
+        if (isNaN(d) || d <= 0.01) { warn.push(p.name + ' – ' + w.name + ': kuyu konumu yok, aradaki mesafe 10 m kabul edildi (Düzenle’den girebilirsin).'); d = 10; }
+        w.gap = d; x += d;
+      }
+      w.x = x;
+    });
+    var pairs = [];
+    for (var i = 0; i < wells.length - 1; i++) {
+      var A = wells[i], B = wells[i + 1], key = A.b.id + '|' + B.b.id;
+      var ov = sec.links && sec.links[key];
+      var links = ov ? secValidLinks(ov, A.units.length, B.units.length) : secAutoLinks(A.units, B.units);
+      pairs.push({ A: A, B: B, key: key, links: links, custom: !!ov });
+    }
+    return { wells: wells, pairs: pairs, warn: warn, total: x };
+  }
+
+  function secAutoExag(zr, drawW, sx) {
+    var e = (drawW * 0.42) / (zr * sx);
+    var best = 1;
+    SEC_EXAGS.forEach(function (v) { if (v <= e * 1.25) best = v; });
+    return best;
+  }
+  function secNiceStep(range) {
+    var steps = [0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200];
+    return steps.find(function (s) { return range / s <= 9; }) || 500;
+  }
+
+  function renderSectionSvg(project, sec, G) {
+    var W = 1000, ML = 78, MR = 46, MT = 70, MB = 86, CW = 9;
+    var wells = G.wells;
+    var D = Math.max(G.total, 1);
+    var drawW = W - ML - MR;
+    var top = Math.max.apply(null, wells.map(function (w) { return w.kot; }));
+    var bot = Math.min.apply(null, wells.map(function (w) { return w.kot - w.end; }));
+    top += 0.5; bot -= 0.5;
+    var zr = Math.max(top - bot, 1);
+    var sx = drawW / D;
+    var exag = (sec.exag && sec.exag !== 'auto') ? Number(sec.exag) : secAutoExag(zr, drawW, sx);
+    var sy = sx * exag;
+    var maxH = 760;
+    var offX = 0;
+    if (zr * sy > maxH) { // çok uzun kesit: yatay ölçeği daraltıp ortala
+      sy = maxH / zr; sx = sy / exag;
+      offX = (drawW - D * sx) / 2;
+    }
+    var bodyH = zr * sy;
+    var H = Math.round(MT + bodyH + MB);
+    function X(m) { return ML + offX + m * sx; }
+    function Y(z) { return MT + (top - z) * sy; }
+    function P(x, y) { return x.toFixed(1) + ',' + y.toFixed(1); }
+    function poly(pts, k, extra) {
+      return '<polygon points="' + pts.map(function (p) { return P(p[0], p[1]); }).join(' ') + '" fill="url(#j-' + k + ')" stroke="#1E1B18" stroke-width=".7" stroke-linejoin="round"' + (extra || '') + '/>';
+    }
+    var s = '<svg class="sec-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif">';
+    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#fff"/>';
+
+    // kot ızgarası ve ölçeği
+    var step = secNiceStep(top - bot);
+    var axX = ML - 30;
+    s += '<line x1="' + axX + '" y1="' + MT + '" x2="' + axX + '" y2="' + (MT + bodyH) + '" stroke="#555" stroke-width="1"/>';
+    for (var z = Math.ceil(bot / step) * step; z <= top + 1e-6; z += step) {
+      var yy = Y(z);
+      s += '<line x1="' + axX + '" y1="' + yy.toFixed(1) + '" x2="' + (W - MR + 10) + '" y2="' + yy.toFixed(1) + '" stroke="#ECE9E1" stroke-width="1"/>';
+      s += '<line x1="' + (axX - 5) + '" y1="' + yy.toFixed(1) + '" x2="' + axX + '" y2="' + yy.toFixed(1) + '" stroke="#555" stroke-width="1"/>';
+      s += '<text x="' + (axX - 8) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" font-size="11" fill="#444">' + trNum(z, step < 1 ? 1 : 0) + '</text>';
+    }
+    s += '<text x="' + (axX - 8) + '" y="' + (MT - 14) + '" text-anchor="end" font-size="11" font-weight="700" fill="#444">Kot (m)</text>';
+
+    // kuyu çiftleri arası katmanlar
+    G.pairs.forEach(function (pr) {
+      var A = pr.A, B = pr.B, ua = A.units, ub = B.units;
+      var xa = X(A.x) + CW, xb = X(B.x) - CW, xm = (xa + xb) / 2;
+      function za(d) { return Y(A.kot - d); }
+      function zb(d) { return Y(B.kot - d); }
+      function fillSlot(ai, bi, aT, aB, bT, bB) {
+        if (!ai.length && !bi.length) return;
+        var yaT = za(aT), yaB = za(aB), ybT = zb(bT), ybB = zb(bB);
+        if (ai.length && !bi.length) {
+          ai.forEach(function (u) {
+            var f0 = (aB - aT) > 0 ? (u.t - aT) / (aB - aT) : 0, f1 = (aB - aT) > 0 ? (u.b - aT) / (aB - aT) : 1;
+            s += poly([[xa, za(u.t)], [xb, ybT + (ybB - ybT) * f0], [xb, ybT + (ybB - ybT) * f1], [xa, za(u.b)]], u.k);
+          });
+          return;
+        }
+        if (bi.length && !ai.length) {
+          bi.forEach(function (u) {
+            var f0 = (bB - bT) > 0 ? (u.t - bT) / (bB - bT) : 0, f1 = (bB - bT) > 0 ? (u.b - bT) / (bB - bT) : 1;
+            s += poly([[xa, yaT + (yaB - yaT) * f0], [xb, zb(u.t)], [xb, zb(u.b)], [xa, yaT + (yaB - yaT) * f1]], u.k);
+          });
+          return;
+        }
+        // iki tarafta da eşleşmeyen birim var: ortada bir noktada kamalanırlar
+        var qy = ((yaT + ybT) / 2 + (yaB + ybB) / 2) / 2, Q = [xm, qy];
+        s += poly([[xa, yaT], [xb, ybT], Q], ai[0].k);
+        ai.forEach(function (u) { s += poly([[xa, za(u.t)], Q, [xa, za(u.b)]], u.k); });
+        bi.forEach(function (u) { s += poly([[xb, zb(u.t)], [xb, zb(u.b)], Q], u.k); });
+        s += poly([[xa, yaB], Q, [xb, ybB]], bi[bi.length - 1].k);
+      }
+      var pi = -1, pj = -1;
+      pr.links.forEach(function (lk) {
+        var i = lk[0], j = lk[1];
+        var aT = pi >= 0 ? ua[pi].b : (ua.length ? ua[0].t : 0), bT = pj >= 0 ? ub[pj].b : (ub.length ? ub[0].t : 0);
+        fillSlot(ua.slice(pi + 1, i), ub.slice(pj + 1, j), aT, ua[i].t, bT, ub[j].t);
+        var u = ua[i], v = ub[j];
+        if (u.k === v.k) s += poly([[xa, za(u.t)], [xb, zb(v.t)], [xb, zb(v.b)], [xa, za(u.b)]], u.k);
+        else {
+          var mt = (za(u.t) + zb(v.t)) / 2, mb = (za(u.b) + zb(v.b)) / 2;
+          s += poly([[xa, za(u.t)], [xm, mt], [xm, mb], [xa, za(u.b)]], u.k);
+          s += poly([[xm, mt], [xb, zb(v.t)], [xb, zb(v.b)], [xm, mb]], v.k);
+        }
+        pi = i; pj = j;
+      });
+      // son bağlantıdan sonra kalan birimler bilinmiyor: sadece "?" işareti
+      if (pi < ua.length - 1) { var ra = ua.slice(pi + 1); var ym1 = (za(ra[0].t) + za(ra[ra.length - 1].b)) / 2; s += '<text x="' + (xa + 10) + '" y="' + (ym1 + 5).toFixed(1) + '" font-size="15" font-weight="700" fill="#8A8178">?</text>'; }
+      if (pj < ub.length - 1) { var rb = ub.slice(pj + 1); var ym2 = (zb(rb[0].t) + zb(rb[rb.length - 1].b)) / 2; s += '<text x="' + (xb - 18) + '" y="' + (ym2 + 5).toFixed(1) + '" font-size="15" font-weight="700" fill="#8A8178">?</text>'; }
+    });
+
+    // arazi yüzeyi
+    if (wells.length > 1) {
+      s += '<polyline points="' + wells.map(function (w) { return P(X(w.x), Y(w.kot)); }).join(' ') + '" fill="none" stroke="#6B4F2A" stroke-width="2.4" stroke-linejoin="round"/>';
+    }
+    // yeraltı suyu çizgisi
+    if (sec.showW !== false) {
+      for (var wi = 0; wi < wells.length - 1; wi++) {
+        var wa = waterDepth(wells[wi].b), wb = waterDepth(wells[wi + 1].b);
+        if (wa != null && wb != null) {
+          s += '<line x1="' + X(wells[wi].x).toFixed(1) + '" y1="' + Y(wells[wi].kot - wa).toFixed(1) + '" x2="' + X(wells[wi + 1].x).toFixed(1) + '" y2="' + Y(wells[wi + 1].kot - wb).toFixed(1) + '" stroke="#2F8FD8" stroke-width="1.6" stroke-dasharray="7 4"/>';
+        }
+      }
+    }
+
+    // kuyu kolonları
+    wells.forEach(function (w) {
+      var cx = X(w.x);
+      s += '<rect x="' + (cx - CW).toFixed(1) + '" y="' + Y(w.kot).toFixed(1) + '" width="' + (2 * CW) + '" height="' + (w.end * sy).toFixed(1) + '" fill="#fff" stroke="#1E1B18" stroke-width="1"/>';
+      w.units.forEach(function (u) {
+        s += '<rect x="' + (cx - CW).toFixed(1) + '" y="' + Y(w.kot - u.t).toFixed(1) + '" width="' + (2 * CW) + '" height="' + ((u.b - u.t) * sy).toFixed(1) + '" fill="url(#j-' + u.k + ')" stroke="#1E1B18" stroke-width="1"/>';
+      });
+      // başlık
+      s += '<text x="' + cx.toFixed(1) + '" y="' + (Y(w.kot) - 26).toFixed(1) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#1E1B18">' + esc(w.name) + '</text>';
+      s += '<text x="' + cx.toFixed(1) + '" y="' + (Y(w.kot) - 11).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#555">' + trNum(w.kot, 2) + ' m</text>';
+      // kuyu sonu
+      s += '<text x="' + cx.toFixed(1) + '" y="' + (Y(w.kot - w.end) + 14).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#555">' + trNum(w.end, 2) + ' m</text>';
+      // SPT N
+      if (sec.showN !== false) {
+        (w.b.readings || []).forEach(function (r) {
+          var d = num(r.depth); if (isNaN(d)) return;
+          var lb = isRefu(r) ? 'R' : (effectiveN(r) == null ? '' : String(effectiveN(r)));
+          if (!lb) return;
+          s += '<text x="' + (cx + CW + 4).toFixed(1) + '" y="' + (Y(w.kot - d - 0.22) + 3.5).toFixed(1) + '" font-size="10" font-weight="700" fill="#C2540A">' + lb + '</text>';
+        });
+      }
+      // UD numune
+      if (sec.showUD) {
+        (w.b.udSamples || []).forEach(function (u) {
+          var d = num(u.depth); if (isNaN(d)) return;
+          s += '<rect x="' + (cx - CW - 9).toFixed(1) + '" y="' + Y(w.kot - d).toFixed(1) + '" width="6" height="' + Math.max(4, 0.4 * sy).toFixed(1) + '" fill="#fff" stroke="#1E1B18" stroke-width="1"/>';
+        });
+      }
+      // yeraltı suyu işareti
+      if (sec.showW !== false) {
+        var wd = waterDepth(w.b);
+        if (wd != null) {
+          var wy = Y(w.kot - wd), wx = cx - CW - 14;
+          s += '<path d="M' + (wx - 6).toFixed(1) + ' ' + (wy - 9).toFixed(1) + ' L' + (wx + 6).toFixed(1) + ' ' + (wy - 9).toFixed(1) + ' L' + wx.toFixed(1) + ' ' + wy.toFixed(1) + ' Z" fill="#2F8FD8"/>' +
+            '<line x1="' + (wx - 7).toFixed(1) + '" y1="' + (wy + 2).toFixed(1) + '" x2="' + (wx + 7).toFixed(1) + '" y2="' + (wy + 2).toFixed(1) + '" stroke="#2F8FD8" stroke-width="1.3"/>';
+        }
+      }
+    });
+
+    // kesit uç adları (A … A')
+    var parts = String(sec.name || '').split('-');
+    if (parts.length === 2 && parts[0].trim() && parts[1].trim() && wells.length > 1) {
+      s += '<text x="' + (X(0) - 22).toFixed(1) + '" y="' + (MT - 34) + '" text-anchor="middle" font-size="18" font-weight="700" fill="#1E1B18">' + esc(parts[0].trim()) + '</text>';
+      s += '<text x="' + (X(wells[wells.length - 1].x) + 22).toFixed(1) + '" y="' + (MT - 34) + '" text-anchor="middle" font-size="18" font-weight="700" fill="#1E1B18">' + esc(parts[1].trim()) + '</text>';
+    }
+
+    // mesafeler
+    var dy = MT + bodyH + 30;
+    for (var k = 1; k < wells.length; k++) {
+      var x1 = X(wells[k - 1].x), x2 = X(wells[k].x);
+      s += '<line x1="' + x1.toFixed(1) + '" y1="' + dy + '" x2="' + x2.toFixed(1) + '" y2="' + dy + '" stroke="#555" stroke-width="1"/>' +
+        '<line x1="' + x1.toFixed(1) + '" y1="' + (dy - 5) + '" x2="' + x1.toFixed(1) + '" y2="' + (dy + 5) + '" stroke="#555" stroke-width="1"/>' +
+        '<line x1="' + x2.toFixed(1) + '" y1="' + (dy - 5) + '" x2="' + x2.toFixed(1) + '" y2="' + (dy + 5) + '" stroke="#555" stroke-width="1"/>' +
+        '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (dy - 6) + '" text-anchor="middle" font-size="11" fill="#333">' + trNum(wells[k].gap, 1) + ' m</text>';
+    }
+    s += '<text x="' + ML + '" y="' + (H - 18) + '" font-size="10.5" fill="#555">Düşey abartma ' + exag + '× · Kuyular arası katman sınırları enterpolasyondur; gerçek durum farklı olabilir.</text>';
+    s += '</svg>';
+    return { svg: s, exag: exag };
+  }
+
+  function renderSectionsView(project) {
+    var bhs = state.boreholes.filter(function (b) { return b.projectId === project.id; });
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn" data-action="close-sections">' + ICONS.back + '</button>' +
+      '<span class="header-title">Kesitler — ' + esc(project.name || 'İsimsiz proje') + '</span></div>';
+    html += '<div class="container" style="padding-top:20px">';
+    var secs = project.sections || [];
+    if (bhs.length < 2) {
+      html += '<div class="empty-state">Kesit çizmek için projede en az 2 sondaj kuyusu olmalı.</div></div>';
+      return html;
+    }
+    if (!secs.length) html += '<div class="empty-state" style="padding:40px 16px">Henüz kesit yok. İki ya da daha fazla kuyu seçip aralarında jeolojik kesit çizebilirsin.</div>';
+    else {
+      html += '<div class="card-list">';
+      secs.forEach(function (sc) {
+        var names = (sc.bhIds || []).map(function (id) { var b = bhs.find(function (x) { return x.id === id; }); return b ? (b.sk || 'SK') : null; }).filter(Boolean);
+        html += '<div class="card" role="button" tabindex="0" data-action="sec-open" data-id="' + sc.id + '"><div class="card-row"><div style="min-width:0">' +
+          '<p class="card-title">' + esc(sc.name || 'Kesit') + '</p><p class="card-sub">' + esc(names.join(' → ')) + '</p></div></div></div>';
+      });
+      html += '</div>';
+    }
+    html += '<button class="btn-dark" data-action="sec-new" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.plus + '<span>Yeni Kesit Oluştur</span></button>';
+    html += '</div>';
+    return html;
+  }
+
+  function renderSectionEdit(project) {
+    var d = state.secDraft;
+    var bhs = state.boreholes.filter(function (b) { return b.projectId === project.id; });
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn" data-action="sec-cancel">' + ICONS.back + '</button>' +
+      '<span class="header-title">' + (d.id ? 'Kesiti Düzenle' : 'Yeni Kesit') + '</span></div>';
+    html += '<div class="container" style="padding-top:20px">';
+    html += '<label class="field"><span class="field-label">Kesit adı</span><input class="input" data-field="sd-name" value="' + esc(d.name || '') + '" placeholder="ör. A-A\'"></label>';
+
+    function chips(b) {
+      var c = [];
+      if (isNaN(bhKot(b))) c.push('kot yok');
+      if (!parseLatLon(b)) c.push('konum yok');
+      if (!(b.litolojiEntries || []).length) c.push('litoloji yok');
+      return c.length ? '<p class="card-sub" style="color:#A6382F">' + c.join(' · ') + '</p>' : '<p class="card-sub">Kot ' + trNum(bhKot(b), 2) + ' m</p>';
+    }
+    html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.drill + '</span><p class="panel-title">Kuyular ve sıra</p></div>';
+    html += '<p class="hint" style="font-size:12px;margin-bottom:10px">Kesite girecek kuyulara dokun. Seçilenler kesit hattındaki sırasıyla üstte listelenir; oklarla sırayı değiştirebilirsin.</p>';
+    var sel = d.bhIds.map(function (id) { return bhs.find(function (b) { return b.id === id; }); }).filter(Boolean);
+    sel.forEach(function (b, i) {
+      html += '<div class="sec-row sel"><span class="sec-no">' + (i + 1) + '</span><div style="flex:1;min-width:0"><p class="card-title">' + esc(b.sk || 'SK') + '</p>' + chips(b) + '</div>' +
+        '<button class="btn-mini" data-action="sec-up" data-id="' + b.id + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Yukarı">↑</button>' +
+        '<button class="btn-mini" data-action="sec-down" data-id="' + b.id + '"' + (i === sel.length - 1 ? ' disabled' : '') + ' aria-label="Aşağı">↓</button>' +
+        '<button class="btn-mini" data-action="sec-toggle" data-id="' + b.id + '" aria-label="Çıkar">✕</button></div>';
+    });
+    bhs.filter(function (b) { return d.bhIds.indexOf(b.id) < 0; }).forEach(function (b) {
+      html += '<div class="sec-row" role="button" tabindex="0" data-action="sec-toggle" data-id="' + b.id + '"><span class="sec-no off">+</span><div style="flex:1;min-width:0"><p class="card-title">' + esc(b.sk || 'SK') + '</p>' + chips(b) + '</div></div>';
+    });
+    html += '</div>';
+
+    if (sel.length > 1) {
+      html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.ruler + '</span><p class="panel-title">Kuyular arası mesafe</p></div>';
+      html += '<p class="hint" style="font-size:12px;margin-bottom:10px">Boş bırakırsan kuyu koordinatlarından hesaplanır. Konumu olmayan kuyular için mesafeyi metre olarak gir.</p>';
+      for (var i = 1; i < sel.length; i++) {
+        var a = sel[i - 1], b = sel[i], key = a.id + '|' + b.id, auto = secPairDist(a, b);
+        html += '<label class="field"><span class="field-label">' + esc(a.sk || 'SK') + ' → ' + esc(b.sk || 'SK') + ' (m)</span><input class="input mono" type="number" inputmode="decimal" step="0.1" data-field="sd-gap-' + key + '" value="' + esc((d.gaps || {})[key] || '') + '" placeholder="' + (isNaN(auto) ? 'konum yok — mesafe gir' : 'koordinattan: ' + trNum(auto, 1)) + '"></label>';
+      }
+      html += '</div>';
+    }
+
+    html += '<div class="panel"><div class="panel-head"><span class="panel-icon">' + ICONS.gear + '</span><p class="panel-title">Görünüm</p></div>';
+    html += '<label class="field"><span class="field-label">Düşey abartma</span><select class="input" data-field="sd-exag">' +
+      '<option value="auto"' + (d.exag === 'auto' ? ' selected' : '') + '>Otomatik</option>' +
+      SEC_EXAGS.map(function (v) { return '<option value="' + v + '"' + (String(d.exag) === String(v) ? ' selected' : '') + '>' + v + '×</option>'; }).join('') + '</select></label>';
+    html += '<label class="refu-toggle" style="margin-top:10px"><input type="checkbox" data-action="sec-opt" data-id="showN"' + (d.showN !== false ? ' checked' : '') + '><span>SPT N değerlerini göster</span></label>';
+    html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showW"' + (d.showW !== false ? ' checked' : '') + '><span>Yeraltı suyu seviyesini göster</span></label>';
+    html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showUD"' + (d.showUD ? ' checked' : '') + '><span>UD numune yerlerini göster</span></label>';
+    html += '</div>';
+
+    html += '<button class="btn-dark" data-action="sec-save" style="margin-top:16px"' + (sel.length < 2 ? ' disabled' : '') + '>' + (sel.length < 2 ? 'En az 2 kuyu seç' : 'Kesiti Çiz') + '</button>';
+    html += '</div>';
+    return html;
+  }
+
+  function renderSectionView(project, sec) {
+    var G = secBuild(sec);
+    var html = '<div class="header-bar">' +
+      '<button class="icon-btn no-print" data-action="close-section">' + ICONS.back + '</button>' +
+      '<span class="header-title">Jeolojik Kesit ' + esc(sec.name || '') + '</span></div>';
+    html += jmoPatternDefs();
+    html += '<div class="container sec-page" style="padding-top:20px">';
+    if (G.warn.length) html += '<div class="panel qc-panel no-print" style="margin-top:0"><p class="card-sub" style="white-space:normal;font-size:13px;line-height:1.5;color:var(--ink)">' + G.warn.map(esc).join('<br>') + '</p></div>';
+    var li = logInfoP(project);
+    var meta = [esc(project.name || 'İsimsiz proje')];
+    if (li.mahalle) meta.push(esc(li.mahalle));
+    meta.push(G.wells.map(function (w) { return esc(w.name); }).join(' → '));
+    meta.push(formatDateTR(todayISO()));
+    html += '<div class="sec-title"><b>JEOLOJİK KESİT ' + esc(sec.name || '') + '</b><span>' + meta.join(' · ') + '</span></div>';
+    var R = renderSectionSvg(project, sec, G);
+    html += '<div class="sec-wrap">' + R.svg + '</div>';
+
+    // lejant
+    var used = [];
+    G.wells.forEach(function (w) { w.units.forEach(function (u) { if (used.indexOf(u.k) < 0) used.push(u.k); }); });
+    html += '<div class="sec-leg">';
+    used.forEach(function (k) { html += '<span>' + jmoSwatch(k, 22, 14) + secLithName(k) + '</span>'; });
+    if (sec.showW !== false) html += '<span><i style="color:#2F8FD8">▼</i> Yeraltı suyu</span>';
+    if (sec.showN !== false) html += '<span><i style="color:#C2540A">N</i> SPT darbe sayısı (R: refü)</span>';
+    if (sec.showUD) html += '<span><i style="display:inline-block;width:6px;height:10px;border:1px solid #1E1B18"></i> UD numune</span>';
+    html += '</div>';
+
+    // korelasyon düzenleme
+    html += '<details class="panel no-print"><summary class="panel-title" style="cursor:pointer">Katman bağlantılarını düzenle</summary>';
+    html += '<p class="hint" style="font-size:12px;margin:10px 0">Aynı zemin türleri otomatik bağlandı. Bir katmanı başka bir katmana bağlamak ya da bağlantıyı kaldırmak için listeden seç. Katmanlar sırası bozulacak şekilde (çapraz) bağlanamaz.</p>';
+    G.pairs.forEach(function (pr) {
+      html += '<div class="sec-pair"><p class="card-title" style="margin-bottom:6px">' + esc(pr.A.name) + ' ↔ ' + esc(pr.B.name) +
+        ' <span class="bh-tag ' + (pr.custom ? 'open' : 'done') + '">' + (pr.custom ? 'elle düzenlendi' : 'otomatik') + '</span></p>';
+      if (!pr.A.units.length || !pr.B.units.length) html += '<p class="hint" style="font-size:12px">Bu kuyulardan birinde litoloji yok.</p>';
+      pr.A.units.forEach(function (u, i) {
+        var cur = pr.links.find(function (l) { return l[0] === i; });
+        html += '<label class="field"><span class="field-label">' + esc(pr.A.name) + ': ' + trNum(u.t, 2) + '–' + trNum(u.b, 2) + ' m · ' + secLithName(u.k) + '</span>' +
+          '<select class="input" data-field="sl-' + pr.key + '|' + i + '"><option value="">— Bağlantı yok —</option>' +
+          pr.B.units.map(function (v, j) { return '<option value="' + j + '"' + (cur && cur[1] === j ? ' selected' : '') + '>' + esc(pr.B.name) + ': ' + trNum(v.t, 2) + '–' + trNum(v.b, 2) + ' m · ' + secLithName(v.k) + '</option>'; }).join('') +
+          '</select></label>';
+      });
+      if (pr.custom) html += '<button class="btn-mini" data-action="sec-reset-links" data-id="' + pr.key + '" style="margin-top:4px">Otomatik bağlantıya dön</button>';
+      html += '</div>';
+    });
+    html += '</details>';
+
+    html += '<button class="btn-dark no-print" data-action="print-page" data-title="Jeolojik Kesit ' + esc(sec.name || '') + '" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
+    html += '<div class="row-2 no-print" style="margin-top:10px"><button class="btn-video" data-action="sec-edit" style="flex:1">' + ICONS.pencil + '<span>Düzenle</span></button>' +
+      '<button class="btn-danger" data-action="sec-delete" style="flex:1;margin:0">Kesiti Sil</button></div>';
+    html += '</div>';
+    return html;
+  }
+
+  // Bağlantı seçimi değişince (sl-<idA>|<idB>|<i> = j)
+  function secSetLink(field, value) {
+    var sec = currentSection(); if (!sec) return;
+    var rest = field.slice(3), cut = rest.lastIndexOf('|');
+    var key = rest.slice(0, cut), i = parseInt(rest.slice(cut + 1), 10);
+    var G = secBuild(sec), pr = G.pairs.find(function (p) { return p.key === key; });
+    if (!pr) return;
+    var links = pr.links.filter(function (l) { return l[0] !== i; });
+    if (value !== '') {
+      var j = parseInt(value, 10);
+      links = links.filter(function (l) { return l[1] !== j; });
+      links.push([i, j]);
+      links.sort(function (a, b) { return a[0] - b[0]; });
+      for (var k = 1; k < links.length; k++) {
+        if (links[k][1] <= links[k - 1][1]) { alert('Bu bağlantı katman sırasını bozar (çapraz bağlantı). Önce aradaki bağlantıları kaldır.'); render(); return; }
+      }
+    }
+    sec.links = sec.links || {};
+    sec.links[key] = links;
+    saveData(); render();
   }
 
   // ---------- 7) Sondaj logu — JMO "Zemin ve Temel Etüt Raporları" EK-5 formatı ----------
@@ -3418,6 +3895,12 @@
       var prPlan = currentProject();
       if (prPlan) root.innerHTML = renderPlanView(prPlan, state.boreholes.filter(function (b) { return b.projectId === prPlan.id; }));
       else { state.view = 'projects'; root.innerHTML = renderProjectsView(); }
+    } else if (state.view === 'sections' || state.view === 'section-edit' || state.view === 'section-view') {
+      var prS = currentProject();
+      if (!prS) { state.view = 'projects'; root.innerHTML = renderProjectsView(); }
+      else if (state.view === 'section-edit' && state.secDraft) root.innerHTML = renderSectionEdit(prS);
+      else if (state.view === 'section-view' && currentSection()) root.innerHTML = renderSectionView(prS, currentSection());
+      else { state.view = 'sections'; root.innerHTML = renderSectionsView(prS); }
     } else if (state.view === 'litoloji-table') {
       var projForTable = state.projects.find(function (p) { return p.id === state.selectedProjectId; });
       if (projForTable) {
@@ -3444,6 +3927,14 @@
   function hasAnySamples(bh) { return (bh.readings && bh.readings.length) || (bh.udSamples && bh.udSamples.length); }
 
   function handleFieldInput(field, value) {
+    if (field.indexOf('sd-') === 0) {
+      var dr = state.secDraft; if (!dr) return;
+      if (field === 'sd-name') dr.name = value;
+      else if (field === 'sd-exag') dr.exag = value;
+      else if (field.indexOf('sd-gap-') === 0) { dr.gaps = dr.gaps || {}; dr.gaps[field.slice(7)] = value; }
+      return;
+    }
+    if (field.indexOf('sl-') === 0) { secSetLink(field, value); return; }
     if (field.indexOf('pl-') === 0) { var pjL = currentProject(); if (pjL) { pjL.logInfo = pjL.logInfo || {}; pjL.logInfo[field.slice(3)] = value; saveData(); } return; }
     if (field.indexOf('bl-') === 0) { var bhL = currentBorehole(); if (bhL) { bhL.logInfo = bhL.logInfo || {}; bhL.logInfo[field.slice(3)] = value; saveData(); } return; }
     if (field === 'p-waPhone') {
@@ -4039,6 +4530,69 @@
       render();
     } else if (action === 'print-spt-table') {
       if (window.SahaNative) window.SahaNative.printPage('SPT Tablosu'); else window.print();
+    } else if (action === 'open-sections') {
+      var pS = currentProject(); if (!pS) return;
+      var nB = state.boreholes.filter(function (b) { return b.projectId === pS.id; }).length;
+      if (!(pS.sections || []).length && nB >= 2) { state.secDraft = secNewDraft(pS); state.view = 'section-edit'; }
+      else state.view = 'sections';
+      render(); window.scrollTo(0, 0);
+    } else if (action === 'close-sections') {
+      state.view = 'boreholes'; render();
+    } else if (action === 'sec-new') {
+      var pN = currentProject(); if (!pN) return;
+      state.secDraft = secNewDraft(pN); state.view = 'section-edit'; render(); window.scrollTo(0, 0);
+    } else if (action === 'sec-open') {
+      state.selectedSectionId = id; state.view = 'section-view'; render(); window.scrollTo(0, 0);
+    } else if (action === 'close-section') {
+      state.view = 'sections'; render();
+    } else if (action === 'sec-edit') {
+      var scE = currentSection(); if (!scE) return;
+      state.secDraft = { id: scE.id, name: scE.name, bhIds: (scE.bhIds || []).slice(), exag: scE.exag || 'auto', showN: scE.showN !== false, showW: scE.showW !== false, showUD: !!scE.showUD, gaps: Object.assign({}, scE.gaps || {}) };
+      state.view = 'section-edit'; render(); window.scrollTo(0, 0);
+    } else if (action === 'sec-cancel') {
+      var dC = state.secDraft; state.secDraft = null;
+      if (dC && dC.id) { state.selectedSectionId = dC.id; state.view = 'section-view'; } else state.view = 'sections';
+      render(); window.scrollTo(0, 0);
+    } else if (action === 'sec-toggle') {
+      var dT = state.secDraft; if (!dT) return;
+      var ix = dT.bhIds.indexOf(id);
+      if (ix >= 0) dT.bhIds.splice(ix, 1); else dT.bhIds.push(id);
+      render();
+    } else if (action === 'sec-up' || action === 'sec-down') {
+      var dU = state.secDraft; if (!dU) return;
+      var iu = dU.bhIds.indexOf(id), ju = action === 'sec-up' ? iu - 1 : iu + 1;
+      if (iu < 0 || ju < 0 || ju >= dU.bhIds.length) return;
+      var tmp = dU.bhIds[iu]; dU.bhIds[iu] = dU.bhIds[ju]; dU.bhIds[ju] = tmp;
+      render();
+    } else if (action === 'sec-opt') {
+      if (state.secDraft) state.secDraft[id] = !!el.checked;
+    } else if (action === 'sec-save') {
+      var pV = currentProject(), dV = state.secDraft; if (!pV || !dV) return;
+      if (dV.bhIds.length < 2) { alert('Kesit için en az 2 kuyu seç.'); return; }
+      pV.sections = pV.sections || [];
+      var data = { name: String(dV.name || '').trim() || secNextName(pV), bhIds: dV.bhIds.slice(), exag: dV.exag || 'auto', showN: dV.showN !== false, showW: dV.showW !== false, showUD: !!dV.showUD, gaps: Object.assign({}, dV.gaps || {}) };
+      var exS = dV.id ? pV.sections.find(function (x) { return x.id === dV.id; }) : null;
+      if (exS) {
+        var keep = {};
+        for (var q = 1; q < data.bhIds.length; q++) { var kq = data.bhIds[q - 1] + '|' + data.bhIds[q]; if (exS.links && exS.links[kq]) keep[kq] = exS.links[kq]; }
+        Object.keys(data).forEach(function (k) { exS[k] = data[k]; });
+        exS.links = keep;
+      } else {
+        exS = { id: uid(), links: {} };
+        Object.keys(data).forEach(function (k) { exS[k] = data[k]; });
+        pV.sections.push(exS);
+      }
+      state.selectedSectionId = exS.id; state.secDraft = null;
+      saveData(); state.view = 'section-view'; render(); window.scrollTo(0, 0);
+    } else if (action === 'sec-delete') {
+      var pD = currentProject(), scD = currentSection(); if (!pD || !scD) return;
+      if (!confirm('“' + (scD.name || 'Kesit') + '” kesiti silinsin mi?')) return;
+      pD.sections = (pD.sections || []).filter(function (x) { return x.id !== scD.id; });
+      saveData(); state.view = 'sections'; render();
+    } else if (action === 'sec-reset-links') {
+      var scR = currentSection(); if (!scR) return;
+      if (scR.links) delete scR.links[id];
+      saveData(); render();
     } else if (action === 'open-litoloji-table') {
       state.view = 'litoloji-table';
       render();
