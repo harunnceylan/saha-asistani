@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D2651A"/>
+      <stop offset="1" stop-color="#A8460A"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6E1D8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- zemin katmanları -->
+  <path d="M0 372 C 90 356, 170 384, 256 368 S 420 352, 512 366 L512 512 L0 512Z" fill="#8E3A08" opacity=".55"/>
+  <path d="M0 418 C 110 402, 190 430, 290 414 S 440 400, 512 412 L512 512 L0 512Z" fill="#6F2C05" opacity=".6"/>
+  <path d="M0 462 C 120 450, 220 472, 320 458 S 450 448, 512 456 L512 512 L0 512Z" fill="#521F03" opacity=".6"/>
+  <!-- jeoloji çekici (Estwing tarzı): çapraz sap + kafa -->
+  <g transform="translate(262 242) rotate(-38)">
+    <!-- sap -->
+    <rect x="-17" y="-40" width="34" height="230" rx="15" fill="url(#steel)"/>
+    <rect x="-17" y="70" width="34" height="120" rx="15" fill="#2A2622" opacity=".85"/>
+    <g stroke="#FFFFFF" stroke-opacity=".25" stroke-width="5">
+      <line x1="-17" y1="92" x2="17" y2="92"/><line x1="-17" y1="114" x2="17" y2="114"/>
+      <line x1="-17" y1="136" x2="17" y2="136"/><line x1="-17" y1="158" x2="17" y2="158"/>
+    </g>
+    <!-- kafa: sol düz çekiç ucu, sağ sivri kazma ucu -->
+    <path d="M-118 -78 L-34 -78 L-34 -30 L-118 -30 Q-130 -54 -118 -78Z" fill="url(#steel)"/>
+    <path d="M-34 -84 L34 -84 L34 -24 L-34 -24Z" fill="url(#steel)"/>
+    <path d="M34 -80 L150 -60 Q164 -54 150 -48 L34 -28Z" fill="url(#steel)"/>
+    <rect x="-128" y="-80" width="14" height="52" rx="4" fill="#E6E1D8"/>
+  </g>
+</svg>
