@@ -1248,7 +1248,7 @@
   }
 
   function settingsSum(p) {
-    return 'CE ' + (p.ce || '0.75') + ' · ' + (p.cap || 100) + ' mm · γ ' + (p.gamma || 18);
+    return 'CE ' + (p.ce || '0.90') + ' · ' + (p.cap || 100) + ' mm · γ ' + (p.gamma || 18);
   }
   function renderBoreholesView() {
     var project = state.projects.find(function (p) { return p.id === state.selectedProjectId; });
@@ -1273,11 +1273,11 @@
     html += '<details class="panel settings ofis-only"><summary><span class="panel-icon">' + ICONS.gear + '</span><span class="panel-title">SPT Düzeltme Ayarları</span>' +
       '<span class="settings-sum mono">' + settingsSum(project) + '</span></summary>' +
       '<div class="grid-2" style="margin-top:14px">' +
-      '<label class="field"><span class="field-label">Enerji katsayısı CE</span><input class="input mono" type="number" inputmode="decimal" step="0.01" value="' + esc(project.ce || '0.75') + '" data-field="p-ce"></label>' +
+      '<label class="field"><span class="field-label">Enerji katsayısı CE</span><input class="input mono" type="number" inputmode="decimal" step="0.01" value="' + esc(project.ce || '0.90') + '" data-field="p-ce"></label>' +
       '<label class="field"><span class="field-label">Numune alıcı CS</span><input class="input mono" type="number" inputmode="decimal" step="0.01" value="' + esc(project.cs || '1.00') + '" data-field="p-cs"></label>' +
       '<label class="field"><span class="field-label">Kuyu çapı (mm) → CB</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.cap || '100') + '" data-field="p-cap"></label>' +
       '<label class="field"><span class="field-label">γ (kN/m³) — lab yoksa</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.gamma || '18') + '" data-field="p-gamma"></label>' +
-      '</div><p class="hint" style="margin-top:10px">TBDY 2018 tablosu: N60 = N × CE × CR × CB × CS · N1,60 = CN × N60 · CN = 9,78 √(1/σ′vo) ≤ 1,70 · σ′vo = γ × h (h: SPT bitiş derinliği). CR: &lt;4 m 0,75 · 4–6 m 0,85 · 6–10 m 0,95 · ≥10 m 1,00. γ, kuyuda laboratuvar birim hacim kütlesi varsa onun ortalamasından alınır. Halkalı tokmak CE 0,45–1,00; Sivrikaya ve Toğrol (2003): 0,75.</p></details>';
+      '</div><p class="hint" style="margin-top:10px">TBDY 2018 tablosu: N60 = N × CE × CR × CB × CS · N1,60 = CN × N60 · CN = 9,78 √(1/σ′vo) ≤ 1,70 · σ′vo = γ × h (h: SPT bitiş derinliği). CR: &lt;4 m 0,75 · 4–6 m 0,85 · 6–10 m 0,95 · ≥10 m 1,00. γ, kuyuda laboratuvar birim hacim kütlesi varsa onun ortalamasından alınır. CE (TBDY Tablo 16B.1): otomatik tokmak 0,90–1,60 (varsayılan alt sınır 0,90) · güvenli 0,60–1,17 · halkalı 0,45–1,00. Tokmak enerji ölçümü varsa değiştirilebilir.</p></details>';
     html += renderTbdyPanel(project, boreholes);
     html += renderLogInfoPanel(project);
     html += renderWaPanel(project);
@@ -2272,7 +2272,7 @@
         kar.push([b.sk || '', n_(k.bas), n_(k.bit), c ? r2(c.len) : '', n_(k.toplamCm), n_(k.rqdCm), c ? r2(c.tcr) : '', c ? r2(c.rqd) : '', c ? rqdClass(c.rqd) : '', k.aciklama || '']);
       });
     });
-    var st = { ce: num(project.ce) || 0.75, cs: num(project.cs) || 1, cap: num(project.cap) || 100, gamma: num(project.gamma) || 18 };
+    var st = { ce: num(project.ce) || 0.90, cs: num(project.cs) || 1, cap: num(project.cap) || 100, gamma: num(project.gamma) || 18 };
     var nsP = bhs.map(n60_30).filter(function (v) { return v != null; });
     var csP = bhs.map(cu_30).filter(function (v) { return v != null; });
     var nAvgP = nsP.length ? nsP.reduce(function (a, b2) { return a + b2; }, 0) / nsP.length : null;
@@ -2923,7 +2923,7 @@
   // ---------- SPT düzeltme ayarları ----------
   function projSettings(bh) {
     var p = projectOf(bh);
-    var ce = num(p.ce); if (isNaN(ce) || ce <= 0) ce = 0.75;
+    var ce = num(p.ce); if (isNaN(ce) || ce <= 0) ce = 0.90; // TBDY Tablo 16B.1, otomatik tokmak alt sınırı
     var cap = num(p.cap); if (isNaN(cap) || cap <= 0) cap = 100;
     var cs = num(p.cs); if (isNaN(cs) || cs <= 0) cs = 1.0;
     var g = num(p.gamma); if (isNaN(g) || g <= 0) g = 18;
