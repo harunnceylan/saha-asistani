@@ -1548,6 +1548,7 @@
       '<button class="btn-dark" data-action="add-litoloji" style="margin-top:0">Litoloji Ekle</button>' +
       '</div>';
 
+    html += renderLiquefactionPanel(bh);
     html += renderBhLogInfoPanel(bh);
     html += renderLabPanel(bh);
 
@@ -2863,6 +2864,15 @@
       prev = d + SPT_LEN;
     });
     if (bh.kuyuBitis && depthEnd - prev > 2.0 && !coveredByCore(prev, depthEnd)) add('warn', depthStr(prev) + '–' + depthStr(depthEnd) + ' m arasında SPT yok');
+    // TBDY EK 16A.1.4 sondaj derinliği
+    var qB = num(bh.B), qDf = num(bh.Df);
+    if (bh.kuyuBitis && qB > 0 && qDf >= 0 && depthEnd < qDf + 1.5 * qB - 0.01)
+      add('warn', 'Sondaj derinliği yetersiz olabilir (TBDY EK 16A.1.4): temel tabanından en az 1,5·B → en az ' + depthStr(qDf + 1.5 * qB) + ' m (kuyu ' + depthStr(depthEnd) + ' m). Sağlam tabaka içine en az 3 m girildiyse uygundur.');
+    var qzw = waterDepth(bh);
+    if (bh.kuyuBitis && depthEnd < 20 && qzw != null && qzw < (qDf >= 0 ? qDf : 0) + 10) {
+      var loose = rs.some(function (r) { var k = r.soil ? jmoLith(r.soil) : null; var n = effectiveN(r); return k && LIQ_SOILS[k] && n != null && n <= 10 && !r.refu; });
+      if (loose) add('warn', 'Yeraltı suyu sığ ve gevşek iri daneli zemin var: DTS = 1, 1a, 2, 2a bölgesindeyse sondaj en az 20 m olmalı (TBDY EK 16A.1.4-d).');
+    }
     // litoloji
     var lit = (bh.litolojiEntries || []).slice().sort(function (a, b) { return num(a.derinlikBaslangic) - num(b.derinlikBaslangic); });
     if (!lit.length) add(bh.kuyuBitis ? 'err' : 'warn', 'Litoloji girilmemiş');
@@ -3156,6 +3166,89 @@
   function classVs(v) { return v == null || isNaN(v) ? null : v > 1500 ? 'ZA' : v >= 760 ? 'ZB' : v >= 360 ? 'ZC' : v >= 180 ? 'ZD' : 'ZE'; } // TBDY Tablo 16.1
   function classN(n) { return n == null ? null : n > 50 ? 'ZC' : n >= 15 ? 'ZD' : 'ZE'; }
   function classCu(c) { return c == null ? null : c > 250 ? 'ZC' : c >= 70 ? 'ZD' : 'ZE'; }
+  // ---------- TBDY 2018 EK 16B — basitleştirilmiş sıvılaşma değerlendirmesi (SPT) ----------
+  var LIQ_SOILS = { k: 1, c: 1, s: 1, al: 1 }; // kum, çakıllı kum, plastik olmayan silt, alüvyon (16.6.4)
+  function labAt(bh, a, b) {
+    var best = null, bestD = 1e9;
+    (bh.labSamples || []).forEach(function (sm) {
+      var x = num(sm.bas), y = num(sm.bit); if (isNaN(x)) return; if (isNaN(y)) y = x;
+      var d = (y < a) ? a - y : (x > b) ? x - b : 0;
+      if (d < bestD && d <= 0.5) { bestD = d; best = sm; }
+    });
+    return best;
+  }
+  function soilAt(bh, r, z) {
+    if (r && r.soil) return jmoLith(r.soil);
+    var e = (bh.litolojiEntries || []).find(function (x) { return num(x.derinlikBaslangic) <= z && num(x.derinlikBitis) > z; });
+    return e ? jmoLith(e.aciklama) : null;
+  }
+  function rdAt(z) { return z <= 9.15 ? 1 - 0.00765 * z : z <= 23 ? 1.174 - 0.0267 * z : z <= 30 ? 0.744 - 0.008 * z : 0.5; }
+  function liqParams(bh) {
+    var p = projectOf(bh) || {};
+    var sds = num(p.sds), mw = num(p.mw);
+    return { sds: sds > 0 ? sds : null, mw: mw > 0 ? mw : 7.5, mwSet: mw > 0 };
+  }
+  function liquefactionFor(bh) {
+    var lp = liqParams(bh), zw = waterDepth(bh), g = gammaFor(bh);
+    var CM = Math.pow(10, 2.24) / Math.pow(lp.mw, 2.56);
+    var rows = (bh.readings || []).slice().sort(function (a, b) { return num(a.depth) - num(b.depth); }).map(function (r) {
+      var c = sptCorrections(bh, r); if (!c) return null;
+      var z = num(r.depth), h = c.h, row = { depth: z, h: h, n160: c.n160, N: c.N };
+      var key = soilAt(bh, r, z + 0.2), lab = labAt(bh, z, h), lc = lab ? labCalc(lab) : null;
+      row.soil = key ? (JMO_BY_KEY[key] ? JMO_BY_KEY[key].l : '') : '';
+      if (zw == null) { row.skip = 'yeraltı suyu yok'; return row; }
+      if (h <= zw) { row.skip = 'su seviyesi üstünde'; return row; }
+      if (z > 20) { row.skip = '20 m’den derin'; return row; }
+      if (lc && lc.pi >= 12) { row.skip = 'PI ≥ 12 (kohezyonlu)'; return row; }
+      if (!(lc && !isNaN(lc.pi) && lc.pi < 12) && !(key && LIQ_SOILS[key])) { row.skip = key ? 'sıvılaşmaya yatkın değil (' + row.soil.toLowerCase() + ')' : 'zemin cinsi yok'; return row; }
+      if (c.refu || c.n160 >= 30) { row.skip = 'N1,60 ≥ 30'; return row; }
+      var idi = lab ? num(lab.p200) : NaN;
+      row.idiAssumed = isNaN(idi);
+      if (row.idiAssumed) idi = 5;
+      row.idi = idi;
+      var al, be;
+      if (idi <= 5) { al = 0; be = 1; } else if (idi < 35) { al = Math.exp(1.76 - 190 / (idi * idi)); be = 0.99 + Math.pow(idi, 1.5) / 1000; } else { al = 5; be = 1.2; }
+      var nf = al + be * c.n160; row.n160f = nf;
+      if (nf >= 30) { row.skip = 'N1,60f ≥ 30'; return row; }
+      row.crr = 1 / (34 - nf) + nf / 135 + 50 / Math.pow(10 * nf + 45, 2) - 1 / 200;
+      row.svEff = sigmaV(bh, h, g);
+      row.sv = g * h;
+      row.tauR = row.crr * CM * row.svEff;
+      row.rd = rdAt(h);
+      if (lp.sds == null) { row.needSds = true; return row; }
+      row.tauD = 0.65 * row.sv * (0.4 * lp.sds) * row.rd;
+      row.fs = row.tauR / row.tauD;
+      row.liq = row.fs < 1.10;
+      return row;
+    }).filter(Boolean);
+    return { rows: rows, CM: CM, lp: lp, zw: zw,
+      evaluated: rows.filter(function (x) { return !x.skip; }).length,
+      liq: rows.filter(function (x) { return x.liq; }) };
+  }
+  function renderLiquefactionPanel(bh) {
+    var L = liquefactionFor(bh), lp = L.lp;
+    var badge = L.liq.length ? '<span class="settings-sum" style="color:#B3261E;font-weight:700">' + L.liq.length + ' seviye sıvılaşabilir</span>'
+      : L.evaluated && lp.sds != null ? '<span class="settings-sum">güvenli (FS ≥ 1,10)</span>' : '<span class="settings-sum">' + (L.zw == null ? 'YASS yok' : lp.sds == null ? 'SDS gerekli' : 'değerlendirilecek seviye yok') + '</span>';
+    var html = '<details class="panel settings ofis-only"' + (L.liq.length ? ' open' : '') + '><summary><span class="panel-icon">' + ICONS.drop + '</span><span class="panel-title">Sıvılaşma (TBDY EK 16B)</span>' + badge + '</summary>';
+    html += '<p class="hint" style="margin-top:10px">SDS = ' + (lp.sds == null ? '<b>girilmedi</b>' : trNum(lp.sds, 3)) + ' · Mw = ' + trNum(lp.mw, 1) + (lp.mwSet ? '' : ' (varsayılan)') + ' · CM = ' + trNum(L.CM, 3) +
+      ' · YASS = ' + (L.zw == null ? 'yok' : depthStr(L.zw) + ' m') + '. SDS ve Mw proje sayfasındaki “TBDY 2018 Zemin Sınıfı” bölümünden girilir.</p>';
+    if (!(bh.readings || []).length) return html + '<p class="hint">SPT ölçümü yok.</p></details>';
+    var t = '<div class="spt-table-wrap" style="margin-top:8px"><table class="spt-table"><thead><tr><th>Derinlik</th><th>N1,60</th><th>İDİ %</th><th>N1,60f</th><th>CRR7,5</th><th>τR</th><th>τdeprem</th><th>FS</th><th>Sonuç</th></tr></thead><tbody>';
+    L.rows.forEach(function (r) {
+      var d = depthStr(r.depth) + '–' + depthStr(r.h);
+      if (r.skip) { t += '<tr style="color:var(--ink-faint)"><td class="mono">' + d + '</td><td class="mono">' + (r.n160 != null ? trNum(r.n160, 1) : '–') + '</td><td colspan="7">— ' + esc(r.skip) + '</td></tr>'; return; }
+      t += '<tr' + (r.liq ? ' style="background:#FDECEA"' : '') + '><td class="mono">' + d + '</td><td class="mono">' + trNum(r.n160, 1) + '</td><td class="mono">' + (r.idiAssumed ? '5*' : trNum(r.idi, 0)) + '</td><td class="mono">' + trNum(r.n160f, 1) + '</td>' +
+        '<td class="mono">' + trNum(r.crr, 3) + '</td><td class="mono">' + trNum(r.tauR, 1) + '</td><td class="mono">' + (r.tauD != null ? trNum(r.tauD, 1) : '–') + '</td>' +
+        '<td class="mono"><b>' + (r.fs != null ? trNum(r.fs, 2) : '–') + '</b></td><td>' + (r.needSds ? 'SDS gir' : r.liq ? '<b style="color:#B3261E">Sıvılaşır</b>' : 'Güvenli') + '</td></tr>';
+    });
+    t += '</tbody></table></div>';
+    html += t;
+    if (L.rows.some(function (r) { return r.idiAssumed && !r.skip; })) html += '<p class="hint">* İnce dane içeriği (#200 geçen) laboratuvarda yok — %5 alındı (düzeltme yapılmaz, güvenli taraf).</p>';
+    html += '<p class="hint">N1,60f = α + β·N1,60 · CRR7,5 = 1/(34−N1,60f) + N1,60f/135 + 50/(10·N1,60f+45)² − 1/200 · τR = CRR·CM·σ′vo · τdeprem = 0,65·σvo·(0,4·SDS)·rd · Güvenlik: τR/τdeprem ≥ 1,10 (Denk. 16.3). ' +
+      'Değerlendirilen: su altında, 20 m’ye kadar, kum / çakıllı kum / plastik olmayan silt (PI &lt; 12), N1,60 &lt; 30 (16.6.2–16.6.5). τ değerleri kPa.</p>';
+    if (L.liq.length) html += '<ul class="qc-list"><li class="qc-warn">⚠️ FS &lt; 1,10 olan seviyeler var: sıvılaşma sonrası dayanım kaybı, taşıma gücü kaybı, oturma ve yanal yayılma değerlendirilmeli (16.6.9). Zemin sınıfı ZF olarak değerlendirilmeli (Tablo 16.1).</li></ul>';
+    return html + '</details>';
+  }
   function tbdyFlags(boreholes) {
     var f = [];
     var soft = 0, highPI = 0;
@@ -3168,6 +3261,23 @@
     });
     if (soft) f.push('ZE koşulu kontrol edilmeli: PI > 20, w > %40 ve cu < 25 kPa olan ' + soft + ' numune var (toplam kalınlık > 3 m ise ZE).');
     if (highPI) f.push('ZF koşulu kontrol edilmeli: PI > 50 olan ' + highPI + ' numune var (toplam kalınlık > 8 m ise ZF).');
+    boreholes.forEach(function (b) {
+      var lit = b.litolojiEntries || [], peat = 0, softClay = 0, pi50 = 0;
+      lit.forEach(function (e) {
+        var a = num(e.derinlikBaslangic), c2 = num(e.derinlikBitis); if (isNaN(a) || isNaN(c2) || c2 <= a) return;
+        var t = c2 - a, key = jmoLith(e.aciklama), low = String(e.aciklama || '').toLocaleLowerCase('tr-TR');
+        if (key === 'trb' || /organik/.test(low)) peat += t;
+        if (key === 'kl' && /yumuşak/.test(low) && !/orta/.test(low)) softClay += t;
+        if ((b.labSamples || []).some(function (sm) { var z = (num(sm.bas) + num(sm.bit)) / 2; return z >= a && z <= c2 && labCalc(sm).pi > 50; })) pi50 += t;
+      });
+      var sk = b.sk || 'SK';
+      if (peat > 3) f.push(sk + ': toplam ' + depthStr(peat) + ' m turba / organik kil → ZF (Tablo 16.1, > 3 m).');
+      if (pi50 > 8) f.push(sk + ': PI > 50 kil toplam ' + depthStr(pi50) + ' m → ZF (Tablo 16.1, > 8 m).');
+      if (softClay > 35) f.push(sk + ': yumuşak kil toplam ' + depthStr(softClay) + ' m → ZF (Tablo 16.1, > 35 m).');
+      else if (softClay > 3) f.push(sk + ': yumuşak kil toplam ' + depthStr(softClay) + ' m — PI > 20, w > %40, cu < 25 kPa ise ZE (Tablo 16.1).');
+    });
+    var liqB = boreholes.filter(function (b) { return liquefactionFor(b).liq.length; }).map(function (b) { return b.sk || 'SK'; });
+    if (liqB.length) f.unshift('Sıvılaşma riski (EK 16B, FS < 1,10): ' + liqB.join(', ') + ' → ZF (sahaya özel araştırma gerektiren zemin).');
     return f;
   }
   function renderTbdyPanel(project, boreholes) {
@@ -3188,13 +3298,24 @@
     var final = byVs || byN || byCu;
     var html = '<details class="panel settings ofis-only"><summary><span class="panel-icon">' + ICONS.strata + '</span><span class="panel-title">TBDY 2018 Zemin Sınıfı</span>' +
       '<span class="settings-sum mono">' + (final ? final + (byVs ? ' (Vs30)' : byN ? ' ((N60)30)' : ' ((cu)30)') : '—') + '</span></summary>' +
-      '<label class="field" style="margin-top:14px"><span class="field-label">(Vs)30 — jeofizikten (m/s)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.vs30 || '') + '" data-field="p-vs30" placeholder="ör. 326"></label>';
+      '<label class="field" style="margin-top:14px"><span class="field-label">(Vs)30 — jeofizikten (m/s)</span><input class="input mono" type="number" inputmode="decimal" value="' + esc(project.vs30 || '') + '" data-field="p-vs30" placeholder="ör. 326"></label>' +
+      '<div class="grid-2" style="margin-top:10px"><label class="field"><span class="field-label">SDS (AFAD TDTH, DD-2)</span><input class="input mono" type="number" inputmode="decimal" step="0.001" value="' + esc(project.sds || '') + '" data-field="p-sds" placeholder="ör. 0,812"></label>' +
+      '<label class="field"><span class="field-label">Tasarım depremi Mw</span><input class="input mono" type="number" inputmode="decimal" step="0.1" value="' + esc(project.mw || '') + '" data-field="p-mw" placeholder="7,5"></label></div>' +
+      '<p class="hint">SDS ve Mw sıvılaşma değerlendirmesi (EK 16B) için kullanılır; SDS, AFAD Türkiye Deprem Tehlike Haritası’ndan sahanın koordinatı ve zemin sınıfıyla alınır.</p>';
     html += '<div class="tbdy-res">' +
       '<div><span>(Vs)30</span><b class="mono">' + (isNaN(vs) ? '–' : vs) + '</b><em>' + (byVs || '') + '</em></div>' +
       '<div><span>(N60)30 ort.</span><b class="mono">' + (nAvg == null ? '–' : nAvg.toFixed(1)) + '</b><em>' + (byN || '') + '</em></div>' +
       '<div><span>(cu)30 ort.</span><b class="mono">' + (cAvg == null ? '–' : cAvg.toFixed(1)) + '</b><em>' + (byCu || '') + '</em></div></div>';
     if (rows) html += '<div class="spt-table-wrap" style="margin-top:10px"><table class="spt-table"><thead><tr><th>Kuyu</th><th>(N60)30</th><th>Sınıf</th><th>(cu)30 kPa</th><th>Sınıf</th><th>N1,60 ort.</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     var warns = tbdyFlags(boreholes);
+    if (byVs === 'ZA' || byVs === 'ZB') {
+      var soilT = boreholes.map(function (b) {
+        var df = num(b.Df) || 0, t = 0;
+        (b.litolojiEntries || []).forEach(function (e) { var a = Math.max(num(e.derinlikBaslangic), df), c2 = num(e.derinlikBitis); var k = jmoLith(e.aciklama); if (c2 > a && !(JMO_BY_KEY[k] && JMO_BY_KEY[k].rock)) t += c2 - a; });
+        return t;
+      });
+      if (soilT.some(function (t) { return t > 3; })) warns.unshift('Temel tabanı ile kaya arasında 3 m’den kalın zemin var: yüzeysel temelde ZA / ZB tanımlaması yapılamaz (TBDY 16.4.3).');
+    }
     var cls = [byVs, byN, byCu].filter(Boolean);
     if (cls.length > 1 && cls.some(function (x) { return x !== cls[0]; })) warns.unshift('Yöntemler farklı sınıf veriyor (' + [byVs ? 'Vs30 → ' + byVs : '', byN ? '(N60)30 → ' + byN : '', byCu ? '(cu)30 → ' + byCu : ''].filter(Boolean).join(', ') + '). Raporda hangisinin esas alındığını belirt.');
     if (warns.length) html += '<ul class="qc-list" style="margin-top:10px">' + warns.map(function (w) { return '<li class="qc-warn">⚠️ ' + esc(w) + '</li>'; }).join('') + '</ul>';
@@ -3290,6 +3411,7 @@
         var ws = document.getElementById('wa-sum'); if (ws) { var ph = waNormalize(value); ws.textContent = ph ? '+' + ph : (value ? 'numara eksik' : 'kapalı'); } }
       return;
     }
+    if (field === 'p-sds' || field === 'p-mw') { var pq = currentProject(); if (pq) { pq[field.slice(2)] = value.replace(',', '.'); saveData(); } return; }
     if (field === 'p-ce' || field === 'p-cs' || field === 'p-cap' || field === 'p-gamma' || field === 'p-vs30') {
       var pp = currentProject();
       if (pp) { pp[field.slice(2)] = value; saveData();
