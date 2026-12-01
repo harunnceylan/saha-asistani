@@ -1928,7 +1928,7 @@
     return out;
   }
   function secNewDraft(p) {
-    return { id: null, name: secNextName(p), bhIds: [], exag: 'auto', showN: true, showW: true, showUD: false, gaps: {} };
+    return { id: null, name: secNextName(p), bhIds: [], exag: 'auto', showN: true, showW: true, showUD: false, natTopo: true, gaps: {} };
   }
   function currentSection() {
     var p = currentProject();
@@ -1986,6 +1986,27 @@
     return { wells: wells, pairs: pairs, warn: warn, total: x };
   }
 
+  // Kuyular arası şematik arazi yüzeyi: uçlarda kuyu kotuna oturan, hafif ve her çizimde aynı kalan dalga
+  function secSurface(A, B, x0, x1, y0, y1, sy, natural) {
+    var n = natural ? 48 : 1, out = [];
+    var str = A.b.id + '|' + B.b.id, h = 2166136261;
+    for (var c = 0; c < str.length; c++) { h ^= str.charCodeAt(c); h = Math.imul(h, 16777619) >>> 0; }
+    function rnd() { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+    var k1 = 1 + rnd() * 0.8, k2 = 2.2 + rnd(), k3 = 4 + rnd() * 1.5;
+    var p1 = rnd() * 6.283, p2 = rnd() * 6.283, p3 = rnd() * 6.283;
+    var ampM = Math.min(0.8, Math.max(0.15, 0.012 * (B.gap || 10) + 0.04 * Math.abs(A.kot - B.kot)));
+    var amp = ampM * sy;
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, x = x0 + (x1 - x0) * t, cy = y0 + (y1 - y0) * t;
+      var off = 0;
+      if (natural) {
+        var env = Math.pow(Math.sin(Math.PI * t), 0.8);
+        off = amp * env * (0.55 * Math.sin(6.283 * k1 * t + p1) + 0.3 * Math.sin(6.283 * k2 * t + p2) + 0.15 * Math.sin(6.283 * k3 * t + p3));
+      }
+      out.push({ x: x, y: cy - off, cy: cy });
+    }
+    return out;
+  }
   function secAutoExag(zr, drawW, sx) {
     var e = (drawW * 0.42) / (zr * sx);
     var best = 1;
@@ -2087,9 +2108,28 @@
       if (pj < ub.length - 1) { var rb = ub.slice(pj + 1); var ym2 = (zb(rb[0].t) + zb(rb[rb.length - 1].b)) / 2; s += '<text x="' + (xb - 18) + '" y="' + (ym2 + 5).toFixed(1) + '" font-size="15" font-weight="700" fill="#8A8178">?</text>'; }
     });
 
-    // arazi yüzeyi
+    // arazi yüzeyi (isteğe bağlı şematik, hafif dalgalı)
+    var natural = sec.natTopo !== false;
     if (wells.length > 1) {
-      s += '<polyline points="' + wells.map(function (w) { return P(X(w.x), Y(w.kot)); }).join(' ') + '" fill="none" stroke="#6B4F2A" stroke-width="2.4" stroke-linejoin="round"/>';
+      var surf = [];
+      for (var si = 0; si < wells.length - 1; si++) {
+        var SA = wells[si], SB = wells[si + 1];
+        var sp = secSurface(SA, SB, X(SA.x), X(SB.x), Y(SA.kot), Y(SB.kot), sy, natural);
+        if (natural) {
+          // dalganın kuyu hattının üstünde kalan kısmı üst katmanla doldurulur, altında kalan kısmı boşaltılır
+          var half = Math.floor(sp.length / 2);
+          var kA = SA.units.length ? SA.units[0].k : 'oth', kB = SB.units.length ? SB.units[0].k : 'oth';
+          [[0, half, kA], [half, sp.length - 1, kB]].forEach(function (h) {
+            var seg = sp.slice(h[0], h[1] + 1);
+            var up = seg.map(function (q) { return [q.x, Math.min(q.y, q.cy)]; }).concat(seg.slice().reverse().map(function (q) { return [q.x, q.cy + 1.2]; }));
+            s += '<polygon points="' + up.map(function (q) { return P(q[0], q[1]); }).join(' ') + '" fill="url(#j-' + h[2] + ')" stroke="none"/>';
+          });
+          var dn = sp.map(function (q) { return [q.x, Math.max(q.y, q.cy)]; }).concat(sp.slice().reverse().map(function (q) { return [q.x, q.y > q.cy ? q.cy - 1.2 : q.cy]; }));
+          s += '<polygon points="' + dn.map(function (q) { return P(q[0], q[1]); }).join(' ') + '" fill="#fff" stroke="none"/>';
+        }
+        surf = surf.concat(si ? sp.slice(1) : sp);
+      }
+      s += '<polyline points="' + surf.map(function (q) { return P(q.x, q.y); }).join(' ') + '" fill="none" stroke="#6B4F2A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
     }
     // yeraltı suyu çizgisi
     if (sec.showW !== false) {
@@ -2156,7 +2196,7 @@
         '<line x1="' + x2.toFixed(1) + '" y1="' + (dy - 5) + '" x2="' + x2.toFixed(1) + '" y2="' + (dy + 5) + '" stroke="#555" stroke-width="1"/>' +
         '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (dy - 6) + '" text-anchor="middle" font-size="11" fill="#333">' + trNum(wells[k].gap, 1) + ' m</text>';
     }
-    s += '<text x="' + ML + '" y="' + (H - 18) + '" font-size="10.5" fill="#555">Düşey abartma ' + exag + '× · Kuyular arası katman sınırları enterpolasyondur; gerçek durum farklı olabilir.</text>';
+    s += '<text x="' + ML + '" y="' + (H - 18) + '" font-size="10.5" fill="#555">Düşey abartma ' + exag + '× · Kuyular arası katman sınırları enterpolasyondur' + (natural && wells.length > 1 ? ', arazi yüzeyi şematiktir' : '') + '; gerçek durum farklı olabilir.</text>';
     s += '</svg>';
     return { svg: s, exag: exag };
   }
@@ -2234,6 +2274,7 @@
     html += '<label class="refu-toggle" style="margin-top:10px"><input type="checkbox" data-action="sec-opt" data-id="showN"' + (d.showN !== false ? ' checked' : '') + '><span>SPT N değerlerini göster</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showW"' + (d.showW !== false ? ' checked' : '') + '><span>Yeraltı suyu seviyesini göster</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showUD"' + (d.showUD ? ' checked' : '') + '><span>UD numune yerlerini göster</span></label>';
+    html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="natTopo"' + (d.natTopo !== false ? ' checked' : '') + '><span>Kuyular arası arazi yüzeyini doğal göster (şematik)</span></label>';
     html += '</div>';
 
     html += '<button class="btn-dark" data-action="sec-save" style="margin-top:16px"' + (sel.length < 2 ? ' disabled' : '') + '>' + (sel.length < 2 ? 'En az 2 kuyu seç' : 'Kesiti Çiz') + '</button>';
@@ -4547,7 +4588,7 @@
       state.view = 'sections'; render();
     } else if (action === 'sec-edit') {
       var scE = currentSection(); if (!scE) return;
-      state.secDraft = { id: scE.id, name: scE.name, bhIds: (scE.bhIds || []).slice(), exag: scE.exag || 'auto', showN: scE.showN !== false, showW: scE.showW !== false, showUD: !!scE.showUD, gaps: Object.assign({}, scE.gaps || {}) };
+      state.secDraft = { id: scE.id, name: scE.name, bhIds: (scE.bhIds || []).slice(), exag: scE.exag || 'auto', showN: scE.showN !== false, showW: scE.showW !== false, showUD: !!scE.showUD, natTopo: scE.natTopo !== false, gaps: Object.assign({}, scE.gaps || {}) };
       state.view = 'section-edit'; render(); window.scrollTo(0, 0);
     } else if (action === 'sec-cancel') {
       var dC = state.secDraft; state.secDraft = null;
@@ -4570,7 +4611,7 @@
       var pV = currentProject(), dV = state.secDraft; if (!pV || !dV) return;
       if (dV.bhIds.length < 2) { alert('Kesit için en az 2 kuyu seç.'); return; }
       pV.sections = pV.sections || [];
-      var data = { name: String(dV.name || '').trim() || secNextName(pV), bhIds: dV.bhIds.slice(), exag: dV.exag || 'auto', showN: dV.showN !== false, showW: dV.showW !== false, showUD: !!dV.showUD, gaps: Object.assign({}, dV.gaps || {}) };
+      var data = { name: String(dV.name || '').trim() || secNextName(pV), bhIds: dV.bhIds.slice(), exag: dV.exag || 'auto', showN: dV.showN !== false, showW: dV.showW !== false, showUD: !!dV.showUD, natTopo: dV.natTopo !== false, gaps: Object.assign({}, dV.gaps || {}) };
       var exS = dV.id ? pV.sections.find(function (x) { return x.id === dV.id; }) : null;
       if (exS) {
         var keep = {};
