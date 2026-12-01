@@ -2854,15 +2854,16 @@
       if (r.refu && !r.refuCm) add('warn', r.depth + ' m SPT: refü penetrasyonu girilmemiş');
       if (!r.videoLabel) add('warn', r.depth + ' m SPT: video kaydı yok');
     });
-    // Numune boşlukları: SPT, UD ve karot birlikte değerlendirilir (UD alınan derinlikte SPT beklenmez)
+    // Numune boşlukları: her 1,5 m'lik manevrada en az bir numune (SPT, UD veya karot) alınmalı.
+    // UD alınan derinlikte SPT beklenmez; aralık iki numune arasındaki numunesiz delgi boyudur.
     var runs = (bh.karotRuns || []).map(function (k) { return [num(k.bas), num(k.bit)]; });
     var smp = occupiedIntervals(bh).filter(function (iv) { return !isNaN(iv[0]) && !isNaN(iv[1]); }).sort(function (x, y) { return x[0] - y[0]; });
     var prev = 0;
     smp.forEach(function (iv) {
-      if (iv[0] - prev > 2.0) add('warn', depthStr(prev) + '–' + depthStr(iv[0]) + ' m arasında numune/deney yok (SPT, UD veya karot)');
+      if (iv[0] - prev > 1.55) add('warn', depthStr(prev) + '–' + depthStr(iv[0]) + ' m: ' + trNum(iv[0] - prev, 2) + ' m numunesiz ilerlenmiş — her 1,5 m’lik manevrada numune alınmalı');
       prev = Math.max(prev, iv[1]);
     });
-    if (bh.kuyuBitis && depthEnd - prev > 2.0) add('warn', depthStr(prev) + '–' + depthStr(depthEnd) + ' m arasında numune/deney yok (SPT, UD veya karot)');
+    if (bh.kuyuBitis && depthEnd - prev > 1.55) add('warn', depthStr(prev) + '–' + depthStr(depthEnd) + ' m: ' + trNum(depthEnd - prev, 2) + ' m numunesiz ilerlenmiş (kuyu sonu) — her 1,5 m’lik manevrada numune alınmalı');
     // Aynı derinlikten iki numune alınamaz: SPT ile UD / karot çakışması
     var spIv = rs.map(function (r) { var d = num(r.depth); return [d, d + SPT_LEN, 'SPT ' + depthStr(d)]; });
     var udIv = (bh.udSamples || []).map(function (u) { var d = num(u.depth); return [d, d + UD_LEN, 'UD ' + depthStr(d)]; });
