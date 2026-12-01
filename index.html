@@ -2180,7 +2180,7 @@
         });
         for (var q = 0; q < pairsN.length; q++) {
           var pa = pairsN[q][0], pb = pairsN[q][1];
-          var x1 = X(NA.x) + CW, x2 = X(NB.x) - CW, y1 = Y(NA.kot - pa.d - 0.22), y2 = Y(NB.kot - pb.d - 0.22);
+          var x1 = X(NA.x) + CW + 9, x2 = X(NB.x) - CW, y1 = Y(NA.kot - pa.d - 0.22), y2 = Y(NB.kot - pb.d - 0.22);
           var id = 'sn' + (++gid);
           s += '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + x1.toFixed(1) + '" y1="0" x2="' + x2.toFixed(1) + '" y2="0">' +
             '<stop offset="0" stop-color="' + secNColor(pa.n) + '"/><stop offset="1" stop-color="' + secNColor(pb.n) + '"/></linearGradient></defs>';
@@ -2204,6 +2204,32 @@
       s += '<text x="' + cx.toFixed(1) + '" y="' + (Y(w.kot - w.end) + 14).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#555">' + trNum(w.end, 2) + ' m</text>';
       // SPT N
       if (sec.showN !== false) {
+        // dikey N şeridi: ardışık deneyler arasında renk geçişi, katman sınırında kesilir
+        var rl = (w.b.readings || []).map(function (r) {
+          var d = num(r.depth), n = isRefu(r) ? 50 : effectiveN(r);
+          return (isNaN(d) || n == null) ? null : { z: d + 0.225, n: n, refu: isRefu(r) };
+        }).filter(Boolean).sort(function (a, b) { return a.z - b.z; });
+        var sx0 = cx + CW + 1, sw = 8;
+        function unitIdx(z) { for (var ui = 0; ui < w.units.length; ui++) if (z >= w.units[ui].t && z < w.units[ui].b) return ui; return -1; }
+        function band(z1, z2, c1, c2) {
+          if (z2 - z1 < 0.01) return;
+          var y1 = Y(w.kot - z1), y2 = Y(w.kot - z2);
+          if (c1 === c2) { s += '<rect x="' + sx0.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + sw + '" height="' + (y2 - y1).toFixed(1) + '" fill="' + c1 + '"/>'; return; }
+          var gidV = 'sv' + w.b.id.replace(/[^a-zA-Z0-9]/g, '') + Math.round(z1 * 100);
+          s += '<defs><linearGradient id="' + gidV + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + y1.toFixed(1) + '" x2="0" y2="' + y2.toFixed(1) + '"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+            '<rect x="' + sx0.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + sw + '" height="' + (y2 - y1).toFixed(1) + '" fill="url(#' + gidV + ')"/>';
+        }
+        for (var vi = 0; vi < rl.length - 1; vi++) {
+          var r1 = rl[vi], r2 = rl[vi + 1];
+          if (r1.refu) break; // refüden sonrası boş
+          var u1 = unitIdx(r1.z), u2 = unitIdx(r2.z);
+          if (u1 === u2 || u1 < 0 || u2 < 0) band(r1.z, r2.z, secNColor(r1.n), secNColor(r2.n));
+          else {
+            band(r1.z, Math.min(w.units[u1].b, r2.z), secNColor(r1.n), secNColor(r1.n));
+            band(Math.max(w.units[u2].t, r1.z), r2.z, secNColor(r2.n), secNColor(r2.n));
+          }
+        }
+        if (rl.length) s += '<line x1="' + (sx0 + sw).toFixed(1) + '" y1="' + Y(w.kot - rl[0].z).toFixed(1) + '" x2="' + (sx0 + sw).toFixed(1) + '" y2="' + Y(w.kot - rl[rl.length - 1].z).toFixed(1) + '" stroke="#fff" stroke-width=".8"/>';
         (w.b.readings || []).forEach(function (r) {
           var d = num(r.depth); if (isNaN(d)) return;
           var lb = isRefu(r) ? 'R' : (effectiveN(r) == null ? '' : String(effectiveN(r)));
