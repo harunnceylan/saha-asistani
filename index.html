@@ -2854,16 +2854,25 @@
       if (r.refu && !r.refuCm) add('warn', r.depth + ' m SPT: refü penetrasyonu girilmemiş');
       if (!r.videoLabel) add('warn', r.depth + ' m SPT: video kaydı yok');
     });
-    // SPT boşlukları (karot ile kapanan aralıklar hariç)
+    // Numune boşlukları: SPT, UD ve karot birlikte değerlendirilir (UD alınan derinlikte SPT beklenmez)
     var runs = (bh.karotRuns || []).map(function (k) { return [num(k.bas), num(k.bit)]; });
-    function coveredByCore(a, b) { return runs.some(function (k) { return k[0] <= a + 0.05 && k[1] >= b - 0.05; }); }
+    var smp = occupiedIntervals(bh).filter(function (iv) { return !isNaN(iv[0]) && !isNaN(iv[1]); }).sort(function (x, y) { return x[0] - y[0]; });
     var prev = 0;
-    rs.forEach(function (r) {
-      var d = num(r.depth);
-      if (d - prev > 2.0 && !coveredByCore(prev, d)) add('warn', depthStr(prev) + '–' + depthStr(d) + ' m arasında SPT yok');
-      prev = d + SPT_LEN;
+    smp.forEach(function (iv) {
+      if (iv[0] - prev > 2.0) add('warn', depthStr(prev) + '–' + depthStr(iv[0]) + ' m arasında numune/deney yok (SPT, UD veya karot)');
+      prev = Math.max(prev, iv[1]);
     });
-    if (bh.kuyuBitis && depthEnd - prev > 2.0 && !coveredByCore(prev, depthEnd)) add('warn', depthStr(prev) + '–' + depthStr(depthEnd) + ' m arasında SPT yok');
+    if (bh.kuyuBitis && depthEnd - prev > 2.0) add('warn', depthStr(prev) + '–' + depthStr(depthEnd) + ' m arasında numune/deney yok (SPT, UD veya karot)');
+    // Aynı derinlikten iki numune alınamaz: SPT ile UD / karot çakışması
+    var spIv = rs.map(function (r) { var d = num(r.depth); return [d, d + SPT_LEN, 'SPT ' + depthStr(d)]; });
+    var udIv = (bh.udSamples || []).map(function (u) { var d = num(u.depth); return [d, d + UD_LEN, 'UD ' + depthStr(d)]; });
+    var kIv = runs.map(function (k) { return [k[0], k[1], 'karot ' + depthStr(k[0]) + '–' + depthStr(k[1])]; });
+    spIv.forEach(function (x) {
+      udIv.concat(kIv).forEach(function (y) {
+        if (Math.min(x[1], y[1]) - Math.max(x[0], y[0]) > 0.05) add('err', x[2] + ' m ile ' + y[2] + ' m çakışıyor — aynı derinlikten iki numune alınamaz');
+      });
+    });
+    udIv.forEach(function (x, i) { udIv.slice(i + 1).forEach(function (y) { if (Math.min(x[1], y[1]) - Math.max(x[0], y[0]) > 0.05) add('err', x[2] + ' m ile ' + y[2] + ' m çakışıyor'); }); });
     // TBDY EK 16A.1.4 sondaj derinliği
     var qB = num(bh.B), qDf = num(bh.Df);
     if (bh.kuyuBitis && qB > 0 && qDf >= 0 && depthEnd < qDf + 1.5 * qB - 0.01)
