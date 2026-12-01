@@ -524,6 +524,10 @@
   .sec-leg { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12px; color:var(--ink); }
   .sec-leg span { display:inline-flex; align-items:center; gap:6px; }
   .sec-leg i { font-style:normal; font-weight:700; }
+  .sec-nbar { gap:5px !important; }
+  .sec-nbar i { display:inline-block; width:110px; height:11px; border-radius:3px; border:1px solid #9AA59A; }
+  .sec-nbar em { font-style:normal; font-size:11px; color:var(--ink-muted); }
+  @media print { .sec-leg, .sec-nbar i, .sec-svg { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
   .sec-row { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; margin-top:8px; background:#FAF9F6; cursor:pointer; }
   .sec-row.sel { background:var(--accent-soft); border-color:var(--accent); cursor:default; }
   .sec-row .btn-mini { min-width:44px; padding:10px; }
@@ -2007,6 +2011,23 @@
     }
     return out;
   }
+  // SPT N renk derecelendirmesi: açık yeşilden (0) koyuya (50 ve üzeri)
+  var SEC_N_STOPS = [[0, '#CDEBB8'], [10, '#8FCC6E'], [20, '#4E9F45'], [30, '#2E6B30'], [40, '#1F4723'], [50, '#13241A']];
+  function secNColor(n) {
+    n = Math.max(0, Math.min(50, Number(n) || 0));
+    for (var i = 1; i < SEC_N_STOPS.length; i++) {
+      if (n <= SEC_N_STOPS[i][0]) {
+        var a = SEC_N_STOPS[i - 1], b = SEC_N_STOPS[i], t = (n - a[0]) / (b[0] - a[0]);
+        var ca = parseInt(a[1].slice(1), 16), cb = parseInt(b[1].slice(1), 16), out = '#';
+        [16, 8, 0].forEach(function (sh) {
+          var v = Math.round(((ca >> sh) & 255) * (1 - t) + ((cb >> sh) & 255) * t);
+          out += (v < 16 ? '0' : '') + v.toString(16);
+        });
+        return out;
+      }
+    }
+    return SEC_N_STOPS[SEC_N_STOPS.length - 1][1];
+  }
   function secAutoExag(zr, drawW, sx) {
     var e = (drawW * 0.42) / (zr * sx);
     var best = 1;
@@ -2159,7 +2180,9 @@
           var d = num(r.depth); if (isNaN(d)) return;
           var lb = isRefu(r) ? 'R' : (effectiveN(r) == null ? '' : String(effectiveN(r)));
           if (!lb) return;
-          s += '<text x="' + (cx + CW + 4).toFixed(1) + '" y="' + (Y(w.kot - d - 0.22) + 3.5).toFixed(1) + '" font-size="10" font-weight="700" fill="#C2540A">' + lb + '</text>';
+          var nv = isRefu(r) ? 50 : effectiveN(r), bw = 6.2 * lb.length + 7, by = Y(w.kot - d - 0.22);
+          s += '<rect x="' + (cx + CW + 3).toFixed(1) + '" y="' + (by - 6.5).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="13" rx="3" fill="' + secNColor(nv) + '" stroke="#fff" stroke-width=".8"/>' +
+            '<text x="' + (cx + CW + 3 + bw / 2).toFixed(1) + '" y="' + (by + 3.5).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + (nv >= 18 ? '#fff' : '#14261A') + '">' + lb + '</text>';
         });
       }
       // UD numune
@@ -2305,7 +2328,7 @@
     html += '<div class="sec-leg">';
     used.forEach(function (k) { html += '<span>' + jmoSwatch(k, 22, 14) + secLithName(k) + '</span>'; });
     if (sec.showW !== false) html += '<span><i style="color:#2F8FD8">▼</i> Yeraltı suyu</span>';
-    if (sec.showN !== false) html += '<span><i style="color:#C2540A">N</i> SPT darbe sayısı (R: refü)</span>';
+    if (sec.showN !== false) html += '<span class="sec-nbar"><b>SPT N</b><em>0</em><i style="background:linear-gradient(90deg,' + SEC_N_STOPS.map(function (st) { return st[1] + ' ' + (st[0] * 2) + '%'; }).join(',') + ')"></i><em>50+</em><span style="color:var(--ink-muted)">(R: refü)</span></span>';
     if (sec.showUD) html += '<span><i style="display:inline-block;width:6px;height:10px;border:1px solid #1E1B18"></i> UD numune</span>';
     html += '</div>';
 
