@@ -35,7 +35,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .mono { font-family: ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
-  .container { max-width: 480px; margin: 0 auto; padding: 24px 16px 112px; min-height: 100vh; }
+  .container { max-width: 480px; margin: 0 auto; padding: 24px 16px 32px; min-height: 100vh; }
   .eyebrow { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--ink-faint); }
   .eyebrow svg { flex-shrink:0; }
   h1.title { font-size:22px; font-weight:700; color:var(--ink); margin:2px 0 0; }
@@ -54,8 +54,11 @@
   .qa-badge { text-align:right; flex-shrink:0; }
   .qa-badge .val { font-size:13px; font-weight:600; margin:0; }
   .qa-badge .unit { font-size:10px; margin:0; }
+  /* iPhone'da position:fixed alt düğme, sayfa esneyip araç çubuğu değişince yerinden kayıp kalabiliyor.
+     sticky, sayfa akışının içinde olduğu için her zaman doğru yere döner. */
   .fab {
-    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    position:sticky; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); z-index:30;
+    width:max-content; margin:20px auto 0;
     background:var(--accent); color:#fff; border:none; border-radius:999px;
     padding:13px 22px; box-shadow:0 8px 20px -6px rgba(194,84,10,.5);
     display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600;
@@ -483,9 +486,9 @@
   .card { padding:16px; }
   .card-title { font-size:17px; }
   .bh-tag { font-size:12px; padding:4px 10px; }
-  .fab { padding:17px 30px; font-size:17px; bottom:28px; }
+  .fab { padding:17px 30px; font-size:17px; bottom:calc(28px + env(safe-area-inset-bottom, 0px)); }
   .fab svg { width:22px; height:22px; }
-  .container { padding-bottom:120px; }
+  .container { padding-bottom:36px; }
 
   /* ---------- Açılış ekranı ---------- */
   #splash { position:fixed; inset:0; z-index:9999; background:#C2540A; display:flex; flex-direction:column;
@@ -1319,8 +1322,8 @@
       html += '</div>';
     }
     html += '<button class="btn-danger ofis-only" data-action="delete-project">Projeyi Sil</button>';
-    html += '</div>';
     html += '<div class="fab" role="button" tabindex="0" data-action="add-borehole">' + ICONS.plus + '<span>Yeni SK</span></div>';
+    html += '</div>';
     return html;
   }
 
