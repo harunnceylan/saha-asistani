@@ -7,7 +7,7 @@
 // CACHE_NAME her onemli degisiklikte artirilir ki eski onbellek otomatik
 // temizlensin ve telefonlar temiz bir baslangic yapsin.
 
-const CACHE_NAME = 'saha-asistani-v44';
+const CACHE_NAME = 'saha-asistani-v45';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,7 +40,8 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request)
+    // no-cache: tarayicinin HTTP onbellegi (GitHub Pages ~10 dk) eski surumu vermesin, her acilista sunucuya sorulsun
+    fetch(event.request, { cache: 'no-cache' })
       .then(function (response) {
         var copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) { cache.put(event.request, copy); });
