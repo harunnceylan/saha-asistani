@@ -7,7 +7,7 @@
 // CACHE_NAME her onemli degisiklikte artirilir ki eski onbellek otomatik
 // temizlensin ve telefonlar temiz bir baslangic yapsin.
 
-const CACHE_NAME = 'saha-asistani-v31';
+const CACHE_NAME = 'saha-asistani-v32';
 const APP_SHELL = [
   './',
   './index.html',
