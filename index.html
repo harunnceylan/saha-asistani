@@ -135,6 +135,8 @@
     border:1px solid var(--accent); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;
     display:flex; align-items:center; justify-content:center; gap:7px; margin:8px 0; text-align:center;
   }
+  .btn-ghost { padding:14px; border:1px solid var(--line, #ddd6c8); border-radius:14px; background:transparent; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; }
+  .reading-row.edit-row { border:2px solid var(--accent, #3E8E2E); }
   .list-toggle { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin:0 0 8px; padding:10px; border:1px dashed var(--line, #ddd6c8); border-radius:12px; background:transparent; color:var(--ink-muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .list-toggle .chev { display:inline-block; transition:transform .2s; }
   .list-toggle.open .chev { transform:rotate(180deg); }
@@ -627,8 +629,17 @@
     return { projects: [], boreholes: [] };
   }
 
+  // Numuneler her zaman derinlik sırasında tutulur (sonradan araya eklenen ölçüm doğru yere girer)
+  function sortSamples(bh) {
+    function n(v) { var x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(x) ? 1e9 : x; }
+    if (bh.readings) bh.readings.sort(function (a, b) { return n(a.depth) - n(b.depth); });
+    if (bh.udSamples) bh.udSamples.sort(function (a, b) { return n(a.depth) - n(b.depth); });
+    if (bh.litolojiEntries) bh.litolojiEntries.sort(function (a, b) { return n(a.derinlikBaslangic) - n(b.derinlikBaslangic); });
+    if (bh.karotRuns) bh.karotRuns.sort(function (a, b) { return n(a.bas) - n(b.bas); });
+  }
   function saveData() {
     try {
+      state.boreholes.forEach(sortSamples);
       var json = JSON.stringify({ projects: state.projects, boreholes: state.boreholes });
       localStorage.setItem(STORAGE_KEY, json);
       var m = getMeta(); m.lastChangeAt = Date.now(); setMeta(m);
@@ -706,6 +717,7 @@
   // Kalıcı depoya yazılmıyor (video verisinin kendisi de hiç saklanmıyor,
   // sadece cihaza doğru adla indiriliyor) - sadece o an açık formun geçici durumu.
   var pendingVideoLabel = null, pendingVideos = [];
+  var editingReadingId = null; // SPT satırı düzenleme modu
   // Aynı SPT için video yarıda kalıp devamı ayrı çekilirse parçalar _2, _3 … diye adlandırılır.
   function addPendingVideo(name) { pendingVideos.push(name); pendingVideoLabel = pendingVideos.join(', '); }
   function clearPendingVideo() { pendingVideos = []; pendingVideoLabel = null; }
@@ -1051,6 +1063,7 @@
 
   // ---------- Küçük SVG ikonlar ----------
   var ICONS = {
+    pencil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
     whatsapp: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 004.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.69 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>',
     drop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg>',
     core: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M8 14.3V19"/></svg>',
@@ -1351,14 +1364,29 @@
     if (!bh.readings.length) return '<div class="readings-list" id="readings-list"></div>';
     var html = '<div class="readings-list" id="readings-list">';
     bh.readings.forEach(function (r) {
+      if (r.id === editingReadingId) {
+        html += '<div class="reading-row edit-row" style="display:block"><p class="field-label" style="margin:0 0 6px">SPT düzenle</p>' +
+          '<div class="row-2"><input class="input mono" style="flex:1" type="number" inputmode="decimal" step="0.05" id="er-depth" value="' + esc(r.depth) + '" placeholder="Derinlik (m)">' +
+          '<input class="input" style="flex:1" id="er-soil" value="' + esc(r.soil || '') + '" placeholder="Zemin tipi"></div>' +
+          '<div class="row-2" style="margin-top:6px"><input class="input mono" style="flex:1" type="number" inputmode="numeric" id="er-n1" value="' + esc(r.n1 || '') + '" placeholder="0-15">' +
+          '<input class="input mono" style="flex:1" type="number" inputmode="numeric" id="er-n2" value="' + esc(r.n2 || '') + '" placeholder="15-30">' +
+          '<input class="input mono" style="flex:1" type="number" inputmode="numeric" id="er-n3" value="' + esc(r.n3 || '') + '" placeholder="30-45"></div>' +
+          '<div class="row-2" style="margin-top:6px;align-items:center"><label class="refu-toggle" style="flex:1"><input type="checkbox" id="er-refu"' + (r.refu ? ' checked' : '') + '><span>Refü</span></label>' +
+          '<input class="input mono" style="flex:1" type="number" inputmode="decimal" id="er-refu-cm" value="' + esc(r.refuCm || '') + '" placeholder="Penetrasyon (cm)"></div>' +
+          '<div class="row-2" style="margin-top:8px"><button class="btn-dark" style="flex:2" data-action="save-reading-edit" data-id="' + r.id + '">Kaydet</button>' +
+          '<button class="btn-ghost" style="flex:1" data-action="cancel-reading-edit">Vazgeç</button></div></div>';
+        return;
+      }
       var eN = effectiveN(r);
       var d1 = r.n1 || '–', d2 = r.n2 || '–', d3 = r.n3 || '–';
+      var incomplete = !r.refu && (r.n2 === '' || r.n2 == null || r.n3 === '' || r.n3 == null);
       html += '<div class="reading-row"><div style="min-width:0"><p class="txt mono">' + esc(r.depth) + ' m <span style="color:var(--ink-faint)">·</span> ' +
         d1 + '-' + d2 + '-' + d3 + (r.refu ? ' <span style="color:var(--weak);font-weight:700">(R 50/' + esc(r.refuCm || '?') + ' cm)</span>' : (eN != null ? ' <span style="color:var(--ink-faint)">(N=' + eN + ')</span>' : '')) +
         (r.soil ? ' <span style="color:var(--ink-muted)">· ' + esc(r.soil) + '</span>' : '') +
         (r.videoLabel ? ' <span class="video-badge">' + ICONS.cameraSmall + (r.videoParts > 1 ? '×' + r.videoParts : '') + '</span>' : '') + '</p>' +
         (corrLine(bh, r) ? '<p class="qa mono ofis-only" style="color:var(--ink-muted);font-weight:500">' + corrLine(bh, r) + '</p>' : '') +
-        '</div><div class="row-btns">' + waButton(bh, 'spt', r) + '<button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div></div>';
+        (incomplete ? '<p class="qa" style="color:#B3261E;font-weight:700;margin-top:2px">Darbe sayısı eksik — ✏️ ile gir</p>' : '') +
+        '</div><div class="row-btns">' + waButton(bh, 'spt', r) + '<button data-action="edit-reading" data-id="' + r.id + '" title="Düzenle">' + ICONS.pencil + '</button><button data-action="remove-reading" data-id="' + r.id + '">' + ICONS.trash + '</button></div></div>';
     });
     return html + '</div>';
   }
@@ -3776,6 +3804,9 @@
       if (!bh2) return;
       var depth = document.getElementById('nr-depth').value;
       if (!depth) return;
+      var refuChk = document.getElementById('nr-refu');
+      if (!(refuChk && refuChk.checked) && (!document.getElementById('nr-n2').value || !document.getElementById('nr-n3').value) &&
+          !confirm('Darbe sayıları eksik. Yine de eklensin mi?\n(Sonradan satırdaki ✏️ ile girebilirsin.)')) return;
       var wasEmpty = !hasAnySamples(bh2);
       var reading = {
         id: uid(), depth: depth,
@@ -3797,6 +3828,22 @@
       render();
       var pjW = currentProject();
       if (pjW && pjW.waAuto === true && waPhoneFor(pjW)) { waSend(bh2, 'spt', reading); render(); }
+    } else if (action === 'edit-reading') {
+      editingReadingId = id; expandedLists[listKey('readings-list')] = true; render();
+      var f0 = document.getElementById('er-n1'); if (f0) { f0.scrollIntoView({ block: 'center' }); }
+      return;
+    } else if (action === 'cancel-reading-edit') {
+      editingReadingId = null; render(); return;
+    } else if (action === 'save-reading-edit') {
+      var bhE = currentBorehole(); if (!bhE) return;
+      var rE = bhE.readings.find(function (x) { return x.id === id; }); if (!rE) return;
+      var ed = document.getElementById('er-depth').value;
+      if (!ed) { alert('Derinlik boş olamaz.'); return; }
+      rE.depth = ed;
+      rE.n1 = document.getElementById('er-n1').value; rE.n2 = document.getElementById('er-n2').value; rE.n3 = document.getElementById('er-n3').value;
+      rE.soil = document.getElementById('er-soil').value;
+      if (document.getElementById('er-refu').checked) { rE.refu = true; rE.refuCm = document.getElementById('er-refu-cm').value; } else { delete rE.refu; delete rE.refuCm; }
+      editingReadingId = null; saveData(); render(); return;
     } else if (action === 'remove-reading') {
       var bh3 = currentBorehole();
       if (!bh3) return;
