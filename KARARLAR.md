@@ -122,6 +122,9 @@
 
 > Ayrıntılı formüller `CLAUDE.md` → "Hesap yöntemleri". Burada **kararlar ve gerekçeler**:
 
+> ### ⛔ KAPANMIŞ KONU — H466 hesap yöntemi uygulama için GEÇERSİZ [H, 02.12.2026]
+> Uygulamanın hesapları **TBDY 2018**'e göre yapılır ve bu konu kapanmıştır. H466 projesinde (Kayseri–Gölbaşı hattı) kullanılan yaklaşım — `qa = N/0,08·((B+0,3)/B)²`, "Df'ye en yakın SPT'nin N30'u", zayıf/orta/iyi eşikleri (0–1,5 / 1,5–3 / ≥3 kg/cm²) — uygulamadan **çok önce kaldırıldı** ve **geri getirilmeyecek**. H466, Harun'un ayrı bir proje işidir; oradaki notlar uygulamanın hesaplarına kaynak değildir. Hesaplarda soru çıkarsa ölçüt TBDY ve aşağıdaki güncel uygulamadır; H466 ile karşılaştırma yapılmaz.
+
 - **SPT düzeltmeleri (TBDY 2018 EK 16B):** N60 = N·CE·CR·CB·CS; N1,60 = CN·N60; CN = min(1,70; 9,78·√(1/σ'vo)); σ'vo deney bitiş derinliğinde (z + 0,45), YASS altında γ′.
   - **CE = 0,90 [H]** — TBDY Tablo 16B.1 otomatik tokmak alt sınırı; projede değiştirilebilir. *Önceki karar: 0,75.*
   - CR (tij boyu): <4 m 0,75 · <6 0,85 · <10 0,95 · ≥10 1,0 (raporlardaki uygulama).
@@ -193,6 +196,7 @@ Kuyu ve proje bazında uyarılar:
 | Aşama durumu (Numune/Rapor) | Kaldırıldı [H] | Sahada gereksiz kalabalık |
 | Jeofizik/sondaj iş takibi | Yok [H] | Başka ekip yürütüyor |
 | Taşıma gücü sınıf adı (zayıf/orta/iyi) | Uygulamada yok | Standart bir sınıflama değil |
+| H466 hesap yöntemi (N/0,08, Df'ye en yakın N30, zayıf/orta/iyi eşikleri) | Kaldırıldı, geri gelmeyecek [H] | Hesaplar TBDY 2018'e göre; H466 ayrı bir proje (§13) |
 | Bitiş tarihinin metrajla otomatik atanması | Kaldırıldı [H] | Kuyuyu Bitir butonuna bağlandı |
 | "Pabuç genişliği" adı | Kullanılmaz [H] | "Temel genişliği B" |
 | Netlify | Bırakıldı [H] | Telefonda açılmadı; GitHub Pages'e geçildi |
@@ -206,8 +210,7 @@ Kuyu ve proje bazında uyarılar:
 
 1. **Saha denemesi yapılmadı** — en önemli eksik.
 2. **Hesaplar mühendislik kontrolünden geçmedi:** gizli varsayılanlar (B = 3,5 m, Df = 2 m), N düzeltmeleri, sınıf sınırları eski raporlarla (ör. H466) karşılaştırılmalı.
-   - ⚠️ **Tutarlılık sorusu:** H466 çalışmasında Meyerhof `qa = N/0,08·((B+0,3)/B)²` (≈ 12,5·N) ve "Df'ye en yakın SPT'nin N30'u" olarak geçmişti; uygulamada `8·N_ort` ve "temel altı SPT ortalaması" var (firma raporlarından ve Harun'un sonraki isteğinden). Hangisinin geçerli olduğu Harun'la teyit edilmeli.
-   - H466'da kullanılan sınıf eşikleri (0–1,5 zayıf, 1,5–3 orta, ≥3 iyi kg/cm²) uygulamada yok (bkz. §19).
+   - Doğrulama ölçütü **TBDY 2018** ve güncel uygulamadır (§13). H466 yöntemiyle karşılaştırma yapılmaz — o konu kapandı.
 3. **Veri yedeği:** sunucuya otomatik yedek yok (§3).
 4. **APK güncel değil** (kesit yok); yeniden derleme için imza anahtarı + şifre gerekli.
 5. **Laboratuvar PDF içe aktarma:** Harun'dan seçilebilir yazılı örnek PDF bekleniyor.
@@ -226,4 +229,5 @@ Kuyu ve proje bazında uyarılar:
 | 29.11 | GitHub Pages; video adına proje adı, Android klasörleri; Kuyuyu Bitir; Ada/Parsel kalıtımı, SK artışı; açılış animasyonu |
 | 30.11 | Aşama durumu kaldırıldı, büyük butonlar; GPS (±2 m); refü, YASS, karot, sandık fotoğrafı; N60/N1,60; koordinat dönüşümü, plan; sondaj logu (JMO EK-5); Excel, KML; Saha/Ofis + kalite kontrol; otomatik yedek ve günlük kopyalar; TBDY SPT, laboratuvar, TS 1500, zemin sınıfı, Meyerhof; N_ort temel altı; WhatsApp; video parça numarası; APK 1.27 |
 | 01.12 | TBDY ZA 1500, (X)30 temel altından, Denk. 16.8; **CE 0,90**; Android kaynakları; sıvılaşma, sondaj derinliği, ZE/ZF; 1,5 m numune kuralı, çakışma kontrolü; SPT düzenleme, boş darbe uyarısı; sabit Yeni Proje/SK düğmesi; APK 1.34 |
+| 02.12 | (Karar defterinde netleştirildi) H466 hesap yöntemi uygulama için geçersiz, hesaplar TBDY'ye göre — konu kapalı |
 | 02.12 | Jeolojik kesit ve SPT renk gösterimleri; şematik arazi yüzeyi; Rapor/Analiz; servis çalışanı önbellek düzeltmesi; `CLAUDE.md` devam notu; bu karar defteri |
