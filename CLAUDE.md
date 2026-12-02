@@ -1,0 +1,41 @@
+# Saha Asistanı — devam notu (yeni sohbet için)
+
+Sahibi: Harun Ceylan (jeoloji mühendisi, zemin etüdü). Yazılımcı değil; bütün yazılım işini Claude yapıyor. Türkçe konuşulur.
+Ürün mantığı: "Arazideki adam için arayüz çok pratik, ofistekine çok fazla işlenmiş veri." → Saha / Ofis görünümü.
+
+## Nerede ne var
+- Canlı uygulama (iPhone PWA): https://harunnceylan.github.io/saha-asistani/  (GitHub Pages; netlify Türkiye'de engelli)
+- Android APK: https://harunnceylan.github.io/saha-asistani/SahaAsistani.apk (her sürümde aynı ada konur)
+- `index.html` — uygulamanın tamamı (tek dosya, ~4.000 satır, IIFE içinde string birleştirmeli render(), veri localStorage'da)
+  - anahtarlar: saha-asistani-data, -meta, -kopyalar, -mode, -wa
+- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (2 Aralık itibarıyla `saha-asistani-v46`)
+- `android/` — WebView sarmalayıcısı (MainActivity.java, `window.SahaNative` köprüsü), apktool projesi, `BUILD.md` derleme adımları
+- İmza anahtarı `saha-asistani.keystore` (alias `saha`) depoda YOK; Harun'da. Kaybolursa APK güncellemesi üstüne kurulamaz.
+- Son APK: android/proj/apktool.yml içindeki sürüme bak (1 Aralık: 1.34)
+- 2 Aralık: başka bir sohbette jeolojik kesit (kuyular arası, SPT N renkleri, Rapor/Analiz görünümü) eklendi
+
+## Yayın akışı
+1. index.html düzenle → Playwright ile dene (Chromium kurulu)
+2. sw.js sürümünü artır
+3. APK: www → proj/assets/www (sw.js hariç), apktool.yml versionCode/versionName artır, apktool b, uber-apk-signer ile imzala
+4. index.html, sw.js, SahaAsistani.apk, android/proj/apktool.yml → commit + push (main)
+
+## Hesap yöntemleri (raporlarla doğrulandı)
+- SPT (TBDY 2018 EK 16B): σ'vo = γ·(z+0,45), su altında γ'; CN = min(1,70; 9,78·√(1/σ'vo)); CR: <4 m 0,75 · <6 0,85 · <10 0,95 · ≥10 1,0; N60 = N·CE·CR·CB·CS; N1,60 = CN·N60
+- CE varsayılanı 0,90 (otomatik tokmak alt sınırı, Tablo 16B.1), projede değiştirilebilir
+- Meyerhof (firma raporları): qa = 8·N_ort·((B+0,3)/B)²·Kd; B ≤ 1,2 m → 12·N_ort; N_ort temel altı SPT'lerden, tam sayıya yuvarlanır; tasarım 0,5 kg/cm² adımla aşağı; Ks = tasarım×400×3
+- TBDY Denk. 16.8 taşıma gücü: qt = qk/1,4; kohezyonlu → cu (lab UU, yoksa 5·N60 Stroud + uyarı), kohezyonsuz → φ′ (lab kesme kutusu, yoksa √(20·N1,60)+20 Hatanaka-Uchida + uyarı); parametreler Df…Df+B
+- Zemin sınıfı (Tablo 16.1): ZA > 1500, ZB 760–1500, ZC 360–760, ZD 180–360, ZE < 180; (X)30 temel alt kotundan (16.4.2)
+- Sıvılaşma (EK 16B): su altı, ≤ 20 m, kum/silt PI<12, N1,60<30; FS = τR/τdeprem ≥ 1,10; SDS ve Mw projeden
+- Kontroller: her 1,5 m manevrada numune (SPT/UD/karot birlikte); aynı derinlikte iki numune hatası; EK 16A.1.4 sondaj derinliği; ZE/ZF kalınlık kontrolleri
+- Derinlik önerileri: SPT her 1,5 m, UD her 3 m (UD önce alınır, SPT +0,40'a kayar); karot son numuneden başlar
+- Koordinat: ITRF96 TM3 (DOM = round(lon/3)·3) ve UTM; GPS ±2 m'ye kadar bekler
+- Sondaj logu: JMO "Zemin ve Temel Etüt Raporu" EK-5 formatı, 15 m/sayfa, EK-6 litoloji simgeleri
+
+## Açık işler / kararlar
+- Laboratuvar PDF içe aktarma: Harun'dan seçilebilir yazılı örnek PDF bekleniyor
+- Oturma hesabı: örnek rapor bekleniyor
+- 14 Aralık: kod düzenlemesi (modüller, otomatik testler, imza anahtarını güçlü şifreyle yenileme, depo açık/kapalı) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
+- GPS'ten kot: telefon düşeyde yetersiz (Android elipsoit yüksekliği); sondaj kotu elle giriliyor. "Yaklaşık kot" ekleme önerisi Harun'un cevabını bekliyor.
+- WhatsApp bildirimi: satırdaki yeşil simgeyle (otomatik açılma varsayılan kapalı)
+- Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları)
