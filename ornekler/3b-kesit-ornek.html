@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3B kesit denemesi</title>
+<style>
+/* VOICE: sade saha aracı, ekranın tamamı model
+   IDEA: sondaj karotundan kesilmiş kek dilimi gibi katı zemin bloğu
+   PICTURE: tam ekran döndürülebilir blok
+   COLOUR and TYPE: açık kağıt zemin / gece koyu; litoloji renkleri, Inter
+   LAYOUT: üstte ince başlık, ortada model, altta kontrol şeridi */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#141513);--ink:light-dark(#1d1d1b,#ecebe6);--mut:light-dark(#6b6a65,#a3a29c);--line:light-dark(#d9d7cf,#33332f);--btn:light-dark(#ffffff,#22231f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 16px 4px}
+h1{font-size:18px;font-weight:700;margin:0}
+header span{font-size:13px;color:var(--mut)}
+#wrap{flex:1;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.bar{padding:8px 12px 12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--btn);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid #378ADD;outline-offset:2px}
+label{font-size:13px;color:var(--mut);white-space:nowrap}
+input[type=range]{flex:1;accent-color:#BA7517;height:44px}
+#lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}
+#lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header><h1>3B kesit denemesi</h1><span>Örnek veri · 4 kuyu</span></header>
+<div id="wrap"><canvas id="c" aria-label="Dört kuyu arasında döndürülebilen üç boyutlu zemin bloğu"></canvas></div>
+<div class="bar">
+  <div class="row"><label for="ex">Düşey abartı</label><input type="range" id="ex" min="1" max="5" step="0.5" value="2.5"><label id="exo">×2,5</label></div>
+  <div class="row">
+    <button id="bo">Otomatik döndür</button>
+    <button id="bn" class="on">N değerleri</button>
+    <button id="bu">Üstten</button>
+    <button id="ba">Alttan</button>
+    <button id="br">Başa al</button>
+    <button id="bf">Tam ekran</button>
+  </div>
+  <div id="lg"></div>
+</div>
+<script>
+{
+const L=[{n:'Bitkisel toprak',c:'#639922'},{n:'KİL',c:'#BA7517'},{n:'KUM',c:'#FAC775'},{n:'ÇAKIL',c:'#B4B2A9'}];
+const W=[
+{n:'SK-1',x:0,y:0,k:1052.3,b:[0.5,4.0,8.0],d:12,N:[6,9,14,19,26,31,42,50],w:4.2},
+{n:'SK-2',x:42,y:6,k:1050.8,b:[0.4,3.0,9.5],d:15,N:[4,7,10,13,15,18,23,29,34,45],w:3.1},
+{n:'SK-3',x:12,y:38,k:1051.6,b:[0.6,5.0,7.5],d:12,N:[5,8,11,14,22,30,38,48],w:3.8},
+{n:'SK-4',x:50,y:44,k:1049.9,b:[0.5,2.5,10.0],d:15,N:[3,5,8,11,13,16,20,27,35,44],w:2.6}];
+const HULL=[0,1,3,2],TRI=[[0,1,2],[1,3,2]];
+const SW=[0,10,20,30,40,50],SC=['#EAF3DE','#C0DD97','#97C459','#639922','#3B6D11','#173404'];
+const hx=h=>[1,3,5].map(k=>parseInt(h.substr(k,2),16));
+const nc=n=>{n=Math.min(50,n);const i=Math.min(4,Math.floor(n/10)),t=(n-SW[i])/10,p=hx(SC[i]),q=hx(SC[i+1]);return 'rgb('+p.map((v,j)=>Math.round(v+(q[j]-v)*t)).join(',')+')'};
+const shade=(h,f)=>'rgb('+hx(h).map(v=>Math.min(255,Math.round(v*f))).join(',')+')';
+const topE=(w,j)=>j==0?w.k:w.k-w.b[j-1];
+const botE=(w,j)=>j<3?w.k-w.b[j]:w.k-w.d;
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+let yaw=-0.6,pit=0.45,ex=2.5,showN=true,auto=false,last=0;
+const mx=W.reduce((s,w)=>s+w.x,0)/4,my=W.reduce((s,w)=>s+w.y,0)/4,mz=1044;
+function P(x,y,z,S,ox,oy){x-=mx;y-=my;z=(z-mz)*ex;const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);const x1=x*cy-y*sy,y1=x*sy+y*cy;return{X:ox+x1*S,Y:oy-(z*cp-y1*sp)*S}}
+function poly(pts,f,s){cx.beginPath();pts.forEach((q,i)=>i?cx.lineTo(q.X,q.Y):cx.moveTo(q.X,q.Y));cx.closePath();cx.fillStyle=f;cx.fill();cx.strokeStyle=s;cx.lineWidth=0.8;cx.lineJoin='round';cx.stroke()}
+function draw(){
+  const r=cv.getBoundingClientRect(),dp=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*dp)||cv.height!==Math.round(r.height*dp)){cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp)}
+  cx.setTransform(dp,0,0,dp,0,0);cx.clearRect(0,0,r.width,r.height);
+  const S=Math.min(r.width,r.height*1.1)/(68+ex*4),ox=r.width/2,oy=r.height/2+8;
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+  const vis=[false,false,false,false];
+  for(let e=0;e<4;e++){const a=HULL[e],b=HULL[(e+1)%4],A=W[a],B=W[b];
+    const nx=B.y-A.y,ny=-(B.x-A.x),len=Math.hypot(nx,ny),ny1=(nx*sy+ny*cy)/len;if(ny1*cp<=0.001)continue;
+    vis[a]=vis[b]=true;const lit=0.72+0.28*ny1;
+    for(let j=0;j<4;j++)poly([P(A.x,A.y,topE(A,j),S,ox,oy),P(B.x,B.y,topE(B,j),S,ox,oy),P(B.x,B.y,botE(B,j),S,ox,oy),P(A.x,A.y,botE(A,j),S,ox,oy)],shade(L[j].c,lit),shade(L[j].c,0.55))}
+  if(sp>0)TRI.forEach(t=>poly(t.map(i=>P(W[i].x,W[i].y,W[i].k,S,ox,oy)),shade(L[0].c,1.08),shade(L[0].c,0.7)));
+  if(sp<0)TRI.forEach(t=>poly(t.map(i=>P(W[i].x,W[i].y,W[i].k-W[i].d,S,ox,oy)),shade(L[3].c,0.82),shade(L[3].c,0.5)));
+  const tc=getComputedStyle(document.body).color,mc=getComputedStyle(document.querySelector('header span')).color;
+  W.forEach((w,i)=>{const t=P(w.x,w.y,w.k,S,ox,oy),b=P(w.x,w.y,w.k-w.d,S,ox,oy);
+    if(!vis[i]){if(sp>0){cx.fillStyle=tc;cx.beginPath();cx.arc(t.X,t.Y,3.5,0,7);cx.fill()}}
+    else{cx.strokeStyle=tc;cx.lineWidth=3;cx.beginPath();cx.moveTo(t.X,t.Y);cx.lineTo(b.X,b.Y);cx.stroke();
+      const q=P(w.x,w.y,w.k-w.w,S,ox,oy);cx.fillStyle='#185FA5';cx.beginPath();cx.moveTo(q.X-7,q.Y-6);cx.lineTo(q.X+7,q.Y-6);cx.lineTo(q.X,q.Y+2);cx.closePath();cx.fill();
+      if(showN)w.N.forEach((n,k)=>{const p=P(w.x,w.y,w.k-1.5*(k+1),S,ox,oy);cx.fillStyle=nc(n);cx.beginPath();cx.arc(p.X,p.Y,7.5,0,7);cx.fill();cx.strokeStyle='#173404';cx.lineWidth=0.7;cx.stroke();cx.fillStyle=n>=30?'#fff':'#173404';cx.font='600 9px Inter,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(n>=50?'R':n,p.X,p.Y+0.5)})}
+    const lp=sp>=0?t:b;cx.fillStyle=tc;cx.font='700 13px Inter,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline=sp>=0?'bottom':'top';cx.fillText(w.n,lp.X,lp.Y+(sp>=0?-8:8));
+    if(sp>=0){cx.fillStyle=mc;cx.font='12px Inter,system-ui,sans-serif';cx.fillText(w.k.toFixed(1).replace('.',','),lp.X,lp.Y-23)}});
+  const a=P(mx,my,mz,S,ox,oy),nn=P(mx,my+12,mz,S,ox,oy),ang=Math.atan2(nn.Y-a.Y,nn.X-a.X),kx=r.width-30,ky=28;
+  cx.save();cx.translate(kx,ky);cx.rotate(ang+Math.PI/2);cx.fillStyle=tc;cx.beginPath();cx.moveTo(0,-14);cx.lineTo(7,7);cx.lineTo(0,2);cx.lineTo(-7,7);cx.closePath();cx.fill();cx.restore();
+  cx.fillStyle=tc;cx.font='700 12px Inter,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='top';cx.fillText('K',kx,ky+13);
+  cx.fillStyle=mc;cx.font='12px Inter,system-ui,sans-serif';cx.textAlign='left';cx.textBaseline='bottom';cx.fillText((sp>=0?'Üstten':'Alttan')+' görünüm · kuyular arası tahmindir',12,r.height-10);
+}
+function loop(t){if(!auto)return;if(last)yaw-=(t-last)*0.0004;last=t;draw();requestAnimationFrame(loop)}
+const bo=document.getElementById('bo');
+function setAuto(v){auto=v;bo.classList.toggle('on',v);last=0;if(v)requestAnimationFrame(loop)}
+let dr=null;
+cv.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY};setAuto(false);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!dr)return;yaw-=(e.clientX-dr.x)*0.01;pit=Math.max(-1.45,Math.min(1.45,pit+(e.clientY-dr.y)*0.008));dr={x:e.clientX,y:e.clientY};draw()});
+cv.addEventListener('pointerup',()=>dr=null);cv.addEventListener('pointercancel',()=>dr=null);
+document.getElementById('ex').addEventListener('input',e=>{ex=+e.target.value;document.getElementById('exo').textContent='×'+String(ex).replace('.',',');draw()});
+bo.addEventListener('click',()=>setAuto(!auto));
+const bn=document.getElementById('bn');bn.addEventListener('click',()=>{showN=!showN;bn.classList.toggle('on',showN);draw()});
+document.getElementById('bu').addEventListener('click',()=>{pit=1.35;draw()});
+document.getElementById('ba').addEventListener('click',()=>{pit=-0.6;draw()});
+document.getElementById('br').addEventListener('click',()=>{yaw=-0.6;pit=0.45;setAuto(false);draw()});
+document.getElementById('bf').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}});
+document.getElementById('lg').innerHTML=L.map(l=>'<span><i style="background:'+l.c+'"></i>'+l.n+'</span>').join('')+'<span><i style="background:none;color:#185FA5;width:auto">▼</i>YASS</span><span><i style="background:#97C459;border-radius:50%"></i>SPT N (açık→koyu, R = refü)</span>';
+const ro=new ResizeObserver(draw);ro.observe(cv);draw();
+}
+</script>
+</body>
+</html>

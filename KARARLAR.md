@@ -222,7 +222,11 @@ Kuyu ve proje bazında uyarılar:
 9. **"Yaklaşık kot"** önerisi Harun'un cevabını bekliyor.
 10. **App Store / satış** planı.
 11. Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları).
-12. **3B kesit (fikir, 02.12.2026 — bekletiliyor):** 3+ kuyu üçgen/çokgen dizilince tabaka yüzeyleri üçgen düzlemlerle; seçenekler çit diyagramı veya parmakla döndürülen üçgen blok. Harun: "raporda işe yaramaz ama uygulama için şov olur"; şimdilik yapılmayacak. Yapılırsa rapor 2B kesitte kalır, 3B sadece ekranda (Analiz tarafı). Aradaki yüzeyler tahmindir notu konur.
+12. **3B kesit (fikir, 02.12.2026 — hazır deneme var, uygulamaya EKLENMEDİ; Harun: "çok güzel oldu ama daha eklemeyelim, hazırda dursun").**
+   - Deneme sayfası: `ornekler/3b-kesit-ornek.html` (claude.ai artifact: https://claude.ai/artifact/6Rg8UsgoFe1V7eyUxM7om5), 4 kuyu örnek veriyle.
+   - Kararlaşanlar [H]: 2 kuyu → sadece 2B; 3+ kuyu ve kuyular alan oluşturuyorsa kesit ekranında **2B | 3B** düğmesi (otomatik geçiş YOK, 2B rapor kesiti kaybolmaz; düz hatta dizili kuyularda 3B gösterilmez). Kuyular gerçek koordinatlarında (TM3) durur; konumu olmayan kuyu dışarıda kalır + uyarı. Aradaki yüzeyler üçgenlemeyle (4+ kuyuda otomatik).
+   - Görünüm [H]: **katı "kek dilimi"** — saydam değil. Üstten bitkisel toprak (en üst birim), alttan en alttaki litoloji, yanlar 2B kesitteki gibi tabaka tabaka dolu; arkadaki yüzler/kuyular gizli. Parmakla sağa çekince blok sağa döner (ilk denemede ters idi, düzeltildi); yukarı-aşağı bakış açısı. Düşey abartı, N değerleri aç/kapa, Üstten/Alttan/Başa al, Otomatik döndür, kuzey oku, YASS.
+   - Uygulamaya eklenince: yanlarda düz renk yerine JMO litoloji desenleri; mühendis açıyı seçip **"Görüntüyü Kaydet"** (beyaz zemin, yüksek çözünürlük, lejant, K oku) ile rapora koyar. "Kuyular arası tahmindir" notu kalır.
 13. **Yedek Al notu (fikir, bekletiliyor):** düğme altına "Açılan menüden Dosyalara Kaydet → iCloud Drive" yazısı. Harun: şimdi yapmayalım. (Paylaşma ekranındaki "kod" görünümü JSON yedek dosyasının içeriğidir.)
 
 ## 21. Değişiklik geçmişi (özet)
