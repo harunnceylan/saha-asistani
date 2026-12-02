@@ -222,6 +222,8 @@ Kuyu ve proje bazında uyarılar:
 9. **"Yaklaşık kot"** önerisi Harun'un cevabını bekliyor.
 10. **App Store / satış** planı.
 11. Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları).
+12. **3B kesit (fikir, 02.12.2026 — bekletiliyor):** 3+ kuyu üçgen/çokgen dizilince tabaka yüzeyleri üçgen düzlemlerle; seçenekler çit diyagramı veya parmakla döndürülen üçgen blok. Harun: "raporda işe yaramaz ama uygulama için şov olur"; şimdilik yapılmayacak. Yapılırsa rapor 2B kesitte kalır, 3B sadece ekranda (Analiz tarafı). Aradaki yüzeyler tahmindir notu konur.
+13. **Yedek Al notu (fikir, bekletiliyor):** düğme altına "Açılan menüden Dosyalara Kaydet → iCloud Drive" yazısı. Harun: şimdi yapmayalım. (Paylaşma ekranındaki "kod" görünümü JSON yedek dosyasının içeriğidir.)
 
 ## 21. Değişiklik geçmişi (özet)
 
