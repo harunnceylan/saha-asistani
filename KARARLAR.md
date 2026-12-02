@@ -72,7 +72,9 @@
 - **Darbe girişi:** N1, N2, N3 (15'er cm). **N = N2 + N3.** Darbe eksikse "Yine de eklensin mi?" onayı; sonradan satırdaki ✏️ ile düzenlenir.
 - **Refü:** İşaretlenir, penetrasyon (cm) girilir → gösterim `R 50/x cm`; **hesapta N = 50** alınır.
 - **Zemin tipi:** Her SPT ve UD satırına serbest metin "Zemin tipi" girilebilir (hesaplarda zemin cinsini belirlemede kullanılır).
-- **Silme onaylı [H]**; listelerde **son 2 kayıt görünür**, öncekiler açılır-kapanır.
+- **Silme onaylı [H]**.
+- **Numune listeleri (SPT, UD, litoloji, karot) — Saha görünümünde sadece bir önceki kayıt + giriş formu görünür (ekranda iki şey) [H, 2 Aralık 2026].** Daha eskiler "Önceki n kaydı göster" ile açılır, "Önceki kayıtları gizle" ile kapanır. Ofis görünümünde bütün kayıtlar açık. Gerekçe: arazide ekranda sadece o an yapılacak iş ve kontrol için son kayıt kalsın.
+  - *Önceki karar (2 Aralık 2026'ya kadar):* her iki görünümde son 2 kayıt görünür, öncekiler açılır-kapanır.
 - **SPT tablosu [H]:** Her kuyu için rapora eklenebilecek tablo (Ofis).
 - **Şahmerdan zorunlu olarak otomatik [H]** → CE varsayılanı 0,90 (bkz. §13).
 
@@ -185,7 +187,7 @@ Kuyu ve proje bazında uyarılar:
 
 - Arazi için **büyük butonlar ve alanlar** [H]; Yeni Proje / Yeni SK düğmesi iPhone'da kaymayan sabit konumda.
 - Jeoloji çekici simgesi; kamyon üstü sondaj makinesi (burgu ve pasa) animasyonlu açılış ekranı; ana ekranda özet paneli; simgeli paneller.
-- Numune listelerinde son 2 kayıt görünür (§6).
+- Numune listelerinde Saha'da sadece son kayıt + form görünür, Ofis'te hepsi (§6).
 - Silme işlemleri hep onaylı.
 
 ## 19. Bilinçli olarak YAPILMAYANLAR / geri alınanlar

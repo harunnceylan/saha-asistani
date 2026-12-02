@@ -3561,6 +3561,7 @@
     document.body.classList.toggle('mode-saha', viewMode === 'saha');
     document.body.classList.toggle('mode-ofis', viewMode === 'ofis');
     document.querySelectorAll('.mode-switch button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === viewMode); });
+    if (typeof COLLAPSIBLE !== 'undefined') COLLAPSIBLE.forEach(function (id) { var l = document.getElementById(id); if (l) applyCollapse(l); });
   }
   function modeSwitch() {
     return '<div class="mode-switch no-print">' +
@@ -4064,14 +4065,16 @@
 
   // ---------- Render + olay bağlama ----------
   // Uzun numune listeleri: sadece son 2 kayıt görünür, öncekiler açılır-kapanır.
-  var LIST_KEEP = 2, expandedLists = {};
+  // Saha görünümünde sadece son kayıt açık kalır (form + bir önceki kayıt); Ofis'te hepsi açık.
+  var LIST_KEEP_SAHA = 1, expandedLists = {};
+  function listKeep() { return viewMode === 'saha' ? LIST_KEEP_SAHA : Infinity; }
   var COLLAPSIBLE = ['readings-list', 'ud-list', 'litoloji-list', 'karot-list'];
   function listKey(id) { return (state.selectedBoreholeId || '') + ':' + id; }
   function applyCollapse(list) {
     var rows = Array.prototype.filter.call(list.children, function (c) { return c.classList.contains('reading-row'); });
     var old = list.querySelector(':scope > .list-toggle'); if (old) old.remove();
     rows.forEach(function (r) { r.classList.remove('collapsed-row'); });
-    var hidden = rows.length - LIST_KEEP;
+    var hidden = rows.length - listKeep();
     if (hidden <= 0) return;
     var open = !!expandedLists[listKey(list.id)];
     if (!open) rows.slice(0, hidden).forEach(function (r) { r.classList.add('collapsed-row'); });
