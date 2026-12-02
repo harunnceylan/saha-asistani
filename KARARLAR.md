@@ -208,6 +208,8 @@ Kuyu ve proje bazında uyarılar:
 | GPS'ten kot | Yok [T] | Telefon düşeyde yetersiz; elle girilir |
 | SPT cihazı ↔ uygulama entegrasyonu | Ertelendi [H] | Önce cihaz geliştirilecek (QR / Bluetooth sonra) |
 
+- **Gerçek topoğrafya (uydu yükseklik verisi / haritacı alımı) 3B kesite eklenmeyecek [H, 02.12.2026]:** "gereksiz detay". Yüzey ölçülmüş kuyu kotlarından geçer; tekrar önerme.
+
 ## 20. Açık işler ve doğrulanması gerekenler
 
 1. **Saha denemesi yapılmadı** — en önemli eksik.
