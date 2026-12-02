@@ -3,6 +3,9 @@
 Sahibi: Harun Ceylan (jeoloji mühendisi, zemin etüdü). Yazılımcı değil; bütün yazılım işini Claude yapıyor. Türkçe konuşulur.
 Ürün mantığı: "Arazideki adam için arayüz çok pratik, ofistekine çok fazla işlenmiş veri." → Saha / Ofis görünümü.
 
+## ÖNCE OKU: `KARARLAR.md`
+Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar defterinde. Bir şeyi değiştirmeden önce ilgili bölümü oku; orada yazan bir kararı bilmeden geri alma. Her değişiklikten sonra defteri güncelle (karar değişirse eskisini "Önceki karar" olarak tarihle bırak). Harun "unuttun" derse önce orada ara.
+
 ## Nerede ne var
 - Canlı uygulama (iPhone PWA): https://harunnceylan.github.io/saha-asistani/  (GitHub Pages; netlify Türkiye'de engelli)
 - Android APK: https://harunnceylan.github.io/saha-asistani/SahaAsistani.apk (her sürümde aynı ada konur)
@@ -12,13 +15,14 @@ Sahibi: Harun Ceylan (jeoloji mühendisi, zemin etüdü). Yazılımcı değil; b
 - `android/` — WebView sarmalayıcısı (MainActivity.java, `window.SahaNative` köprüsü), apktool projesi, `BUILD.md` derleme adımları
 - İmza anahtarı `saha-asistani.keystore` (alias `saha`) depoda YOK; Harun'da. Kaybolursa APK güncellemesi üstüne kurulamaz.
 - Son APK: android/proj/apktool.yml içindeki sürüme bak (1 Aralık: 1.34)
-- 2 Aralık: başka bir sohbette jeolojik kesit (kuyular arası, SPT N renkleri, Rapor/Analiz görünümü) eklendi
+- 2 Aralık: jeolojik kesit (kuyular arası, SPT N renkleri, Rapor/Analiz görünümü) eklendi; ayrıntılar KARARLAR.md §17
 
 ## Yayın akışı
 1. index.html düzenle → Playwright ile dene (Chromium kurulu)
 2. sw.js sürümünü artır
 3. APK: www → proj/assets/www (sw.js hariç), apktool.yml versionCode/versionName artır, apktool b, uber-apk-signer ile imzala
-4. index.html, sw.js, SahaAsistani.apk, android/proj/apktool.yml → commit + push (main)
+4. KARARLAR.md'yi güncelle
+5. index.html, sw.js, KARARLAR.md, SahaAsistani.apk, android/proj/apktool.yml → commit + push (main)
 
 ## Hesap yöntemleri (raporlarla doğrulandı)
 - SPT (TBDY 2018 EK 16B): σ'vo = γ·(z+0,45), su altında γ'; CN = min(1,70; 9,78·√(1/σ'vo)); CR: <4 m 0,75 · <6 0,85 · <10 0,95 · ≥10 1,0; N60 = N·CE·CR·CB·CS; N1,60 = CN·N60

@@ -1,0 +1,229 @@
+# Saha Asistanı — Karar Defteri
+
+> **Bu belge nedir?** Saha Asistanı'nın bugünkü halini şekillendiren bütün tasarım kararlarının, **gerekçeleriyle** birlikte tek kaydı.
+> Kod "ne yapıldığını" gösterir; bu defter "**neden böyle yapıldığını**" saklar.
+>
+> **Kurallar (her sohbet, her değişiklikte):**
+> 1. Uygulamada bir şey değiştirmeden önce ilgili bölümü oku. Burada yazan bir kararı **bilmeden geri alma**.
+> 2. Bir karar değişirse eskisini silme: `Önceki karar` olarak tarihle bırak, yenisini ve nedenini yaz.
+> 3. Her yeni özellik / değişiklik sonunda bu defter güncellenir ve kodla birlikte gönderilir.
+> 4. Harun "bunu unuttun" derse önce burada ara; yoksa kodda ve değişiklik geçmişinde (`git log`) bul, sonra buraya ekle.
+>
+> Kaynaklar: kod (`index.html`, `sw.js`, `android/`), değişiklik geçmişi (29.11–02.12.2026), `CLAUDE.md`, Harun'un sohbetlerde söyledikleri.
+> İlk derleme: 02.12.2026. Etiketler: **[H]** = Harun'un açık isteği/kararı · **[T]** = teknik zorunluluk · **[Ö]** = Claude'un önerisi, Harun onayladı.
+
+---
+
+## 1. Ürünün amacı ve felsefesi
+
+- **Ana fikir [H]:** "Arkada çok iş yapılsın; arazideki eleman için arayüz çok pratik olsun; ofisteki mühendise çok fazla işlenmiş veri verilsin."
+- **Tek uygulama [H]:** Hesaplama aracı, dijital sondaj logu ve proje takibi ayrı uygulamalar değil, **hepsi bir arada**.
+- **Kullanıcılar [H]:** Sahada sondajdaki **yardımcı elemana bir telefon veriliyor**; videoyu o çekiyor, verileri o giriyor. Mühendis yanına gelince aynı telefonda Ofis görünümüne geçip detayları görüyor. Rapor ofiste yazılıyor.
+- **Sondaj ve jeofizik başka ekipte [H]:** Bu yüzden uygulama sondaj/jeofizik iş takibi yapmaz; numune ve rapor odaklıdır.
+- **Saha videosu kritik [H]:** Mevzuat gereği her SPT'de video çekiliyor; geri dönüşü yok → **video kaydında hata olmamalı**.
+- **Türkiye uygulaması [H]:** Hesaplar Türkiye'de kullanılan, laboratuvar sonuçlarına dayalı yöntemlerle (TBDY 2018, firma raporlarındaki Meyerhof uygulaması) yapılır. Log JMO şablonuna uyar (herkes bu şablonu kullanmak zorunda).
+- **Ticari hedef [H]:** Uygulamayı **satmayı** planlıyor; App Store'a eklemeyi düşünüyor.
+
+## 2. Platform, dağıtım, kurulum
+
+- **Claude hesabı olmadan çalışmalı [H]:** İki seçenekten (paylaşımlı/senkron veri ↔ herkeste çalışan ama veri cihazda kalan) **ikincisi seçildi** → bağımsız HTML + tarayıcı hafızası (localStorage).
+- **Tek dosya `index.html` [T]:** Uygulamanın tamamı tek dosyada (IIFE içinde, string birleştirmeli `render()`).
+- **iPhone sorunu [T]:** WhatsApp'tan gönderilen HTML dosyası iPhone'da boş açılıyordu (iOS yerel HTML'de JavaScript'i engelliyor) → **PWA'ya** geçildi (ana ekrana eklenir, çevrimdışı çalışır).
+- **Barındırma:** Önce Netlify (`saha-asistani.netlify.app`) → telefondan açılmadı ("bağlantı kesildi"; netlify Türkiye'de sorunlu) → Netlify projeleri karışıklık olmasın diye **silindi [H]** → **GitHub Pages** (`https://harunnceylan.github.io/saha-asistani/`, depo `harunnceylan/saha-asistani`, Public [H]).
+- **Apple Developer hesabı [H]:** Şimdilik para ödenmeyecek. iPhone'da PWA kullanılıyor. Harun iPhone'da da "Android'deki gibi gerçek uygulama" istiyor; bu, App Store aşamasına kaldı.
+- **Android APK:** Web uygulamasını içinde taşıyan WebView sarmalayıcısı (`android/`, `window.SahaNative` köprüsü: video/foto kaydı, dosya kaydetme, sessiz yedek, yazdırma, GPS). Paket `com.bilgezemin.sahaasistani`. İndirme: `.../SahaAsistani.apk`.
+  - **İmza anahtarı (`saha-asistani.keystore`, alias `saha`) depoda YOK, Harun'da [T].** Kaybolursa yeni APK eski kurulumun üstüne yüklenemez.
+  - **APK her web güncellemesini otomatik almaz [T]:** İçindeki kopya güncellenmek için yeniden derlenmelidir. (02.12 itibarıyla APK 1.34, kesit özellikleri APK'da yok.)
+- **Servis çalışanı (`sw.js`) [T]:** Önce ağ, ağ yoksa önbellek. **Her yayında `CACHE_NAME` sürümü artırılır.** 02.12: HTTP önbelleği atlanıyor (`cache: 'no-cache'`), çünkü GitHub Pages ~10 dk önbellek yüzünden telefonda eski sürüm açılıyordu.
+- **Yayın akışı:** `CLAUDE.md` → "Yayın akışı".
+
+## 3. Veri, kayıt ve yedek
+
+- **Yapı [H]:** Proje → sondaj kuyusu → numune (üç seviye). Bir projede derinlikleri farklı onlarca kuyu olabilir.
+- **localStorage anahtarları:** `saha-asistani-data` (veri), `-meta` (son değişiklik/yedek zamanı), `-kopyalar` (günlük kopyalar), `-mode` (Saha/Ofis), `-wa` (WhatsApp numarası).
+- **Numuneler her zaman derinlik sırasında tutulur** (SPT, UD, litoloji, karot); sonradan araya eklenen doğru yere girer.
+- **Günlük iç kopya:** Her gün bir kopya, **son 7 gün**; aynı gün içinde en fazla 10 dakikada bir güncellenir. Ofis görünümünden geri dönülebilir.
+- **Silme / içe aktarma öncesi kopya:** Proje, kuyu silmede ve yedekten geri yüklemede önce telefonda kopya saklanır, onay sorulur.
+- **Yedek uyarısı:** Son yedekten sonra değişiklik varsa "Yedek alınmamış değişiklik var" bandı çıkar.
+- **Android:** `Download/SahaAsistani/Yedek/saha-yedek-YYYY-AA-GG.json` dosyasına sessiz otomatik yedek (aynı gün üzerine yazar).
+- **Bilinen risk [açık]:** Veri sadece telefonda; telefon kaybolursa ve yedek dışarı alınmadıysa veri gider. Sunucuya otomatik yedek yok.
+
+## 4. Saha / Ofis görünümü
+
+- **[H]** Arazideki eleman **Saha**, mühendis **Ofis** görünümünü seçer; aynı telefonda geçiş yapılır. Saha butonu yeşil, iki görünümün arka plan rengi farklı.
+- **Saha'da gizli olanlar (ofis-only):** hesap sonuçları ve düzeltmeler (N60, N1,60), proje ayarları, temel genişliği B / Df, kalite kontrol paneli, SPT tablosu, sondaj logu, laboratuvar, TBDY/sıvılaşma panelleri, Log Bilgileri (sondaj kotu dahil), WhatsApp ayarı, otomatik kopyalar, proje araçları (Litoloji Tablosu, Konum Planı, Kesit…), silme düğmeleri.
+- **Temel genişliği B:** Önce formda gizlenmesi istendi; sonra Ofis'te görünür yapıldı. Adı "Pabuç genişliği" **değil**, "**Temel genişliği B**" [H] (pabuç direk temellerinden kalma, genel kavram değil).
+
+## 5. Proje ve sondaj kuyusu
+
+- **Kuyu alanları [H]:** Proje/Direk No yerine **Ada, Parsel, SK** (sondaj kuyusu no). H466 projesinde Ada alanına direk numarası yazılır [H].
+- **Yeni kuyu [H]:** Ada/Parsel önceki kuyudan gelir (projedeki kuyular genelde aynı ada/parselde); **SK numarası otomatik artar** (SK-1 → SK-2). İlk kuyu SK-1.
+- **Yeni kuyu varsayılanları:** B = 3,5 m, Df = 2 m (Ofis'te değiştirilebilir). *(Hesap kontrolü yapılmadı — bkz. §20.)*
+- **Aşama durumu (Numune/Rapor) kaldırıldı [H]**; butonlar arazide basması kolay olacak şekilde **büyütüldü [H]**. (Daha önce jeofizik ve sondaj adımları durum takibinden çıkarılmış, sadece numune ve rapor bırakılmıştı [H].)
+- **Kuyu başlangıç tarihi [H]:** İlk numune (SPT/UD/karot) girildiğinde **otomatik** atanır; sonraki ölçümlerde **güncellenmez**. Kuyudaki bütün numuneler silinirse boşalır.
+- **Kuyu sonu [H]:** Metrajı operatör iş bitince kendisi girer; kuyu en alttaki **"Kuyuyu Bitir"** butonuyla bitirilir, bitişte tarih atanır, **sonradan değiştirilebilir**. "Kuyuyu yeniden aç" bitiş tarihini siler, verileri korur.
+  - *Önceki karar:* Metraj girilince bitiş tarihi otomatik atanıyordu → Harun istemedi, butona bağlandı.
+- **Formasyon alanı kaldırıldı [H]** (önce litoloji tablosu için her kuyuya elle girilen formasyon alanı istenmişti; sonra uygun olmadığı için tamamen kaldırıldı).
+- **Sondaj kotu [H]:** Otomatik bilinemez (telefon GPS'i düşeyde yetersiz) → **Ofis → kuyu → Log Bilgileri → "Sondaj kotu (m)"** alanına elle girilir. "Yaklaşık kot" önerisi Harun'un cevabını bekliyor.
+
+## 6. SPT
+
+- **Derinlik önerisi [H]:** Her 1,5 m'lik ızgarada otomatik dolar (son ölçüm + 1,5); **elle değiştirilebilir**, sadece pratiklik için. Öneri başka bir numunenin (UD 0,40 m, karot manevrası) içine düşerse o numunenin bittiği yere kayar (ör. 3,00 UD → 3,40 SPT).
+- **Darbe girişi:** N1, N2, N3 (15'er cm). **N = N2 + N3.** Darbe eksikse "Yine de eklensin mi?" onayı; sonradan satırdaki ✏️ ile düzenlenir.
+- **Refü:** İşaretlenir, penetrasyon (cm) girilir → gösterim `R 50/x cm`; **hesapta N = 50** alınır.
+- **Zemin tipi:** Her SPT ve UD satırına serbest metin "Zemin tipi" girilebilir (hesaplarda zemin cinsini belirlemede kullanılır).
+- **Silme onaylı [H]**; listelerde **son 2 kayıt görünür**, öncekiler açılır-kapanır.
+- **SPT tablosu [H]:** Her kuyu için rapora eklenebilecek tablo (Ofis).
+- **Şahmerdan zorunlu olarak otomatik [H]** → CE varsayılanı 0,90 (bkz. §13).
+
+### Video [H]
+- SPT formundaki **"Video Ekle"** butonu, o an girilen derinliğe göre videoyu **otomatik isimlendirir**. Sorun: telefonun kendi adlarıyla kaydedilen yüzlerce videoyu sonradan tek tek izleyip adlandırmak.
+- **Ad biçimi:** `Proje_SK_DERİNLİKm_SPT.uzantı` (ör. `H466_SK-2_4.50m_SPT.mp4`). Proje adı sonradan eklendi [H]. Uzantı orijinal dosyadan korunur (.mp4/.mov).
+- **Yarıda kalan video:** Aynı SPT için devamı çekilirse `_2`, `_3` parça numarası.
+- **Klasör (Android) [H]:** `Proje/SK` (ör. `H466/SK-2/`).
+- **Video uygulamada saklanmaz [T]:** Sadece doğru adla cihaza indirilir.
+- **Video sadece SPT için [H]** (UD'de gerekmez).
+- **Açık istek [H]:** Eleman Saha Asistanı'nı kullanmayabilir; videolar normal kamerayla çekilip eleman video başında sesle kuyu, derinlik ve deney türünü söyleyecek → PC'de bir klasördeki videoları **sese göre otomatik isimlendirip klasörlere ayıran** araç istendi (henüz yapılmadı).
+
+## 7. UD numunesi
+
+- **[H]** Sadece derinlik bilgisi (darbe/hesap yok); **video gerekmez**.
+- Öneri her 3 m; kuyu daha derine indiyse geriye dönük derinlik önerilmez (sıradaki numune derinliğinden önerilir). UD önce alınır, SPT +0,40'a kayar.
+
+## 8. Karot ve sandık
+
+- Manevra (başlangıç–bitiş), toplam/SCR/RQD uzunluğu → **TCR, SCR, RQD %**. RQD sınıfı: <25 Çok zayıf · <50 Zayıf · <75 Orta · <90 İyi · ≥90 Çok iyi.
+- Karot başlangıcı son numunenin bittiği yerden önerilir.
+- **Sandık fotoğrafı:** `Proje_SK_Sandik-n.jpg`. Ofis'te sandık fotoğrafından **yarı otomatik TCR/RQD** ölçümü (perspektif düzeltme, kırık/kayıp tespiti); çakışan manevra varsa onay sorulur.
+
+## 9. Litoloji
+
+- Derinlik aralığı + **serbest metin açıklama**. Zemin türü (log deseni, kesit, hesaplar için) açıklamadan çıkarılır (`jmoLith`).
+  - **İpucu [Ö]:** Ana zemini büyük harfle yazmak ("siltli KİL") türün doğru anlaşılmasını sağlar.
+- **Litoloji Tablosu [H]:** Projedeki tüm kuyuların litolojisini birleştiren tablo (formasyon sütunu kaldırıldı, bkz. §5).
+
+## 10. Yeraltı suyu (YASS)
+
+- İlk görülme, sondaj sonu, 24 saat sonra; ya da "rastlanmadı". Hesapta öncelik: **24 saat → sondaj sonu → ilk**.
+
+## 11. Konum, plan, KML
+
+- **"Şu Anki Konumu Al"** butonu; **±2 m doğruluğa kadar bekler** (en fazla 90 sn), anlık doğruluk gösterir; ulaşılamazsa en iyi sonucu kaydetmek için onay sorar. Var olan konumun üstüne yazmadan önce onay.
+- Koordinat dönüşümü: **ITRF96 TM3** (DOM = round(boylam/3)·3) ve **UTM**.
+- **Konum Planı:** Kuyuların planı (yeşil bitmiş, turuncu devam eden); kesit hatları mavi kesikli.
+- **KML** (Google Earth) dışa aktarma; koordinatı olmayan kuyular için uyarı.
+
+## 12. WhatsApp bildirimi
+
+- Mühendisin numarası proje sayfasında (Ofis). SPT, UD, litoloji ve karot manevrası için satırdaki **yeşil simgeyle** hazır mesaj açılır; eleman sadece "Gönder"e basar. Örnek: `Proje · SK-1 · 1.50 m SPT: 5-6-9 (N=15)`.
+- **Otomatik açılma varsayılan KAPALI** (istenirse açılır).
+
+## 13. Hesap yöntemleri
+
+> Ayrıntılı formüller `CLAUDE.md` → "Hesap yöntemleri". Burada **kararlar ve gerekçeler**:
+
+- **SPT düzeltmeleri (TBDY 2018 EK 16B):** N60 = N·CE·CR·CB·CS; N1,60 = CN·N60; CN = min(1,70; 9,78·√(1/σ'vo)); σ'vo deney bitiş derinliğinde (z + 0,45), YASS altında γ′.
+  - **CE = 0,90 [H]** — TBDY Tablo 16B.1 otomatik tokmak alt sınırı; projede değiştirilebilir. *Önceki karar: 0,75.*
+  - CR (tij boyu): <4 m 0,75 · <6 0,85 · <10 0,95 · ≥10 1,0 (raporlardaki uygulama).
+  - CB (kuyu çapı): ≤115 mm 1,00 · ≤150 1,05 · >150 1,15. CS = 1,0. Varsayılan çap 100 mm.
+  - γ: laboratuvar ortalaması varsa o, yoksa proje ayarı (varsayılan 18 kN/m³).
+- **Meyerhof taşıma gücü (firma raporlarındaki uygulama) [H]:** qa = 8·N_ort·((B+0,3)/B)²·Kd; B ≤ 1,2 m → 12·N_ort·Kd.
+  - **N_ort temel altındaki SPT'lerden [H]** (varsayılan "Df ve aşağısı"; seçenekler: Df…Df+2B, tümü, elle). N_ort tam sayıya yuvarlanır (raporlardaki gibi).
+  - Kd varsayılan 1 (raporlardaki uygulama); istenirse 1 + 0,33·Df/B ≤ 1,33.
+  - Tasarım değeri 0,5 kg/cm² adımla aşağı yuvarlanır (elle girilebilir). Ks = tasarım × 400 × 3.
+  - **Sınıf adı verilmez [kod]:** Sonuçta yalnızca renk ayrımı var; "zayıf/orta/iyi" gibi ad yok (standart bir sınıflama olmadığı için).
+- **TBDY Denk. 16.8 taşıma gücü:** qt = qk/1,4. Kohezyonlu → cu (lab UU; yoksa 5·N60, Stroud). Kohezyonsuz → φ′ (lab kesme kutusu; yoksa √(20·N1,60)+20, Hatanaka-Uchida). Parametre bölgesi Df…Df+B (boşsa Df+2B).
+  - **[H] Lab sonucu yoksa SPT'den tahmin edilir ve "lab sonucu yok, SPT ile hesaplandı" uyarısı gösterilir**; lab sonucu gelince kendiliğinden lab değeriyle hesaplanır.
+- **Zemin sınıfı (TBDY Tablo 16.1):** ZA > 1500 m/s · ZB 760–1500 · ZC 360–760 · ZD 180–360 · ZE < 180; (Vs)30/(N60)30/(cu)30 **temel alt kotundan** (16.4.2). ZE/ZF uyarıları (PI, w, cu, turba, yumuşak kil kalınlıkları).
+- **Sıvılaşma (TBDY EK 16B):** Su altı, ≤ 20 m, kum/silt (PI<12), N1,60<30; FS = τR/τdeprem ≥ 1,10. SDS ve Mw projeden (Mw varsayılan 7,5). Sıvılaşan kuyu varsa ZF uyarısı.
+- **Laboratuvar:** TS 1500 / USCS sınıfı, PI, Ic, LI, Cc (Terzaghi-Peck). Lab PDF içe aktarma bekliyor (bkz. §20).
+
+## 14. Kalite kontrol (Ofis, otomatik)
+
+Kuyu ve proje bazında uyarılar:
+- SK no / koordinat yok.
+- Aynı/çakışan derinlikte iki SPT (⛔); SPT ile UD/karot çakışması — **aynı derinlikten iki numune alınamaz** (⛔).
+- Darbe sayısı eksik (⛔); refü penetrasyonu yok; SPT video kaydı yok.
+- **Her 1,5 m'lik manevrada numune kuralı:** SPT+UD+karot birlikte değerlendirilir; 1,55 m'den uzun numunesiz ilerleme uyarı (kuyu sonu dahil).
+- Sondaj derinliği yetersiz olabilir (TBDY EK 16A.1.4: Df + 1,5·B; sağlam tabakaya 3 m girildiyse uygun). Sığ YASS + gevşek iri daneli zemin → 20 m kuralı uyarısı.
+- Litoloji yok / boşluk / çakışma / açıklama boş / kuyu sonuna kadar girilmemiş.
+- Karot TCR/RQD girilmemiş; YASS bilgisi yok; lab: bitiş < başlangıç, PI > 50, cu < 25.
+
+## 15. Sondaj logu
+
+- **[H] JMO "Zemin ve Temel Etüt Raporu" EK-5 log formatı**, EK-6 zemin simgeleri; **15 m/sayfa**; UD ve karot ayrı şeritlerde, numaralı; kaya özellikleri (ayrışma, dayanım); telefonda yana kaydırma; PDF olarak yazdırılır.
+- Log başlık bilgileri: proje (mahalle vb.) ve kuyu (sondaj kotu, muhafaza borusu…) "Log Bilgileri" panellerinde (Ofis).
+
+## 16. Çıktılar
+
+- SPT tablosu, Litoloji tablosu, Laboratuvar tablosu, sondaj logu, kesit → yazdır / PDF.
+- **Excel** (proje çalışma kitabı), **KML**, **JSON yedek**.
+
+## 17. Jeolojik kesit (02.12.2026)
+
+- **Amaç [H]:** Projede 2+ kuyu varken kuyular arasında litolojik kesit. Ofis → proje → **Kesit**.
+- **Kuyu seçimi ve sıra:** Kuyulara dokunarak seçilir, oklarla sıralanır; eksikler (kot/konum/litoloji yok) işaretlenir.
+- **Kot:** Log Bilgileri'ndeki sondaj kotu. Eksikse uyarı + diğer kuyuların **ortalaması** kullanılır (hiçbirinde yoksa 0,00). *Önceki deneme:* eksik kota 0 vermek kesiti bozduğu için değiştirildi.
+- **Mesafe:** Kuyu koordinatlarından otomatik (TM3); elle girilebilir; ikisi de yoksa 10 m + uyarı.
+- **Katman bağlama [Ö→H]:** Aynı zemin türleri **sırayı bozmadan** otomatik bağlanır (en uzun ortak alt dizi); "Tanımsız" türler otomatik bağlanmaz. **Son karar mühendisin:** "Katman bağlantılarını düzenle" ile her bağlantı değiştirilir/kaldırılır; çapraz bağlantıya izin yok; "Otomatik bağlantıya dön".
+- **Eşleşmeyen katmanlar** kama şeklinde biter (karşı kuyunun sınırında). Son bağlantıdan sonraki birimler bağlanmaz, "?" konur. Kesit notu: "Kuyular arası sınırlar enterpolasyondur".
+- **Düşey abartma:** otomatik ya da 1×…100×. Çok uzun kesitlerde yatay ölçek daraltılıp ortalanır.
+- **Arazi yüzeyi [H]:** "Dümdüz değil, abartmadan eğimli" → kuyular arası **şematik hafif dalga** (uçlarda kuyu kotuna oturur, her çizimde aynı). Açıkken nota "arazi yüzeyi şematiktir" eklenir; kapatılabilir.
+- **SPT gösterimi [H]:**
+  - N etiketleri **açık yeşilden (0) koyuya (50+)** renk derecelendirmeli; refü 50+ rengi; lejantta renk çubuğu.
+  - Kuyular arası **N çizgileri**: aynı derinlik (±0,8 m) eşlenir, renk bir uçtan diğerine geçer. Eşleşme **derinliğe** göre (kota göre değil).
+  - Kuyu yanında **dikey N şeridi**: aynı katmanda deneyler arası renk geçişi, **katman sınırında kesilir** [Ö→H]; ölçüm olmayan üst/alt boyanmaz.
+  - **Şeffaf N renk alanı** (kesitin tamamı, litoloji altından görünür): kuyu içinde katman sınırında kesik, kuyular arası aynı derinlikte geçiş, tek kuyuda veri varsa diğerine doğru solar; sadece çizilen katman alanında.
+- **Rapor / Analiz düğmesi [Ö→H]:** Rapor = litoloji + renkli N etiketleri + YASS, düz yüzey. Analiz = N renk alanı + N şeridi, şematik yüzey. Yeni kesitler Rapor ile başlar; ayarlar tek tek de değiştirilebilir ("Özel ayar"). *Harun'un notu: "olmasa da olurdu" — kaldırılabilir, şimdilik duruyor.*
+- Kesitler projede kayıtlı (A-A', B-B'…); Konum Planı'nda hat olarak görünür; A4 yatay yazdırma.
+- **Bilinen sınırlamalar:** Renk alanı katmanları değil derinliği takip eder (katman boyunca enterpolasyon iyileştirmesi önerildi, yapılmadı). Otomatik bağlama bazen dik geometri üretebilir → mühendis kontrol etmeli.
+
+## 18. Arayüz kararları
+
+- Arazi için **büyük butonlar ve alanlar** [H]; Yeni Proje / Yeni SK düğmesi iPhone'da kaymayan sabit konumda.
+- Jeoloji çekici simgesi; kamyon üstü sondaj makinesi (burgu ve pasa) animasyonlu açılış ekranı; ana ekranda özet paneli; simgeli paneller.
+- Numune listelerinde son 2 kayıt görünür (§6).
+- Silme işlemleri hep onaylı.
+
+## 19. Bilinçli olarak YAPILMAYANLAR / geri alınanlar
+
+| Konu | Karar | Neden |
+|---|---|---|
+| Formasyon alanı | Kaldırıldı [H] | Harun'a göre uygun olmadı |
+| Aşama durumu (Numune/Rapor) | Kaldırıldı [H] | Sahada gereksiz kalabalık |
+| Jeofizik/sondaj iş takibi | Yok [H] | Başka ekip yürütüyor |
+| Taşıma gücü sınıf adı (zayıf/orta/iyi) | Uygulamada yok | Standart bir sınıflama değil |
+| Bitiş tarihinin metrajla otomatik atanması | Kaldırıldı [H] | Kuyuyu Bitir butonuna bağlandı |
+| "Pabuç genişliği" adı | Kullanılmaz [H] | "Temel genişliği B" |
+| Netlify | Bırakıldı [H] | Telefonda açılmadı; GitHub Pages'e geçildi |
+| Apple Developer hesabı | Şimdilik yok [H] | Maliyet; PWA ile idare |
+| WhatsApp otomatik açılma | Varsayılan kapalı | Elemanı rahatsız etmesin |
+| Videoyu uygulamada saklamak | Yok [T] | Sadece doğru adla cihaza indirilir |
+| GPS'ten kot | Yok [T] | Telefon düşeyde yetersiz; elle girilir |
+| SPT cihazı ↔ uygulama entegrasyonu | Ertelendi [H] | Önce cihaz geliştirilecek (QR / Bluetooth sonra) |
+
+## 20. Açık işler ve doğrulanması gerekenler
+
+1. **Saha denemesi yapılmadı** — en önemli eksik.
+2. **Hesaplar mühendislik kontrolünden geçmedi:** gizli varsayılanlar (B = 3,5 m, Df = 2 m), N düzeltmeleri, sınıf sınırları eski raporlarla (ör. H466) karşılaştırılmalı.
+   - ⚠️ **Tutarlılık sorusu:** H466 çalışmasında Meyerhof `qa = N/0,08·((B+0,3)/B)²` (≈ 12,5·N) ve "Df'ye en yakın SPT'nin N30'u" olarak geçmişti; uygulamada `8·N_ort` ve "temel altı SPT ortalaması" var (firma raporlarından ve Harun'un sonraki isteğinden). Hangisinin geçerli olduğu Harun'la teyit edilmeli.
+   - H466'da kullanılan sınıf eşikleri (0–1,5 zayıf, 1,5–3 orta, ≥3 iyi kg/cm²) uygulamada yok (bkz. §19).
+3. **Veri yedeği:** sunucuya otomatik yedek yok (§3).
+4. **APK güncel değil** (kesit yok); yeniden derleme için imza anahtarı + şifre gerekli.
+5. **Laboratuvar PDF içe aktarma:** Harun'dan seçilebilir yazılı örnek PDF bekleniyor.
+6. **Oturma hesabı:** örnek rapor bekleniyor.
+7. **14 Aralık:** kod düzenlemesi (modüller, otomatik testler, veri sürümü/göç, imza anahtarını güçlü şifreyle yenileme, deponun açık/kapalı kararı, belgeler/Issues) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
+8. **Videoları sese göre isimlendirme aracı** (PC) — istendi, yapılmadı (§6).
+9. **"Yaklaşık kot"** önerisi Harun'un cevabını bekliyor.
+10. **App Store / satış** planı.
+11. Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları).
+
+## 21. Değişiklik geçmişi (özet)
+
+| Tarih | Ne değişti |
+|---|---|
+| (GitHub öncesi) | Tek HTML → PWA; Netlify; proje→kuyu→numune; Ada/Parsel/SK; video isimlendirme; UD; litoloji tablosu; Saha/Ofis; 1,5 m derinlik önerisi |
+| 29.11 | GitHub Pages; video adına proje adı, Android klasörleri; Kuyuyu Bitir; Ada/Parsel kalıtımı, SK artışı; açılış animasyonu |
+| 30.11 | Aşama durumu kaldırıldı, büyük butonlar; GPS (±2 m); refü, YASS, karot, sandık fotoğrafı; N60/N1,60; koordinat dönüşümü, plan; sondaj logu (JMO EK-5); Excel, KML; Saha/Ofis + kalite kontrol; otomatik yedek ve günlük kopyalar; TBDY SPT, laboratuvar, TS 1500, zemin sınıfı, Meyerhof; N_ort temel altı; WhatsApp; video parça numarası; APK 1.27 |
+| 01.12 | TBDY ZA 1500, (X)30 temel altından, Denk. 16.8; **CE 0,90**; Android kaynakları; sıvılaşma, sondaj derinliği, ZE/ZF; 1,5 m numune kuralı, çakışma kontrolü; SPT düzenleme, boş darbe uyarısı; sabit Yeni Proje/SK düğmesi; APK 1.34 |
+| 02.12 | Jeolojik kesit ve SPT renk gösterimleri; şematik arazi yüzeyi; Rapor/Analiz; servis çalışanı önbellek düzeltmesi; `CLAUDE.md` devam notu; bu karar defteri |
