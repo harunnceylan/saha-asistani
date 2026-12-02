@@ -35,6 +35,7 @@
   - **İmza anahtarı (`saha-asistani.keystore`, alias `saha`) depoda YOK, Harun'da [T].** Kaybolursa yeni APK eski kurulumun üstüne yüklenemez.
   - **APK her web güncellemesini otomatik almaz [T]:** İçindeki kopya güncellenmek için yeniden derlenmelidir. (02.12 itibarıyla APK 1.34, kesit özellikleri APK'da yok.)
 - **Servis çalışanı (`sw.js`) [T]:** Önce ağ, ağ yoksa önbellek. **Her yayında `CACHE_NAME` sürümü artırılır.** 02.12: HTTP önbelleği atlanıyor (`cache: 'no-cache'`), çünkü GitHub Pages ~10 dk önbellek yüzünden telefonda eski sürüm açılıyordu.
+- **Sahada Android zorunlu [H, 03.12.2026]:** Satışta "saha için Android şart" denecek. Gerekçe (Harun): Apple pahalı, sahada herkes Android kullanıyor, hafıza kartı avantajı (videolar karta). iPhone (PWA) ofis / Harun'un kendi kullanımı için devam eder. Saha'ya özel yerel (native) özellikler bundan sonra Android'e göre tasarlanır; iPhone'da aynı özellik yoksa sorun sayılmaz.
 - **Yayın akışı:** `CLAUDE.md` → "Yayın akışı".
 
 ## 3. Veri, kayıt ve yedek
@@ -85,6 +86,7 @@
 - **Klasör (Android) [H]:** `Proje/SK` (ör. `H466/SK-2/`).
 - **Video uygulamada saklanmaz [T]:** Sadece doğru adla cihaza indirilir.
 - **Video sadece SPT için [H]** (UD'de gerekmez).
+- **Planlandı — videonun başına sesli + yazılı giriş [H, 03.12.2026] (Android, YAPILMADI):** Uygulama deneyi bildiği için cümleyi kendisi kurar (ör. "5 Ada 3 Parsel, SK-1, 1,50 metre SPT deneyi"). Telefon kamerasıyla çekim bittikten sonra videonun başına 2–3 sn'lik giriş eklenir: Türkçe yapay ses (Android TextToSpeech) + aynı cümle ekranda yazılı kart. Kamera kalitesi korunur (uygulama içi kamera YOK). Sadece Android (APK); iPhone'da yok (tarayıcı video düzenleyemez) — kabul edildi, sahada Android zorunlu (§2). Gerekenler: imza anahtarı + şifre, gerçek Android telefonda deneme, derleme araçları (bu oturumda ağ kapalı). Telefonda Türkçe çevrimdışı ses paketi yoksa yazılı kart yine eklenir.
 - **Açık istek [H]:** Eleman Saha Asistanı'nı kullanmayabilir; videolar normal kamerayla çekilip eleman video başında sesle kuyu, derinlik ve deney türünü söyleyecek → PC'de bir klasördeki videoları **sese göre otomatik isimlendirip klasörlere ayıran** araç istendi (henüz yapılmadı).
 
 ## 7. UD numunesi
@@ -220,7 +222,8 @@ Kuyu ve proje bazında uyarılar:
 5. **Laboratuvar PDF içe aktarma:** Harun'dan seçilebilir yazılı örnek PDF bekleniyor.
 6. **Oturma hesabı:** örnek rapor bekleniyor.
 7. **14 Aralık:** kod düzenlemesi (modüller, otomatik testler, veri sürümü/göç, imza anahtarını güçlü şifreyle yenileme, deponun açık/kapalı kararı, belgeler/Issues) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
-8. **Videoları sese göre isimlendirme aracı** (PC) — istendi, yapılmadı (§6).
+8. **Videoları sese göre isimlendirme aracı** (PC) — istendi, yapılmadı (§6). Uygulamayla çekilenler için gerekmez; normal kamerayla çekilenler için hâlâ geçerli.
+   - **Video başına sesli + yazılı giriş (Android)** — planlandı, yapılmadı (§6).
 9. **"Yaklaşık kot"** önerisi Harun'un cevabını bekliyor.
 10. **App Store / satış** planı.
 11. Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları).

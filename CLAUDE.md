@@ -41,5 +41,7 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - Oturma hesabı: örnek rapor bekleniyor
 - 14 Aralık: kod düzenlemesi (modüller, otomatik testler, imza anahtarını güçlü şifreyle yenileme, depo açık/kapalı) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
 - GPS'ten kot: telefon düşeyde yetersiz (Android elipsoit yüksekliği); sondaj kotu elle giriliyor. "Yaklaşık kot" ekleme önerisi Harun'un cevabını bekliyor.
+- Sahada Android zorunlu (3 Aralık). Planlı: SPT videosunun başına yapay ses + yazılı kart (Android, KARARLAR §6) — anahtar + telefon denemesi gerekli.
+- 3B kesit denemesi `ornekler/` altında, uygulamaya eklenmedi (KARARLAR §20)
 - WhatsApp bildirimi: satırdaki yeşil simgeyle (otomatik açılma varsayılan kapalı)
 - Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları)
