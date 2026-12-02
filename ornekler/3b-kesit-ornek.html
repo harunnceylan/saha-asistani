@@ -60,10 +60,18 @@ const SW=[0,10,20,30,40,50],SC=['#EAF3DE','#C0DD97','#97C459','#639922','#3B6D11
 const hx=h=>[1,3,5].map(k=>parseInt(h.substr(k,2),16));
 const nc=n=>{n=Math.min(50,n);const i=Math.min(4,Math.floor(n/10)),t=(n-SW[i])/10,p=hx(SC[i]),q=hx(SC[i+1]);return 'rgb('+p.map((v,j)=>Math.round(v+(q[j]-v)*t)).join(',')+')'};
 const shade=(h,f)=>'rgb('+hx(h).map(v=>Math.min(255,Math.round(v*f))).join(',')+')';
+const NS=28,sm=t=>t*t*(3-2*t);
 function wall(A,B){
-  const mt=[0,1,2,3].map(j=>A.t[j]>0&&B.t[j]>0?(A.t[j]+B.t[j])/2:0),sum=mt.reduce((a,b)=>a+b,0),f=((A.d+B.d)/2)/sum;
-  const col=(k,t)=>{const r=[k];t.forEach(v=>r.push(r[r.length-1]-v));return r};
-  return {a:col(A.k,A.t),m:col((A.k+B.k)/2,mt.map(v=>v*f)),b:col(B.k,B.t)};
+  const rows=[];
+  for(let k=0;k<=NS;k++){const t=k/NS,st=sm(t);
+    const th=[0,1,2,3].map(j=>{const a=A.t[j],b=B.t[j];
+      if(a>0&&b>0)return a+(b-a)*st;
+      if(a>0){const u=Math.min(t/0.62,1);return a*(Math.cos(Math.PI*u)+1)/2}
+      if(b>0){const u=Math.min((1-t)/0.62,1);return b*(Math.cos(Math.PI*u)+1)/2}
+      return 0});
+    const tot=A.d+(B.d-A.d)*t,sum=th.reduce((x,y)=>x+y,0),f=tot/sum;
+    const r=[A.k+(B.k-A.k)*t];th.forEach(v=>r.push(r[r.length-1]-v*f));rows.push({t,r})}
+  return rows;
 }
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 let yaw=-0.6,pit=0.45,ex=2.5,showN=true,auto=false,last=0;
@@ -80,10 +88,10 @@ function draw(){
   for(let e=0;e<4;e++){const a=HULL[e],b=HULL[(e+1)%4],A=W[a],B=W[b];
     const nx=B.y-A.y,ny=-(B.x-A.x),len=Math.hypot(nx,ny),ny1=(nx*sy+ny*cy)/len;if(ny1*cp<=0.001)continue;
     vis[a]=vis[b]=true;const lit=0.72+0.28*ny1;
-    const g=wall(A,B),Mx=(A.x+B.x)/2,My=(A.y+B.y)/2;
-    for(let j=0;j<4;j++){if(A.t[j]<=0&&B.t[j]<=0)continue;poly([P(A.x,A.y,g.a[j],S,ox,oy),P(Mx,My,g.m[j],S,ox,oy),P(B.x,B.y,g.b[j],S,ox,oy),P(B.x,B.y,g.b[j+1],S,ox,oy),P(Mx,My,g.m[j+1],S,ox,oy),P(A.x,A.y,g.a[j+1],S,ox,oy)],shade(L[j].c,lit),shade(L[j].c,0.55))}}
-  if(sp>0)TRI.forEach(t=>poly(t.map(i=>P(W[i].x,W[i].y,W[i].k,S,ox,oy)),shade(L[0].c,1.08),shade(L[0].c,0.7)));
-  if(sp<0)TRI.forEach(t=>poly(t.map(i=>P(W[i].x,W[i].y,W[i].k-W[i].d,S,ox,oy)),shade(L[3].c,0.82),shade(L[3].c,0.5)));
+    const g=wall(A,B),pt=(q,j)=>P(A.x+(B.x-A.x)*q.t,A.y+(B.y-A.y)*q.t,q.r[j],S,ox,oy);
+    for(let j=0;j<4;j++){if(A.t[j]<=0&&B.t[j]<=0)continue;poly(g.map(q=>pt(q,j)).concat(g.slice().reverse().map(q=>pt(q,j+1))),shade(L[j].c,lit),shade(L[j].c,0.55))}}
+  if(sp>0)TRI.forEach(t=>poly(t.map(i=>P(W[i].x,W[i].y,W[i].k,S,ox,oy)),shade(L[0].c,1.08),shade(L[0].c,1.08)));
+  if(sp<0)TRI.forEach(t=>poly(t.map(i=>P(W[i].x,W[i].y,W[i].k-W[i].d,S,ox,oy)),shade(L[3].c,0.82),shade(L[3].c,0.82)));
   const tc=getComputedStyle(document.body).color,mc=getComputedStyle(document.querySelector('header span')).color;
   W.forEach((w,i)=>{const t=P(w.x,w.y,w.k,S,ox,oy),b=P(w.x,w.y,w.k-w.d,S,ox,oy);
     if(!vis[i]){if(sp>0){cx.fillStyle=tc;cx.beginPath();cx.arc(t.X,t.Y,3.5,0,7);cx.fill()}}
