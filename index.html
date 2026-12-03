@@ -2204,6 +2204,22 @@
         bi.forEach(function (u) { s += poly([[xb, zb(u.t)], [xb, zb(u.b)], Q], u.k); });
         s += poly([[xa, yaB], Q, [xb, ybB]], bi[bi.length - 1].k);
       }
+      if (sec.curvy) {
+        // Eğri sınırlar: 3B yan yüzlerle aynı hesap (kuyu kolonları arasında)
+        var items = s3Items(sec, { id: A.b.id, units: ua, d: A.end }, { id: B.b.id, units: ub, d: B.end }, pr.links), NSc = 40, rowsC = [];
+        for (var kc = 0; kc <= NSc; kc++) {
+          var tc = kc / NSc;
+          rowsC.push({ x: xa + (xb - xa) * tc, r: secBandRow(items, tc, A.kot + (B.kot - A.kot) * tc, (A.kot - A.end) + ((B.kot - B.end) - (A.kot - A.end)) * tc) });
+        }
+        items.forEach(function (it, j) {
+          if (it.a <= 0 && it.b <= 0) return;
+          (it.ka === it.kb ? [[0, NSc, it.ka]] : [[0, NSc / 2, it.ka], [NSc / 2, NSc, it.kb]]).forEach(function (pt) {
+            var rs = rowsC.slice(pt[0], pt[1] + 1);
+            s += poly(rs.map(function (q) { return [q.x, Y(q.r[j])]; }).concat(rs.slice().reverse().map(function (q) { return [q.x, Y(q.r[j + 1])]; })), pt[2]);
+          });
+        });
+        return;
+      }
       var pi = -1, pj = -1;
       pr.links.forEach(function (lk) {
         var i = lk[0], j = lk[1];
@@ -2456,6 +2472,7 @@
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showNField"' + (d.showNField !== false ? ' checked' : '') + '><span>SPT N renk alanı (şeffaf, kesitin tamamı)</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showW"' + (d.showW !== false ? ' checked' : '') + '><span>Yeraltı suyu seviyesini göster</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showUD"' + (d.showUD ? ' checked' : '') + '><span>UD numune yerlerini göster</span></label>';
+    html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="curvy"' + (d.curvy ? ' checked' : '') + '><span>Kuyular arası katman sınırları eğri (yumuşak geçiş)</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="natTopo"' + (d.natTopo !== false ? ' checked' : '') + '><span>Kuyular arası arazi yüzeyini doğal göster (şematik)</span></label>';
     html += '</div>';
 
@@ -2500,6 +2517,9 @@
       '<button data-action="sec-preset" data-id="analiz"' + (preset === 'analiz' ? ' class="on"' : '') + '>Analiz</button>' +
       (preset ? '' : '<span>Özel ayar</span>') + '</div>';
     html += '<p class="hint no-print" style="font-size:12px;margin:-4px 0 12px">' + (preset === 'rapor' ? 'Rapor: litoloji, renkli N etiketleri ve yeraltı suyu; arazi yüzeyi düz.' : preset === 'analiz' ? 'Analiz: N renk alanı ve kuyu yanında N şeridi; arazi yüzeyi şematik.' : 'Ayarları Düzenle → Görünüm’den tek tek değiştirdin.') + '</p>';
+    html += '<div class="sec-mode no-print" role="group" aria-label="Katman sınırları"><span>Katman sınırları</span>' +
+      '<button data-action="sec-curvy" data-id="0"' + (sec.curvy ? '' : ' class="on"') + '>Düz</button>' +
+      '<button data-action="sec-curvy" data-id="1"' + (sec.curvy ? ' class="on"' : '') + '>Eğri</button></div>';
     html += '<div class="sec-title"><b>JEOLOJİK KESİT ' + esc(sec.name || '') + '</b><span>' + meta.join(' · ') + '</span></div>';
     var R = renderSectionSvg(project, sec, G);
     html += '<div class="sec-wrap">' + R.svg + '</div>';
@@ -2625,7 +2645,7 @@
     return secAutoLinks(A.units, B.units);
   }
   // Bir yan yüzdeki tabakalar (üstten alta): a = A kuyusundaki kalınlık, b = B'deki; biri 0 ise tabaka kamalanır
-  function s3Items(sec, A, B) {
+  function s3Items(sec, A, B, links) {
     function th(w) {
       return w.units.map(function (u, i) {
         var top = i === 0 ? 0 : u.t, bot = i < w.units.length - 1 ? w.units[i + 1].t : Math.max(w.d, u.b);
@@ -2641,13 +2661,28 @@
       for (var j = j0; j < j1; j++) out.push({ ka: ub[j].k, kb: ub[j].k, a: 0, b: tb[j] });
     }
     var pi = -1, pj = -1;
-    s3Links(sec, A, B).forEach(function (l) {
+    (links || s3Links(sec, A, B)).forEach(function (l) {
       un(pi + 1, l[0], pj + 1, l[1]);
       out.push({ ka: ua[l[0]].k, kb: ub[l[1]].k, a: ta[l[0]], b: tb[l[1]] });
       pi = l[0]; pj = l[1];
     });
     un(pi + 1, ua.length, pj + 1, ub.length);
     return out;
+  }
+
+  // Yumuşak tabaka sınırları (3B yan yüzler ve 2B "Eğri" seçeneği ortak): t = 0…1 boyunca her tabakanın üst kotu.
+  // Ortak tabakalar S-eğrisiyle geçer; eşleşmeyen tabaka karşı kuyuya doğru incelip ≈ %62 mesafede yuvarlak sivrilir.
+  function secBandRow(items, t, top, bot) {
+    var st = s3Smooth(t);
+    var th = items.map(function (it) {
+      if (it.a > 0 && it.b > 0) return it.a + (it.b - it.a) * st;
+      if (it.a > 0) { var u = Math.min(t / 0.62, 1); return it.a * (Math.cos(Math.PI * u) + 1) / 2; }
+      if (it.b > 0) { var v = Math.min((1 - t) / 0.62, 1); return it.b * (Math.cos(Math.PI * v) + 1) / 2; }
+      return 0;
+    });
+    var sum = th.reduce(function (a, v) { return a + v; }, 0), f = sum > 1e-9 ? (top - bot) / sum : 0;
+    var r = [top]; th.forEach(function (v) { r.push(r[r.length - 1] - v * f); });
+    return r;
   }
 
   function s3Model(sec) {
@@ -2683,17 +2718,8 @@
     var walls = hull.map(function (ai, e) {
       var A = W[ai], B = W[hull[(e + 1) % hull.length]], items = s3Items(sec, A, B), rows = [];
       for (var k = 0; k <= S3_NS; k++) {
-        var t = k / S3_NS, st = s3Smooth(t);
-        var th = items.map(function (it) {
-          if (it.a > 0 && it.b > 0) return it.a + (it.b - it.a) * st;
-          if (it.a > 0) { var u = Math.min(t / 0.62, 1); return it.a * (Math.cos(Math.PI * u) + 1) / 2; }
-          if (it.b > 0) { var v = Math.min((1 - t) / 0.62, 1); return it.b * (Math.cos(Math.PI * v) + 1) / 2; }
-          return 0;
-        });
-        var x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t;
-        var top = A.k + (B.k - A.k) * t + bump(x, y), bot = (A.k - A.d) + ((B.k - B.d) - (A.k - A.d)) * t;
-        var sum = th.reduce(function (s, v) { return s + v; }, 0), f = sum > 1e-9 ? (top - bot) / sum : 0;
-        var r = [top]; th.forEach(function (v) { r.push(r[r.length - 1] - v * f); });
+        var t = k / S3_NS, x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t;
+        var r = secBandRow(items, t, A.k + (B.k - A.k) * t + bump(x, y), (A.k - A.d) + ((B.k - B.d) - (A.k - A.d)) * t);
         rows.push({ t: t, x: x, y: y, r: r });
       }
       var nx = B.y - A.y, ny = -(B.x - A.x), ln = Math.hypot(nx, ny) || 1;
@@ -5219,7 +5245,7 @@
       state.view = 'sections'; render();
     } else if (action === 'sec-edit') {
       var scE = currentSection(); if (!scE) return;
-      state.secDraft = { id: scE.id, name: scE.name, bhIds: (scE.bhIds || []).slice(), exag: scE.exag || 'auto', showN: scE.showN !== false, showW: scE.showW !== false, showUD: !!scE.showUD, natTopo: scE.natTopo !== false, showNField: scE.showNField !== false, showNStrip: scE.showNStrip !== false, showNLines: scE.showNLines !== false, gaps: Object.assign({}, scE.gaps || {}) };
+      state.secDraft = { id: scE.id, name: scE.name, bhIds: (scE.bhIds || []).slice(), exag: scE.exag || 'auto', showN: scE.showN !== false, showW: scE.showW !== false, showUD: !!scE.showUD, natTopo: scE.natTopo !== false, showNField: scE.showNField !== false, showNStrip: scE.showNStrip !== false, showNLines: scE.showNLines !== false, curvy: !!scE.curvy, gaps: Object.assign({}, scE.gaps || {}) };
       state.view = 'section-edit'; render(); window.scrollTo(0, 0);
     } else if (action === 'sec-cancel') {
       var dC = state.secDraft; state.secDraft = null;
@@ -5242,7 +5268,7 @@
       var pV = currentProject(), dV = state.secDraft; if (!pV || !dV) return;
       if (dV.bhIds.length < 2) { alert('Kesit için en az 2 kuyu seç.'); return; }
       pV.sections = pV.sections || [];
-      var data = { name: String(dV.name || '').trim() || secNextName(pV), bhIds: dV.bhIds.slice(), exag: dV.exag || 'auto', showN: dV.showN !== false, showW: dV.showW !== false, showUD: !!dV.showUD, natTopo: dV.natTopo !== false, showNField: dV.showNField !== false, showNStrip: dV.showNStrip !== false, showNLines: dV.showNLines !== false, gaps: Object.assign({}, dV.gaps || {}) };
+      var data = { name: String(dV.name || '').trim() || secNextName(pV), bhIds: dV.bhIds.slice(), exag: dV.exag || 'auto', showN: dV.showN !== false, showW: dV.showW !== false, showUD: !!dV.showUD, natTopo: dV.natTopo !== false, showNField: dV.showNField !== false, showNStrip: dV.showNStrip !== false, showNLines: dV.showNLines !== false, curvy: !!dV.curvy, gaps: Object.assign({}, dV.gaps || {}) };
       var exS = dV.id ? pV.sections.find(function (x) { return x.id === dV.id; }) : null;
       if (exS) {
         var keep = {};
@@ -5265,6 +5291,9 @@
       var scP = currentSection(), prP = SEC_PRESETS[id]; if (!scP || !prP) return;
       Object.keys(prP).forEach(function (k) { scP[k] = prP[k]; });
       saveData(); render();
+    } else if (action === 'sec-curvy') {
+      var scC = currentSection(); if (!scC) return;
+      scC.curvy = id === '1'; saveData(); render();
     } else if (action === 'sec-dim') {
       state.sec3d = id === '3'; if (!state.sec3d) S3.auto = false;
       render();
