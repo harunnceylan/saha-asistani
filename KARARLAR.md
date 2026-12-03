@@ -202,6 +202,7 @@ Kuyu ve proje bazında uyarılar:
 - **Kontroller:** Parmakla sağa çekince blok sağa döner, yukarı-aşağı bakış açısını değiştirir. Düşey abartı kaydırıcısı (1–30×; başta otomatik), Otomatik döndür, N değerleri aç/kapa, Üstten, Alttan, Başa al. Kuzey oku, YASS işareti (kuyunun solunda), SPT N daireleri (2B ile aynı renk ölçeği, refü "R").
 - **Görüntüyü Kaydet [H]:** Ekrandaki açı 2400×1700 PNG olarak kaydedilir: beyaz zemin, başlık (3B JEOLOJİK KESİT …, proje, kuyular, tarih), lejant (desenler, YASS, N renk çubuğu), kuzey oku, alt not "Düşey abartı … · Kuyular arası sınırlar tahminidir (enterpolasyon), arazi yüzeyi şematiktir." Android'de dosya kaydedilir, iPhone'da paylaşım menüsü açılır.
 - **Görüntüyü Kaydet hatası düzeltildi [03.12.2026]:** iPhone'da düğme çalışmıyordu: resim gecikmeli (toBlob) üretildiği için iOS paylaşım menüsünü "dokunma bitti" sayıp açmıyordu, hata sessizce yutuluyordu. Artık resim aynı dokunuşta eşzamanlı üretilip paylaşım hemen açılıyor. Paylaşım yine açılamazsa resim tam ekranda gösterilir (parmağını basılı tutup Fotoğraflara Ekle / Paylaş) + "Dosya olarak indir".
+- **"The operation is insecure" hatası [03.12.2026]:** iPhone Safari, SVG resmi çizilmiş tuvalin resim olarak dışarı verilmesini engelliyor. JMO desenleri artık önceden PNG'ye çevrilip `index.html` içine gömülü (`S3_PAT_PNG`, ~22 KB); **desenler (jmoPatternDefs) değişirse `python3 tools/desen-png-uret.py` çalıştırılmalı.** Yine engellenirse resim desensiz (düz renk) üretilir. Bu sırada Ofiyolit deseninde kaçışsız "<" karakteri bulundu (resim olarak hiç yüklenmiyordu) → `&lt;` yapıldı.
 - **3B'de yok:** Yazdır düğmesi (yerine Görüntüyü Kaydet), katman bağlantısı düzenleme (2B'de yapılır, 3B'ye yansır), N renk alanı / şerit.
 - **Bilinen sınırlamalar:** Yan yüzleri yalnız o kenarın iki kuyusu belirler; içteki kuyuların litolojisi yan yüzlere yansımaz. Üst yüzde birimler arası sınır "en yakın kuyu" bölgeleridir (tahmin). Çok yatık bakışta etiketler üst üste binebilir.
 - **Deneme sayfası** `ornekler/3b-kesit-ornek.html` tarihçe için duruyor.
@@ -267,3 +268,4 @@ Kuyu ve proje bazında uyarılar:
 | 03.12 | Açılış animasyonu: kamyon yerine UFO; servis çalışanı v52 |
 | 03.12 | Açılış süresi 2,1 → 4 sn (dokununca geçer); servis çalışanı v53 |
 | 03.12 | 3B Görüntüyü Kaydet iPhone'da çalışmıyordu → düzeltildi (eşzamanlı paylaşım + tam ekran yedek); servis çalışanı v54 |
+| 03.12 | Görüntüyü Kaydet: iPhone "operation is insecure" → desenler gömülü PNG; Ofiyolit deseni düzeltildi; servis çalışanı v55 |

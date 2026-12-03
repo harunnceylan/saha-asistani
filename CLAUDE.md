@@ -11,14 +11,14 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - Android APK: https://harunnceylan.github.io/saha-asistani/SahaAsistani.apk (her sürümde aynı ada konur)
 - `index.html` — uygulamanın tamamı (tek dosya, ~4.000 satır, IIFE içinde string birleştirmeli render(), veri localStorage'da)
   - anahtarlar: saha-asistani-data, -meta, -kopyalar, -mode, -wa
-- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (3 Aralık itibarıyla `saha-asistani-v54`)
+- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (3 Aralık itibarıyla `saha-asistani-v55`)
 - `android/` — WebView sarmalayıcısı (MainActivity.java, `window.SahaNative` köprüsü), apktool projesi, `BUILD.md` derleme adımları
 - İmza anahtarı `saha-asistani.keystore` (alias `saha`) depoda YOK; Harun'da. Kaybolursa APK güncellemesi üstüne kurulamaz.
 - Son APK: android/proj/apktool.yml içindeki sürüme bak (1 Aralık: 1.34)
 - 2 Aralık: jeolojik kesit (kuyular arası, SPT N renkleri, Rapor/Analiz görünümü) eklendi; ayrıntılar KARARLAR.md §17
 
 ## Yayın akışı
-1. index.html düzenle → Playwright ile dene (Chromium kurulu)
+1. index.html düzenle → Playwright ile dene (Chromium kurulu). JMO desenleri değiştiyse `python3 tools/desen-png-uret.py` (3B için gömülü PNG'ler)
 2. sw.js sürümünü artır
 3. APK — ŞİMDİLİK ATLANIR (3 Aralık kararı: önce web sürümü bitirilecek, Android uyarlaması sonra toplu; KARARLAR §2): www → proj/assets/www (sw.js hariç), apktool.yml versionCode/versionName artır, apktool b, uber-apk-signer ile imzala
 4. KARARLAR.md'yi güncelle
