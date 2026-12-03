@@ -555,6 +555,12 @@
     .sec-svg { min-width:0; }
   }
   @page kesit { size:A4 landscape; margin:8mm; }
+  .s3-ov { position:fixed; inset:0; z-index:9999; background:rgba(20,18,16,.82); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .s3-ov-box { background:var(--surface); border-radius:14px; padding:14px; max-width:720px; width:100%; max-height:100%; overflow:auto; }
+  .s3-ov-box p { margin:0 0 10px; font-size:14px; line-height:1.45; color:var(--ink); }
+  .s3-ov-box img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:8px; -webkit-touch-callout:default; user-select:auto; }
+  .s3-ov-btns { display:flex; gap:8px; margin-top:10px; }
+  .s3-ov-btns button { flex:1; min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-weight:600; }
   .s3-wrap { position:relative; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   #s3c { display:block; width:100%; height:52vh; min-height:320px; max-height:560px; touch-action:none; cursor:grab; }
   .s3-bar { display:grid; gap:8px; margin-top:10px; }
@@ -3010,7 +3016,38 @@
     ctx.fillText(s3Note(M), pad, Hd - 30);
     s3Draw(ctx, M, { x: pad, y: 150, w: Wd - 2 * pad, h: Hd - 150 - 230 }, u);
     var fn = String((project.name || 'Proje') + '_Kesit-' + (sec.name || '') + '_3B').replace(/[\\/:*?"<>|'\s]+/g, '_').replace(/_+/g, '_') + '.png';
-    if (cv.toBlob) cv.toBlob(function (bl) { if (bl) deliverBlob(bl, fn); }, 'image/png');
+    // iPhone: paylaşım menüsü ancak dokunmanın hemen ardından açılabilir. toBlob gecikmeli (eşzamansız) çalıştığı için
+    // menü açılmıyordu; resim eşzamanlı (toDataURL) üretilip paylaşım aynı dokunuşun içinde başlatılıyor.
+    var url, blob;
+    try {
+      url = cv.toDataURL('image/png');
+      var bin = atob(url.split(',')[1]), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      blob = new Blob([arr], { type: 'image/png' });
+    } catch (e) { alert('Görüntü oluşturulamadı: ' + (e && e.message ? e.message : e)); return; }
+    if (window.SahaNative && window.SahaNative.saveBase64File) { deliverBlob(blob, fn); return; }
+    var file = null;
+    try { file = new File([blob], fn, { type: 'image/png' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: fn }).catch(function (e) { if (!e || e.name !== 'AbortError') s3ShowImage(url, blob, fn); });
+      return;
+    }
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (window.navigator.standalone === true)) { s3ShowImage(url, blob, fn); return; }
+    triggerDownload(blob, fn);
+  }
+  // Yedek yol: resmi tam ekranda göster; iPhone'da uzun basıp "Fotoğraflara Ekle" ile kaydedilir
+  function s3ShowImage(url, blob, fn) {
+    var ov = document.createElement('div');
+    ov.className = 's3-ov';
+    ov.innerHTML = '<div class="s3-ov-box"><p><b>Görüntü hazır.</b> Resme parmağını basılı tut → <b>Fotoğraflara Ekle</b> ya da <b>Paylaş</b>.</p>' +
+      '<img alt="3B kesit görüntüsü"><div class="s3-ov-btns"><button data-k="dl">Dosya olarak indir</button><button data-k="x">Kapat</button></div></div>';
+    ov.querySelector('img').src = url;
+    ov.addEventListener('click', function (e) {
+      var k = e.target && e.target.getAttribute && e.target.getAttribute('data-k');
+      if (k === 'dl') triggerDownload(blob, fn);
+      if (k === 'x' || e.target === ov) ov.parentNode && ov.parentNode.removeChild(ov);
+    });
+    document.body.appendChild(ov);
   }
 
   // ---------- 7) Sondaj logu — JMO "Zemin ve Temel Etüt Raporları" EK-5 formatı ----------
