@@ -20,7 +20,7 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 ## Yayın akışı
 1. index.html düzenle → Playwright ile dene (Chromium kurulu)
 2. sw.js sürümünü artır
-3. APK: www → proj/assets/www (sw.js hariç), apktool.yml versionCode/versionName artır, apktool b, uber-apk-signer ile imzala
+3. APK — ŞİMDİLİK ATLANIR (3 Aralık kararı: önce web sürümü bitirilecek, Android uyarlaması sonra toplu; KARARLAR §2): www → proj/assets/www (sw.js hariç), apktool.yml versionCode/versionName artır, apktool b, uber-apk-signer ile imzala
 4. KARARLAR.md'yi güncelle
 5. index.html, sw.js, KARARLAR.md, SahaAsistani.apk, android/proj/apktool.yml → commit + push (main)
 
