@@ -2472,7 +2472,7 @@
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showNField"' + (d.showNField !== false ? ' checked' : '') + '><span>SPT N renk alanı (şeffaf, kesitin tamamı)</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showW"' + (d.showW !== false ? ' checked' : '') + '><span>Yeraltı suyu seviyesini göster</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="showUD"' + (d.showUD ? ' checked' : '') + '><span>UD numune yerlerini göster</span></label>';
-    html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="curvy"' + (d.curvy ? ' checked' : '') + '><span>Kuyular arası katman sınırları eğri (yumuşak geçiş)</span></label>';
+    html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="curvy"' + (d.curvy ? ' checked' : '') + '><span>Kuyular arası katman sınırları yumuşak enterpolasyon (S-eğrisi)</span></label>';
     html += '<label class="refu-toggle" style="margin-top:8px"><input type="checkbox" data-action="sec-opt" data-id="natTopo"' + (d.natTopo !== false ? ' checked' : '') + '><span>Kuyular arası arazi yüzeyini doğal göster (şematik)</span></label>';
     html += '</div>';
 
@@ -2518,8 +2518,8 @@
       (preset ? '' : '<span>Özel ayar</span>') + '</div>';
     html += '<p class="hint no-print" style="font-size:12px;margin:-4px 0 12px">' + (preset === 'rapor' ? 'Rapor: litoloji, renkli N etiketleri ve yeraltı suyu; arazi yüzeyi düz.' : preset === 'analiz' ? 'Analiz: N renk alanı ve kuyu yanında N şeridi; arazi yüzeyi şematik.' : 'Ayarları Düzenle → Görünüm’den tek tek değiştirdin.') + '</p>';
     html += '<div class="sec-mode no-print" role="group" aria-label="Katman sınırları"><span>Katman sınırları</span>' +
-      '<button data-action="sec-curvy" data-id="0"' + (sec.curvy ? '' : ' class="on"') + '>Düz</button>' +
-      '<button data-action="sec-curvy" data-id="1"' + (sec.curvy ? ' class="on"' : '') + '>Eğri</button></div>';
+      '<button data-action="sec-curvy" data-id="0"' + (sec.curvy ? '' : ' class="on"') + '>Doğrusal</button>' +
+      '<button data-action="sec-curvy" data-id="1"' + (sec.curvy ? ' class="on"' : '') + '>Yumuşak</button></div>';
     html += '<div class="sec-title"><b>JEOLOJİK KESİT ' + esc(sec.name || '') + '</b><span>' + meta.join(' · ') + '</span></div>';
     var R = renderSectionSvg(project, sec, G);
     html += '<div class="sec-wrap">' + R.svg + '</div>';
