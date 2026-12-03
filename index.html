@@ -496,24 +496,24 @@
   #splash.hide { opacity:0; pointer-events:none; }
   #splash svg { width:280px; height:291px; overflow:visible; }
   #splash .sp-title { margin-top:18px; color:#fff; font:700 26px/1.1 system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.3px;
-    opacity:0; transform:translateY(6px); animation:spTitle .5s ease 1.1s forwards; }
-  #splash .sp-sub { margin-top:6px; color:#FBE3D0; font:500 13px system-ui,-apple-system,sans-serif; opacity:0; animation:spTitle .5s ease 1.3s forwards; }
+    opacity:0; transform:translateY(6px); animation:spTitle .6s ease 1.9s forwards; }
+  #splash .sp-sub { margin-top:6px; color:#FBE3D0; font:500 13px system-ui,-apple-system,sans-serif; opacity:0; animation:spTitle .6s ease 2.2s forwards; }
   #splash .sp-dev { position:absolute; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:6px;
-    opacity:0; animation:spTitle .5s ease 1.1s forwards; }
+    opacity:0; animation:spTitle .6s ease 2.4s forwards; }
   #splash .sp-logo { width:48px; height:48px; display:flex; align-items:center; justify-content:center; }
   #splash .sp-logo img { width:48px; height:48px; object-fit:contain; filter:drop-shadow(0 1px 3px rgba(0,0,0,.3)); }
   #splash .sp-dev p { margin:0; color:#FBE3D0; font:500 11px/1.35 system-ui,-apple-system,sans-serif; text-align:center; letter-spacing:.2px; }
   #splash .sp-dev b { color:#fff; font-weight:600; }
   @keyframes spTitle { to { opacity:1; transform:none; } }
-  #splash .sp-rod { animation:spDrill 1.3s cubic-bezier(.45,0,.3,1) .15s forwards; transform:translateY(0); }
-  #splash .sp-cable { transform-box:fill-box; transform-origin:top; transform:scaleY(0); animation:spCable 1.3s cubic-bezier(.45,0,.3,1) .15s forwards; }
+  #splash .sp-rod { animation:spDrill 2.4s cubic-bezier(.45,0,.3,1) .2s forwards; transform:translateY(0); }
+  #splash .sp-cable { transform-box:fill-box; transform-origin:top; transform:scaleY(0); animation:spCable 2.4s cubic-bezier(.45,0,.3,1) .2s forwards; }
   @keyframes spCable { to { transform:scaleY(1); } }
   @keyframes spDrill { to { transform:translateY(80px); } }
   #splash .sp-bit { transform-box:fill-box; transform-origin:center; animation:spSpin .18s linear infinite; }
   @keyframes spSpin { 50% { transform:scaleX(-1); } }
   #splash .sp-flights { animation:spAuger .22s linear infinite; }
   @keyframes spAuger { from { transform:translateY(0); } to { transform:translateY(-11px); } }
-  #splash .sp-heap path { transform-box:fill-box; transform-origin:bottom; transform:scaleY(0); animation:spHeap 1.2s ease-out .35s forwards; }
+  #splash .sp-heap path { transform-box:fill-box; transform-origin:bottom; transform:scaleY(0); animation:spHeap 2.2s ease-out .4s forwards; }
   @keyframes spHeap { to { transform:scaleY(1); } }
   #splash .sp-head { animation:spShake .09s linear 12 alternate .15s; }
   @keyframes spShake { to { transform:translateX(1.5px); } }
@@ -642,7 +642,7 @@
     }
     sp.addEventListener('click', hide);
     sp.addEventListener('touchstart', hide, { passive: true });
-    setTimeout(hide, 2100);
+    setTimeout(hide, 4000);
   })();
 </script>
 
