@@ -506,6 +506,8 @@
   #splash .sp-dev b { color:#fff; font-weight:600; }
   @keyframes spTitle { to { opacity:1; transform:none; } }
   #splash .sp-rod { animation:spDrill 1.3s cubic-bezier(.45,0,.3,1) .15s forwards; transform:translateY(0); }
+  #splash .sp-cable { transform-box:fill-box; transform-origin:top; transform:scaleY(0); animation:spCable 1.3s cubic-bezier(.45,0,.3,1) .15s forwards; }
+  @keyframes spCable { to { transform:scaleY(1); } }
   @keyframes spDrill { to { transform:translateY(80px); } }
   #splash .sp-bit { transform-box:fill-box; transform-origin:center; animation:spSpin .18s linear infinite; }
   @keyframes spSpin { 50% { transform:scaleX(-1); } }
@@ -567,41 +569,20 @@
 <body>
 <div id="splash" aria-hidden="true">
   <svg viewBox="0 0 260 270">
+    <g fill="#FFFFFF" opacity=".55"><circle cx="22" cy="30" r="1.6"/><circle cx="60" cy="12" r="1.2"/><circle cx="214" cy="20" r="1.4"/><circle cx="238" cy="60" r="1"/><circle cx="34" cy="96" r="1.1"/><circle cx="226" cy="112" r="1.5"/></g>
     <!-- zemin katmanları -->
     <rect x="0" y="170" width="260" height="28" fill="#A8460A"/>
     <rect x="0" y="198" width="260" height="32" fill="#8E3A08"/>
     <rect x="0" y="230" width="260" height="40" fill="#6F2C05"/>
     <path d="M0 170 L260 170" stroke="#E9A06C" stroke-width="2"/>
-    <rect class="sp-hole" x="199" y="170" width="26" height="82" fill="#3A1702"/>
+    <rect class="sp-hole" x="117" y="170" width="26" height="82" fill="#3A1702"/>
 
-    <g class="sp-head">
-      <!-- kamyon: kabin -->
-      <path d="M14 156 L14 120 Q14 114 20 114 L46 114 L58 134 L62 134 L62 156 Z" fill="#FFFFFF"/>
-      <path d="M22 120 L44 120 L53 134 L22 134 Z" fill="#2A2622"/>
-      <rect x="14" y="146" width="48" height="3" fill="#E6E1D8"/>
-      <!-- şasi -->
-      <rect x="10" y="154" width="200" height="8" rx="2" fill="#2A2622"/>
-      <!-- motor/hidrolik ünite -->
-      <rect x="70" y="130" width="52" height="24" rx="3" fill="#FFFFFF"/>
-      <path d="M78 136 h36 M78 142 h36 M78 148 h36" stroke="#C9C2B6" stroke-width="2"/>
-      <!-- tij sepeti -->
-      <rect x="128" y="142" width="44" height="12" rx="2" fill="#E6E1D8"/>
-      <path d="M132 142 v-5 M140 142 v-5 M148 142 v-5 M156 142 v-5 M164 142 v-5" stroke="#E6E1D8" stroke-width="3" stroke-linecap="round"/>
-      <!-- tekerlekler -->
-      <g fill="#2A2622"><circle cx="38" cy="162" r="9"/><circle cx="150" cy="162" r="9"/><circle cx="172" cy="162" r="9"/></g>
-      <g fill="#A79F92"><circle cx="38" cy="162" r="3.5"/><circle cx="150" cy="162" r="3.5"/><circle cx="172" cy="162" r="3.5"/></g>
-      <!-- arka ayaklar (stabilizatör) -->
-      <path d="M196 160 L196 169" stroke="#2A2622" stroke-width="5"/>
-      <rect x="190" y="168" width="12" height="3" fill="#2A2622"/>
-      <!-- mast -->
-      <rect x="188" y="16" width="9" height="142" fill="#FFFFFF"/>
-      <path d="M188 30 h9 M188 54 h9 M188 78 h9 M188 102 h9 M188 126 h9" stroke="#C9C2B6" stroke-width="2"/>
-      <rect x="186" y="10" width="13" height="7" rx="2" fill="#2A2622"/>
-      <!-- mast kaldırma pistonu -->
-      <path d="M128 152 L188 92" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
-      <path d="M128 152 L158 122" stroke="#2A2622" stroke-width="7" stroke-linecap="round"/>
-    </g>
+    <g class="sp-head"></g>
 
+    <!-- UFO ışık hüzmesi ve halat -->
+    <path d="M112 76 L148 76 L176 171 L84 171 Z" fill="#FFE9A8" opacity=".22"/>
+    <rect class="sp-cable" x="128.5" y="78" width="3" height="32" fill="#2A2622"/>
+    <g transform="translate(-82 0)">
     <!-- döner kafa + burgu -->
     <defs><clipPath id="augClip" clipPathUnits="userSpaceOnUse"><rect x="200" y="58" width="24" height="98"/></clipPath></defs>
     <g class="sp-rod">
@@ -628,6 +609,21 @@
       <circle cx="201" cy="168" r="2.5" style="--dx:-14px"/><circle cx="223" cy="168" r="2.5" style="--dx:14px"/>
       <circle cx="197" cy="168" r="2" style="--dx:-20px"/><circle cx="227" cy="168" r="2" style="--dx:20px"/>
       <circle cx="204" cy="168" r="1.8" style="--dx:-8px"/>
+    </g>
+    </g>
+
+    <!-- UFO -->
+    <g class="sp-ufo">
+      <path d="M102 60 Q105 28 130 26 Q155 28 158 60 Z" fill="#33495A"/>
+      <circle cx="130" cy="47" r="7.5" fill="#7BC96F"/>
+      <ellipse cx="127" cy="46" rx="1.8" ry="2.6" fill="#1E1B18"/><ellipse cx="133" cy="46" rx="1.8" ry="2.6" fill="#1E1B18"/>
+      <path d="M130 39.5 L127 33 M130 39.5 L133 33" stroke="#7BC96F" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M110 52 Q113 36 126 32" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+      <ellipse cx="130" cy="68" rx="66" ry="13" fill="#C9C2B6"/>
+      <ellipse cx="130" cy="63" rx="66" ry="11" fill="#FFFFFF"/>
+      <path d="M64 63 Q130 80 196 63" fill="none" stroke="#2A2622" stroke-width="1.5" opacity=".35"/>
+      <g fill="#FFD54A"><circle cx="78" cy="68" r="3"/><circle cx="96" cy="72" r="3"/><circle cx="113" cy="74" r="3"/><circle cx="130" cy="75" r="3"/><circle cx="147" cy="74" r="3"/><circle cx="164" cy="72" r="3"/><circle cx="182" cy="68" r="3"/></g>
+      <ellipse cx="130" cy="79" rx="16" ry="4" fill="#2A2622"/>
     </g>
   </svg>
   <div class="sp-title">Saha Asistanı</div>
