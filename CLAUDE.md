@@ -11,7 +11,7 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - Android APK: https://harunnceylan.github.io/saha-asistani/SahaAsistani.apk (her sürümde aynı ada konur)
 - `index.html` — uygulamanın tamamı (tek dosya, ~4.000 satır, IIFE içinde string birleştirmeli render(), veri localStorage'da)
   - anahtarlar: saha-asistani-data, -meta, -kopyalar, -mode, -wa
-- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (2 Aralık itibarıyla `saha-asistani-v47`)
+- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (3 Aralık itibarıyla `saha-asistani-v48`)
 - `android/` — WebView sarmalayıcısı (MainActivity.java, `window.SahaNative` köprüsü), apktool projesi, `BUILD.md` derleme adımları
 - İmza anahtarı `saha-asistani.keystore` (alias `saha`) depoda YOK; Harun'da. Kaybolursa APK güncellemesi üstüne kurulamaz.
 - Son APK: android/proj/apktool.yml içindeki sürüme bak (1 Aralık: 1.34)
@@ -42,6 +42,6 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - 14 Aralık: kod düzenlemesi (modüller, otomatik testler, imza anahtarını güçlü şifreyle yenileme, depo açık/kapalı) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
 - GPS'ten kot: telefon düşeyde yetersiz (Android elipsoit yüksekliği); sondaj kotu elle giriliyor. "Yaklaşık kot" ekleme önerisi Harun'un cevabını bekliyor.
 - Sahada Android zorunlu (3 Aralık). Planlı: SPT videosunun başına yapay ses + yazılı kart (Android, KARARLAR §6) — anahtar + telefon denemesi gerekli.
-- 3B kesit denemesi `ornekler/` altında, uygulamaya eklenmedi (KARARLAR §20)
+- 3 Aralık: 3B kesit uygulamaya eklendi (kesit ekranında 2B | 3B; KARARLAR §17-B). APK'da yok — yeniden derleme için imza anahtarı gerekli.
 - WhatsApp bildirimi: satırdaki yeşil simgeyle (otomatik açılma varsayılan kapalı)
 - Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları)

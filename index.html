@@ -547,6 +547,15 @@
     .sec-svg { min-width:0; }
   }
   @page kesit { size:A4 landscape; margin:8mm; }
+  .s3-wrap { position:relative; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  #s3c { display:block; width:100%; height:52vh; min-height:320px; max-height:560px; touch-action:none; cursor:grab; }
+  .s3-bar { display:grid; gap:8px; margin-top:10px; }
+  .s3-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .s3-row label { font-size:13px; color:var(--ink-muted); white-space:nowrap; }
+  .s3-row b { font-size:13px; min-width:36px; }
+  .s3-row input[type=range] { flex:1; min-width:120px; height:44px; accent-color:var(--accent); }
+  .s3-row button { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .s3-row button.on { background:var(--ink); color:var(--surface); border-color:var(--ink); }
 </style>
 </head>
 <body>
@@ -2462,12 +2471,29 @@
       '<span class="header-title">Jeolojik Kesit ' + esc(sec.name || '') + '</span></div>';
     html += jmoPatternDefs();
     html += '<div class="container sec-page" style="padding-top:20px">';
-    if (G.warn.length) html += '<div class="panel qc-panel no-print" style="margin-top:0"><p class="card-sub" style="white-space:normal;font-size:13px;line-height:1.5;color:var(--ink)">' + G.warn.map(esc).join('<br>') + '</p></div>';
+    // 3B: 3+ kuyu ve kuyular bir alan oluşturuyorsa (otomatik geçiş yok)
+    var M3 = G.wells.length >= 3 ? s3Model(sec) : null;
+    var is3 = !!(M3 && M3.ok && state.sec3d);
+    var warns = G.warn.concat(is3 ? M3.warn : []);
+    if (warns.length) html += '<div class="panel qc-panel no-print" style="margin-top:0"><p class="card-sub" style="white-space:normal;font-size:13px;line-height:1.5;color:var(--ink)">' + warns.map(esc).join('<br>') + '</p></div>';
+    if (M3 && M3.ok) html += '<div class="sec-mode no-print" role="group" aria-label="Boyut" style="margin-right:8px">' +
+      '<button data-action="sec-dim" data-id="2"' + (is3 ? '' : ' class="on"') + '>2B</button>' +
+      '<button data-action="sec-dim" data-id="3"' + (is3 ? ' class="on"' : '') + '>3B</button></div>';
+    else if (M3 && M3.why && !M3.line) html += '<p class="hint no-print" style="font-size:12px;margin:0 0 10px">' + esc(M3.why) + '</p>';
     var li = logInfoP(project);
     var meta = [esc(project.name || 'İsimsiz proje')];
     if (li.mahalle) meta.push(esc(li.mahalle));
     meta.push(G.wells.map(function (w) { return esc(w.name); }).join(' → '));
     meta.push(formatDateTR(todayISO()));
+    if (is3) {
+      html += '<div class="sec-title"><b>3B JEOLOJİK KESİT ' + esc(sec.name || '') + '</b><span>' + meta.join(' · ') + '</span></div>';
+      html += renderSection3D(project, sec, M3);
+      html += '<div class="row-2 no-print" style="margin-top:16px"><button class="btn-video" data-action="sec-edit" style="flex:1">' + ICONS.pencil + '<span>Düzenle</span></button>' +
+        '<button class="btn-danger" data-action="sec-delete" style="flex:1;margin:0">Kesiti Sil</button></div>';
+      html += '</div>';
+      return html;
+    }
+    S3.M = null;
     var preset = secPresetOf(sec);
     html += '<div class="sec-mode no-print" role="group" aria-label="Görünüm">' +
       '<button data-action="sec-preset" data-id="rapor"' + (preset === 'rapor' ? ' class="on"' : '') + '>Rapor</button>' +
@@ -2534,6 +2560,428 @@
     sec.links = sec.links || {};
     sec.links[key] = links;
     saveData(); render();
+  }
+
+  // ---------- 6c) 3B kesit — KARARLAR §17-B ----------
+  // 3+ kuyu, konumları bir alan oluşturuyorsa kesit ekranında 2B | 3B düğmesi çıkar.
+  // Katı "kek dilimi" blok: yanlar kuyu çiftleri arası 2B kesit mantığıyla (bağlantılar aynı, eşleşmeyen tabaka kamalanır),
+  // üst yüzey hafif dalgalı şematik arazi, alt yüz kuyu sonlarından düz. Kuyular gerçek konumlarında (TM3).
+  var S3 = { yaw: -0.6, pit: 0.45, ex: null, showN: true, auto: false, secId: null, M: null, raf: 0, last: 0, imgs: null };
+  var S3_NS = 28, S3_SUB = 10;
+  function s3Smooth(t) { return t * t * (3 - 2 * t); }
+
+  function s3Hull(pts) {
+    var idx = pts.map(function (_, i) { return i; }).sort(function (a, b) { return pts[a].x - pts[b].x || pts[a].y - pts[b].y; });
+    function cr(o, a, b) { return (pts[a].x - pts[o].x) * (pts[b].y - pts[o].y) - (pts[a].y - pts[o].y) * (pts[b].x - pts[o].x); }
+    var lo = [], up = [];
+    idx.forEach(function (i) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], i) <= 1e-9) lo.pop(); lo.push(i); });
+    idx.slice().reverse().forEach(function (i) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], i) <= 1e-9) up.pop(); up.push(i); });
+    return lo.slice(0, -1).concat(up.slice(0, -1)); // saat yönünün tersine
+  }
+  // Delaunay üçgenlemesi (Bowyer–Watson; kuyu sayısı az olduğu için yeterli)
+  function s3Delaunay(pts) {
+    var n = pts.length, P = pts.map(function (p) { return { x: p.x, y: p.y }; });
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    P.forEach(function (p) { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+    var dm = Math.max(maxX - minX, maxY - minY, 1) * 100, mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+    P.push({ x: mx - dm, y: my - dm }, { x: mx + dm, y: my - dm }, { x: mx, y: my + dm });
+    function circ(t) {
+      var a = P[t[0]], b = P[t[1]], c = P[t[2]];
+      var d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+      if (Math.abs(d) < 1e-12) return { x: 0, y: 0, r2: Infinity };
+      var a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
+      var ux = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d, uy = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+      return { x: ux, y: uy, r2: (a.x - ux) * (a.x - ux) + (a.y - uy) * (a.y - uy) };
+    }
+    var tris = [{ v: [n, n + 1, n + 2] }]; tris[0].c = circ(tris[0].v);
+    for (var i = 0; i < n; i++) {
+      var p = P[i], bad = [], keep = [];
+      tris.forEach(function (t) { var dx = p.x - t.c.x, dy = p.y - t.c.y; (dx * dx + dy * dy < t.c.r2 * (1 + 1e-9) ? bad : keep).push(t); });
+      var edges = {};
+      bad.forEach(function (t) {
+        for (var e = 0; e < 3; e++) {
+          var a = t.v[e], b = t.v[(e + 1) % 3], k = a < b ? a + ',' + b : b + ',' + a;
+          if (edges[k]) edges[k].n++; else edges[k] = { a: a, b: b, n: 1 };
+        }
+      });
+      Object.keys(edges).forEach(function (k) {
+        var e = edges[k]; if (e.n !== 1) return;
+        var t = { v: [e.a, e.b, i] }; t.c = circ(t.v); keep.push(t);
+      });
+      tris = keep;
+    }
+    return tris.filter(function (t) { return t.v.every(function (v) { return v < n; }); }).map(function (t) {
+      var a = P[t.v[0]], b = P[t.v[1]], c = P[t.v[2]];
+      var cr = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      return cr < 0 ? [t.v[0], t.v[2], t.v[1]] : t.v.slice();
+    });
+  }
+
+  // 2B kesitteki bağlantılar (elle düzeltilmişse onlar, yoksa otomatik) — kuyu sırası ters olabilir
+  function s3Links(sec, A, B) {
+    var L = sec.links || {}, k1 = A.id + '|' + B.id, k2 = B.id + '|' + A.id;
+    if (L[k1]) return secValidLinks(L[k1], A.units.length, B.units.length);
+    if (L[k2]) return secValidLinks(L[k2].map(function (p) { return [p[1], p[0]]; }), A.units.length, B.units.length);
+    return secAutoLinks(A.units, B.units);
+  }
+  // Bir yan yüzdeki tabakalar (üstten alta): a = A kuyusundaki kalınlık, b = B'deki; biri 0 ise tabaka kamalanır
+  function s3Items(sec, A, B) {
+    function th(w) {
+      return w.units.map(function (u, i) {
+        var top = i === 0 ? 0 : u.t, bot = i < w.units.length - 1 ? w.units[i + 1].t : Math.max(w.d, u.b);
+        return Math.max(0, bot - top);
+      });
+    }
+    var ua = A.units, ub = B.units, ta = th(A), tb = th(B), out = [];
+    if (!ua.length && !ub.length) return [{ ka: 'oth', kb: 'oth', a: 1, b: 1 }];
+    if (!ua.length) return ub.map(function (u, j) { return { ka: u.k, kb: u.k, a: tb[j], b: tb[j] }; });
+    if (!ub.length) return ua.map(function (u, i) { return { ka: u.k, kb: u.k, a: ta[i], b: ta[i] }; });
+    function un(i0, i1, j0, j1) {
+      for (var i = i0; i < i1; i++) out.push({ ka: ua[i].k, kb: ua[i].k, a: ta[i], b: 0 });
+      for (var j = j0; j < j1; j++) out.push({ ka: ub[j].k, kb: ub[j].k, a: 0, b: tb[j] });
+    }
+    var pi = -1, pj = -1;
+    s3Links(sec, A, B).forEach(function (l) {
+      un(pi + 1, l[0], pj + 1, l[1]);
+      out.push({ ka: ua[l[0]].k, kb: ub[l[1]].k, a: ta[l[0]], b: tb[l[1]] });
+      pi = l[0]; pj = l[1];
+    });
+    un(pi + 1, ua.length, pj + 1, ub.length);
+    return out;
+  }
+
+  function s3Model(sec) {
+    var G = secBuild(sec), warn = [], ws = [], dom = null;
+    G.wells.forEach(function (w) {
+      var ll = parseLatLon(w.b);
+      if (!ll) { warn.push(w.name + ': konumu yok, 3B görünüme alınmadı.'); return; }
+      if (dom == null) dom = Math.round(ll.lon / 3) * 3;
+      var t = toTM3(ll.lat, ll.lon, dom);
+      if (ws.some(function (o) { return Math.hypot(o.e - t.Y, o.n - t.X) < 0.5; })) { warn.push(w.name + ': başka bir kuyuyla aynı konumda, 3B görünüme alınmadı.'); return; }
+      ws.push({ w: w, e: t.Y, n: t.X });
+    });
+    if (ws.length < 3) return { ok: false, why: ws.length < G.wells.length ? '3B görünüm için konumu girilmiş en az 3 kuyu gerekir.' : '', warn: warn, G: G };
+    var ce = ws.reduce(function (s, o) { return s + o.e; }, 0) / ws.length, cn = ws.reduce(function (s, o) { return s + o.n; }, 0) / ws.length;
+    var W = ws.map(function (o) { return { id: o.w.b.id, b: o.w.b, name: o.w.name, x: o.e - ce, y: o.n - cn, k: o.w.kot, d: o.w.end, units: o.w.units }; });
+    var hull = s3Hull(W), maxD = 0, R = 0, area = 0;
+    W.forEach(function (a, i) { R = Math.max(R, Math.hypot(a.x, a.y)); W.forEach(function (b, j) { if (j > i) maxD = Math.max(maxD, Math.hypot(a.x - b.x, a.y - b.y)); }); });
+    for (var i = 0; i < hull.length; i++) { var p = W[hull[i]], q = W[hull[(i + 1) % hull.length]]; area += p.x * q.y - q.x * p.y; }
+    area = Math.abs(area) / 2;
+    if (hull.length < 3 || area < 0.04 * maxD * maxD) return { ok: false, why: 'Kuyular neredeyse düz bir hat üzerinde; 3B blok oluşmaz.', warn: warn, G: G, line: true };
+    var tris = s3Delaunay(W);
+    // şematik arazi yüzeyi: kuyularda sıfır, aralarda hafif dalga (her açılışta aynı)
+    var amp = Math.min(0.8, Math.max(0.15, 0.009 * maxD)), Rb = 0.25 * maxD, Lw = Math.max(maxD, 1);
+    function bump(x, y) {
+      var dmin = Infinity;
+      W.forEach(function (w) { dmin = Math.min(dmin, Math.hypot(x - w.x, y - w.y)); });
+      var env = 1 - Math.exp(-(dmin / Rb) * (dmin / Rb));
+      return amp * env * (0.55 * Math.sin(2.3 * Math.PI * x / Lw + 0.7) + 0.45 * Math.sin(3.1 * Math.PI * y / Lw + 1.9) + 0.25 * Math.sin(5.2 * Math.PI * (x + y) / Lw + 0.4));
+    }
+    var zTop = -Infinity, zBot = Infinity;
+    W.forEach(function (w) { zTop = Math.max(zTop, w.k); zBot = Math.min(zBot, w.k - w.d); });
+    // yan yüzler
+    var walls = hull.map(function (ai, e) {
+      var A = W[ai], B = W[hull[(e + 1) % hull.length]], items = s3Items(sec, A, B), rows = [];
+      for (var k = 0; k <= S3_NS; k++) {
+        var t = k / S3_NS, st = s3Smooth(t);
+        var th = items.map(function (it) {
+          if (it.a > 0 && it.b > 0) return it.a + (it.b - it.a) * st;
+          if (it.a > 0) { var u = Math.min(t / 0.62, 1); return it.a * (Math.cos(Math.PI * u) + 1) / 2; }
+          if (it.b > 0) { var v = Math.min((1 - t) / 0.62, 1); return it.b * (Math.cos(Math.PI * v) + 1) / 2; }
+          return 0;
+        });
+        var x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t;
+        var top = A.k + (B.k - A.k) * t + bump(x, y), bot = (A.k - A.d) + ((B.k - B.d) - (A.k - A.d)) * t;
+        var sum = th.reduce(function (s, v) { return s + v; }, 0), f = sum > 1e-9 ? (top - bot) / sum : 0;
+        var r = [top]; th.forEach(function (v) { r.push(r[r.length - 1] - v * f); });
+        rows.push({ t: t, x: x, y: y, r: r });
+      }
+      var nx = B.y - A.y, ny = -(B.x - A.x), ln = Math.hypot(nx, ny) || 1;
+      return { a: ai, b: hull[(e + 1) % hull.length], items: items, rows: rows, nx: nx / ln, ny: ny / ln };
+    });
+    // üst ve alt yüz: Delaunay üçgenleri küçük üçgenlere bölünür
+    var faces = [];
+    tris.forEach(function (tv) {
+      var A = W[tv[0]], B = W[tv[1]], C = W[tv[2]];
+      function pt(i, j) {
+        var l2 = i / S3_SUB, l3 = j / S3_SUB, l1 = 1 - l2 - l3;
+        var x = l1 * A.x + l2 * B.x + l3 * C.x, y = l1 * A.y + l2 * B.y + l3 * C.y;
+        return { x: x, y: y, t: l1 * A.k + l2 * B.k + l3 * C.k + bump(x, y), b: l1 * (A.k - A.d) + l2 * (B.k - B.d) + l3 * (C.k - C.d) };
+      }
+      function key(ijs) {
+        var l2 = 0, l3 = 0; ijs.forEach(function (q) { l2 += q[0]; l3 += q[1]; });
+        l2 /= 3 * S3_SUB; l3 /= 3 * S3_SUB;
+        var l = [1 - l2 - l3, l2, l3], m = l.indexOf(Math.max.apply(null, l)), w = W[tv[m]];
+        return { top: w.units.length ? w.units[0].k : 'oth', bot: w.units.length ? w.units[w.units.length - 1].k : 'oth' };
+      }
+      for (var i = 0; i < S3_SUB; i++) for (var j = 0; i + j < S3_SUB; j++) {
+        var s1 = [[i, j], [i + 1, j], [i, j + 1]];
+        faces.push({ p: s1.map(function (q) { return pt(q[0], q[1]); }), k: key(s1) });
+        if (i + j < S3_SUB - 1) {
+          var s2 = [[i + 1, j], [i + 1, j + 1], [i, j + 1]];
+          faces.push({ p: s2.map(function (q) { return pt(q[0], q[1]); }), k: key(s2) });
+        }
+      }
+    });
+    var used = [];
+    W.forEach(function (w) { w.units.forEach(function (u) { if (used.indexOf(u.k) < 0) used.push(u.k); }); });
+    var zr = Math.max(zTop - zBot, 1);
+    var exAuto = Math.max(1, Math.min(30, Math.round(2 * (0.55 * 2 * Math.max(R, 1) / zr)) / 2));
+    return { ok: true, warn: warn, G: G, W: W, hull: hull, walls: walls, faces: faces, R: Math.max(R, 1), zTop: zTop, zBot: zBot, zMid: (zTop + zBot) / 2, zr: zr, exAuto: exAuto, used: used };
+  }
+
+  // JMO desenleri (EK-6) tuvale: SVG desenleri saydam zeminli küçük resimlere çevrilir
+  var S3_BASE = { dlg: '#F3EEE6' };
+  function s3LoadPatterns(done) {
+    if (S3.imgs) { done(); return; }
+    S3.imgs = {};
+    var defs = jmoPatternDefs(), re = /<pattern id="j-([^"]+)" width="(\d+)" height="(\d+)"[^>]*>([\s\S]*?)<\/pattern>/g, m, left = 0;
+    while ((m = re.exec(defs))) {
+      (function (k, w, h, body) {
+        body = body.replace(/^<rect width="\d+" height="\d+" fill="[^"]*"\/>/, '');
+        if (!body) return;
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (w * 2) + '" height="' + (h * 2) + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+        var img = new Image(); left++;
+        img.onload = function () { S3.imgs[k] = { img: img }; if (--left === 0) done(); };
+        img.onerror = function () { if (--left === 0) done(); };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      })(m[1], +m[2], +m[3], m[4]);
+    }
+    if (!left) done();
+  }
+  function s3Pattern(ctx, k, cache) {
+    if (cache[k] !== undefined) return cache[k];
+    var it = S3.imgs && S3.imgs[k], p = null;
+    if (it) {
+      try {
+        p = ctx.createPattern(it.img, 'repeat');
+        if (p && p.setTransform && typeof DOMMatrix !== 'undefined') p.setTransform(new DOMMatrix([0.5 * cache._u, 0, 0, 0.5 * cache._u, 0, 0]));
+      } catch (e) { p = null; }
+    }
+    cache[k] = p; return p;
+  }
+  function s3Shade(hex, f) {
+    var c = parseInt(hex.slice(1), 16);
+    return 'rgb(' + [16, 8, 0].map(function (s) { return Math.min(255, Math.round(((c >> s) & 255) * f)); }).join(',') + ')';
+  }
+
+  // Çizim: ctx üzerinde (ox,oy,w,h) alanına; u = yazı/işaret ölçeği (ekranda 1, kayıtta büyük)
+  function s3Draw(ctx, M, box, u) {
+    var yaw = S3.yaw, pit = S3.pit, ex = S3.ex || M.exAuto;
+    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+    var hz = M.zr * ex;
+    var S = Math.min((box.w - 40 * u) / (2 * M.R * 1.08), (box.h - 80 * u) / (hz * Math.abs(cp) + 2 * M.R * Math.abs(sp) + 1e-6));
+    var ox = box.x + box.w / 2, oy = box.y + box.h / 2 + 6 * u;
+    function P(x, y, z) {
+      var zz = (z - M.zMid) * ex, x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+      return { X: ox + x1 * S, Y: oy - (zz * cp - y1 * sp) * S, d: y1 * cp + zz * sp };
+    }
+    var ink = '#1E1B18', mut = '#6B6459', cache = { _u: u };
+    function fill(pts, k, lit, edge) {
+      ctx.beginPath(); pts.forEach(function (q, i) { if (i) ctx.lineTo(q.X, q.Y); else ctx.moveTo(q.X, q.Y); }); ctx.closePath();
+      var base = s3Shade(S3_BASE[k] || '#FFFFFF', lit);
+      ctx.fillStyle = base; ctx.fill();
+      if (edge) { ctx.strokeStyle = base; ctx.lineWidth = 0.8 * u; ctx.stroke(); }
+      var pat = s3Pattern(ctx, k, cache);
+      if (pat) { ctx.fillStyle = pat; ctx.fill(); }
+    }
+    // yan yüzler
+    var vis = M.W.map(function () { return false; });
+    M.walls.forEach(function (wl) {
+      var ny1 = wl.nx * sy + wl.ny * cy;
+      if (ny1 * cp <= 0.001) return;
+      vis[wl.a] = vis[wl.b] = true;
+      var lit = 0.74 + 0.24 * ny1, half = S3_NS / 2;
+      wl.items.forEach(function (it, j) {
+        if (it.a <= 0 && it.b <= 0) return;
+        var parts = it.ka === it.kb ? [[0, S3_NS, it.ka]] : [[0, half, it.ka], [half, S3_NS, it.kb]];
+        parts.forEach(function (pr) {
+          var rs = wl.rows.slice(pr[0], pr[1] + 1);
+          var pts = rs.map(function (q) { return P(q.x, q.y, q.r[j]); }).concat(rs.slice().reverse().map(function (q) { return P(q.x, q.y, q.r[j + 1]); }));
+          fill(pts, pr[2], lit, false);
+          ctx.strokeStyle = 'rgba(30,27,24,.85)'; ctx.lineWidth = 0.8 * u; ctx.lineJoin = 'round'; ctx.stroke();
+        });
+      });
+    });
+    // üst ya da alt yüz
+    var top = sp > 0, sy0 = sy, cy0 = cy;
+    var tris = M.faces.map(function (f) {
+      var pts = f.p.map(function (q) { return P(q.x, q.y, top ? q.t : q.b); });
+      var a = f.p[0], b = f.p[1], c = f.p[2], za = ((top ? a.t : a.b) - M.zMid) * ex, zb = ((top ? b.t : b.b) - M.zMid) * ex, zc = ((top ? c.t : c.b) - M.zMid) * ex;
+      var ux = b.x - a.x, uy = b.y - a.y, uz = zb - za, vx = c.x - a.x, vy = c.y - a.y, vz = zc - za;
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1;
+      if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      var lit = top ? Math.min(1.04, 0.8 + 0.28 * ((-0.45 * nx - 0.55 * ny + 0.7 * nz) / nl)) : 0.8;
+      return { pts: pts, d: (pts[0].d + pts[1].d + pts[2].d) / 3, k: top ? f.k.top : f.k.bot, lit: lit };
+    });
+    tris.sort(function (a, b) { return top ? a.d - b.d : b.d - a.d; }).forEach(function (t) { fill(t.pts, t.k, t.lit, true); });
+    // üst/alt yüz kenarı
+    ctx.beginPath();
+    M.walls.forEach(function (wl, i) {
+      wl.rows.forEach(function (q, k) { var p = P(q.x, q.y, top ? q.r[0] : q.r[q.r.length - 1]); if (!i && !k) ctx.moveTo(p.X, p.Y); else ctx.lineTo(p.X, p.Y); });
+    });
+    ctx.closePath(); ctx.strokeStyle = top ? '#6B4F2A' : ink; ctx.lineWidth = (top ? 1.8 : 1) * u; ctx.stroke();
+    // kuyular
+    M.W.forEach(function (w, i) {
+      var t = P(w.x, w.y, w.k), b = P(w.x, w.y, w.k - w.d);
+      if (!vis[i]) {
+        if (sp > 0) { ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(t.X, t.Y, 3.5 * u, 0, 7); ctx.fill(); }
+      } else {
+        ctx.strokeStyle = ink; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.moveTo(t.X, t.Y); ctx.lineTo(b.X, b.Y); ctx.stroke();
+        if (S3.showN) (w.b.readings || []).forEach(function (r) {
+          var dd = num(r.depth); if (isNaN(dd) || dd > w.d) return;
+          var rf = isRefu(r), n = rf ? 50 : effectiveN(r); if (n == null) return;
+          var p = P(w.x, w.y, w.k - dd - 0.225), lb = rf ? 'R' : String(n), rr = (lb.length > 2 ? 9 : 7.5) * u;
+          ctx.fillStyle = secNColor(n); ctx.beginPath(); ctx.arc(p.X, p.Y, rr, 0, 7); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.9 * u; ctx.stroke();
+          ctx.fillStyle = n >= 18 ? '#fff' : '#14261A'; ctx.font = '700 ' + (9 * u) + 'px Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(lb, p.X, p.Y + 0.5 * u);
+        });
+        var wd = waterDepth(w.b);
+        if (wd != null && wd <= w.d) {
+          var q = P(w.x, w.y, w.k - wd); q.X -= 17 * u;
+          ctx.fillStyle = '#2F8FD8'; ctx.beginPath(); ctx.moveTo(q.X - 7 * u, q.Y - 9 * u); ctx.lineTo(q.X + 7 * u, q.Y - 9 * u); ctx.lineTo(q.X, q.Y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#2F8FD8'; ctx.lineWidth = 1.3 * u; ctx.beginPath(); ctx.moveTo(q.X - 8 * u, q.Y + 2 * u); ctx.lineTo(q.X + 8 * u, q.Y + 2 * u); ctx.stroke();
+        }
+      }
+      var lp = sp >= 0 ? t : b;
+      ctx.fillStyle = ink; ctx.font = '700 ' + (13 * u) + 'px Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = sp >= 0 ? 'bottom' : 'top';
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3.5 * u; ctx.lineJoin = 'round';
+      ctx.strokeText(w.name, lp.X, lp.Y + (sp >= 0 ? -8 : 8) * u); ctx.fillText(w.name, lp.X, lp.Y + (sp >= 0 ? -8 : 8) * u);
+      if (sp >= 0) { ctx.fillStyle = mut; ctx.font = (11 * u) + 'px Arial,sans-serif'; ctx.strokeText(trNum(w.k, 2) + ' m', lp.X, lp.Y - 23 * u); ctx.fillText(trNum(w.k, 2) + ' m', lp.X, lp.Y - 23 * u); }
+    });
+    // kuzey oku
+    var a0 = P(0, 0, M.zMid), a1 = P(0, 10, M.zMid), ang = Math.atan2(a1.Y - a0.Y, a1.X - a0.X), kx = box.x + box.w - 28 * u, ky = box.y + 26 * u;
+    ctx.save(); ctx.translate(kx, ky); ctx.rotate(ang + Math.PI / 2);
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(0, -14 * u); ctx.lineTo(7 * u, 7 * u); ctx.lineTo(0, 2 * u); ctx.lineTo(-7 * u, 7 * u); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.fillStyle = ink; ctx.font = '700 ' + (12 * u) + 'px Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('K', kx, ky + 13 * u);
+  }
+  function s3Note(M) {
+    return 'Düşey abartı ' + trNum(S3.ex || M.exAuto, 1).replace(',0', '') + '× · Kuyular arası sınırlar tahminidir (enterpolasyon), arazi yüzeyi şematiktir.';
+  }
+
+  function s3Paint() {
+    var cv = document.getElementById('s3c'); if (!cv || !S3.M) return;
+    var r = cv.getBoundingClientRect(), dp = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    if (cv.width !== Math.round(r.width * dp) || cv.height !== Math.round(r.height * dp)) { cv.width = Math.round(r.width * dp); cv.height = Math.round(r.height * dp); }
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dp, 0, 0, dp, 0, 0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, r.height);
+    s3Draw(ctx, S3.M, { x: 0, y: 0, w: r.width, h: r.height - 22 }, 1);
+    ctx.fillStyle = '#6B6459'; ctx.font = '11px Arial,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText((S3.pit >= 0 ? 'Üstten' : 'Alttan') + ' görünüm · kuyular arası sınırlar tahminidir', 10, r.height - 8);
+    var o = document.getElementById('s3exo'); if (o) o.textContent = trNum(S3.ex || S3.M.exAuto, 1).replace(',0', '') + '×';
+  }
+  function s3Loop(t) {
+    if (!S3.auto || !document.getElementById('s3c')) { S3.auto = false; S3.raf = 0; return; }
+    if (S3.last) S3.yaw -= (t - S3.last) * 0.0004;
+    S3.last = t; s3Paint(); S3.raf = requestAnimationFrame(s3Loop);
+  }
+  function s3SetAuto(v) {
+    S3.auto = v; S3.last = 0;
+    var b = document.querySelector('[data-s3="auto"]'); if (b) b.classList.toggle('on', v);
+    if (v && !S3.raf) S3.raf = requestAnimationFrame(s3Loop);
+  }
+
+  // Kesit ekranında 3B bölümü (HTML); tuval render sonrasında s3AfterRender ile bağlanır
+  function renderSection3D(project, sec, M) {
+    if (S3.secId !== sec.id) { S3.secId = sec.id; S3.yaw = -0.6; S3.pit = 0.45; S3.ex = null; S3.auto = false; }
+    S3.M = M;
+    var exv = S3.ex || M.exAuto;
+    var html = '<div class="s3-wrap"><canvas id="s3c" aria-label="Kuyular arasında döndürülebilen üç boyutlu zemin bloğu"></canvas></div>';
+    html += '<p class="hint no-print" style="font-size:12px;margin:6px 0 0">Parmağınla sağa-sola çekerek döndür, yukarı-aşağı çekerek bakış açısını değiştir.</p>';
+    html += '<div class="s3-bar no-print">' +
+      '<div class="s3-row"><label for="s3ex">Düşey abartı</label><input type="range" id="s3ex" min="1" max="30" step="0.5" value="' + exv + '"><b id="s3exo">' + trNum(exv, 1).replace(',0', '') + '×</b></div>' +
+      '<div class="s3-row">' +
+      '<button data-s3="auto"' + (S3.auto ? ' class="on"' : '') + '>Otomatik döndür</button>' +
+      '<button data-s3="n"' + (S3.showN ? ' class="on"' : '') + '>N değerleri</button>' +
+      '<button data-s3="top">Üstten</button><button data-s3="bot">Alttan</button><button data-s3="reset">Başa al</button>' +
+      '</div></div>';
+    html += '<div class="sec-leg">';
+    M.used.forEach(function (k) { html += '<span>' + jmoSwatch(k, 22, 14) + secLithName(k) + '</span>'; });
+    html += '<span><i style="color:#2F8FD8">▼</i> Yeraltı suyu</span>';
+    html += '<span class="sec-nbar"><b>SPT N</b><em>0</em><i style="background:linear-gradient(90deg,' + SEC_N_STOPS.map(function (st) { return st[1] + ' ' + (st[0] * 2) + '%'; }).join(',') + ')"></i><em>50+</em><span style="color:var(--ink-muted)">(R: refü)</span></span>';
+    html += '</div>';
+    html += '<button class="btn-dark no-print" data-s3="save" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Görüntüyü Kaydet</span></button>';
+    html += '<p class="hint no-print" style="font-size:12px;margin-top:6px">Ekrandaki açı, beyaz zeminde yüksek çözünürlüklü resim olarak (lejant ve kuzey okuyla) kaydedilir; rapora ekleyebilirsin.</p>';
+    return html;
+  }
+
+  function s3AfterRender() {
+    var cv = document.getElementById('s3c');
+    if (!cv) { S3.auto = false; return; }
+    var dr = null;
+    cv.addEventListener('pointerdown', function (e) { dr = { x: e.clientX, y: e.clientY }; s3SetAuto(false); try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+    cv.addEventListener('pointermove', function (e) {
+      if (!dr) return;
+      S3.yaw -= (e.clientX - dr.x) * 0.01;
+      S3.pit = Math.max(-1.45, Math.min(1.45, S3.pit + (e.clientY - dr.y) * 0.008));
+      dr = { x: e.clientX, y: e.clientY }; s3Paint();
+    });
+    cv.addEventListener('pointerup', function () { dr = null; });
+    cv.addEventListener('pointercancel', function () { dr = null; });
+    var exi = document.getElementById('s3ex');
+    if (exi) exi.addEventListener('input', function () { S3.ex = +exi.value; s3Paint(); });
+    document.querySelectorAll('[data-s3]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-s3');
+        if (a === 'auto') s3SetAuto(!S3.auto);
+        else if (a === 'n') { S3.showN = !S3.showN; b.classList.toggle('on', S3.showN); s3Paint(); }
+        else if (a === 'top') { S3.pit = 1.35; s3Paint(); }
+        else if (a === 'bot') { S3.pit = -0.6; s3Paint(); }
+        else if (a === 'reset') { S3.yaw = -0.6; S3.pit = 0.45; S3.ex = null; if (exi) exi.value = S3.M.exAuto; s3SetAuto(false); s3Paint(); }
+        else if (a === 'save') s3SaveImage();
+      });
+    });
+    if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(function () { if (!document.body.contains(cv)) { ro.disconnect(); return; } s3Paint(); }); ro.observe(cv); }
+    s3Paint();
+    s3LoadPatterns(s3Paint);
+    if (S3.auto) { S3.raf = 0; s3SetAuto(true); }
+  }
+
+  // Görüntüyü Kaydet: beyaz zemin, yüksek çözünürlük, başlık, lejant, kuzey oku
+  function s3SaveImage() {
+    var M = S3.M, sec = currentSection(), project = currentProject();
+    if (!M || !sec || !project) return;
+    var Wd = 2400, Hd = 1700, u = 2.4;
+    var cv = document.createElement('canvas'); cv.width = Wd; cv.height = Hd;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, Wd, Hd);
+    var ink = '#1E1B18', mut = '#6B6459', pad = 60;
+    ctx.fillStyle = ink; ctx.font = '700 44px Arial,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('3B JEOLOJİK KESİT ' + (sec.name || ''), pad, 44);
+    var li = logInfoP(project), meta = [project.name || 'İsimsiz proje'];
+    if (li.mahalle) meta.push(li.mahalle);
+    meta.push(M.W.map(function (w) { return w.name; }).join(', '));
+    meta.push(formatDateTR(todayISO()));
+    ctx.fillStyle = mut; ctx.font = '28px Arial,sans-serif'; ctx.fillText(meta.join(' · '), pad, 102);
+    // lejant (alt)
+    var legY = Hd - 190, x = pad, cache = { _u: 2 };
+    ctx.font = '28px Arial,sans-serif'; ctx.textBaseline = 'middle';
+    M.used.forEach(function (k) {
+      var nm = secLithName(k), w = ctx.measureText(nm).width;
+      if (x + 70 + w > Wd - pad) { x = pad; legY += 52; }
+      ctx.fillStyle = S3_BASE[k] || '#fff'; ctx.fillRect(x, legY - 16, 56, 32);
+      var p = s3Pattern(ctx, k, cache); if (p) { ctx.fillStyle = p; ctx.fillRect(x, legY - 16, 56, 32); }
+      ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(x, legY - 16, 56, 32);
+      ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(nm, x + 68, legY); x += 68 + w + 46;
+    });
+    legY += 56; x = pad;
+    ctx.fillStyle = '#2F8FD8'; ctx.beginPath(); ctx.moveTo(x, legY - 14); ctx.lineTo(x + 28, legY - 14); ctx.lineTo(x + 14, legY + 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = ink; ctx.fillText('Yeraltı suyu', x + 40, legY); x += 40 + ctx.measureText('Yeraltı suyu').width + 50;
+    if (S3.showN) {
+      ctx.fillText('SPT N  0', x, legY); x += ctx.measureText('SPT N  0').width + 12;
+      var gr = ctx.createLinearGradient(x, 0, x + 260, 0);
+      SEC_N_STOPS.forEach(function (st) { gr.addColorStop(st[0] / 50, st[1]); });
+      ctx.fillStyle = gr; ctx.fillRect(x, legY - 12, 260, 24); ctx.strokeStyle = '#9AA59A'; ctx.lineWidth = 2; ctx.strokeRect(x, legY - 12, 260, 24);
+      ctx.fillStyle = ink; ctx.fillText('50+  (R: refü)', x + 274, legY);
+    }
+    ctx.fillStyle = mut; ctx.font = '24px Arial,sans-serif'; ctx.textBaseline = 'bottom';
+    ctx.fillText(s3Note(M), pad, Hd - 30);
+    s3Draw(ctx, M, { x: pad, y: 150, w: Wd - 2 * pad, h: Hd - 150 - 230 }, u);
+    var fn = String((project.name || 'Proje') + '_Kesit-' + (sec.name || '') + '_3B').replace(/[\\/:*?"<>|'\s]+/g, '_').replace(/_+/g, '_') + '.png';
+    if (cv.toBlob) cv.toBlob(function (bl) { if (bl) deliverBlob(bl, fn); }, 'image/png');
   }
 
   // ---------- 7) Sondaj logu — JMO "Zemin ve Temel Etüt Raporları" EK-5 formatı ----------
@@ -4133,6 +4581,7 @@
     }
     bindLiveFieldListeners();
     cbAfterRender();
+    s3AfterRender();
     applyMode();
   }
 
@@ -4816,6 +5265,9 @@
       var scP = currentSection(), prP = SEC_PRESETS[id]; if (!scP || !prP) return;
       Object.keys(prP).forEach(function (k) { scP[k] = prP[k]; });
       saveData(); render();
+    } else if (action === 'sec-dim') {
+      state.sec3d = id === '3'; if (!state.sec3d) S3.auto = false;
+      render();
     } else if (action === 'sec-reset-links') {
       var scR = currentSection(); if (!scR) return;
       if (scR.links) delete scR.links[id];

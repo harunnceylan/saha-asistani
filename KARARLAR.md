@@ -33,7 +33,7 @@
 - **Apple Developer hesabı [H]:** Şimdilik para ödenmeyecek. iPhone'da PWA kullanılıyor. Harun iPhone'da da "Android'deki gibi gerçek uygulama" istiyor; bu, App Store aşamasına kaldı.
 - **Android APK:** Web uygulamasını içinde taşıyan WebView sarmalayıcısı (`android/`, `window.SahaNative` köprüsü: video/foto kaydı, dosya kaydetme, sessiz yedek, yazdırma, GPS). Paket `com.bilgezemin.sahaasistani`. İndirme: `.../SahaAsistani.apk`.
   - **İmza anahtarı (`saha-asistani.keystore`, alias `saha`) depoda YOK, Harun'da [T].** Kaybolursa yeni APK eski kurulumun üstüne yüklenemez.
-  - **APK her web güncellemesini otomatik almaz [T]:** İçindeki kopya güncellenmek için yeniden derlenmelidir. (02.12 itibarıyla APK 1.34, kesit özellikleri APK'da yok.)
+  - **APK her web güncellemesini otomatik almaz [T]:** İçindeki kopya güncellenmek için yeniden derlenmelidir. (03.12 itibarıyla APK 1.34; 2B ve 3B kesit APK'da yok.)
 - **Servis çalışanı (`sw.js`) [T]:** Önce ağ, ağ yoksa önbellek. **Her yayında `CACHE_NAME` sürümü artırılır.** 02.12: HTTP önbelleği atlanıyor (`cache: 'no-cache'`), çünkü GitHub Pages ~10 dk önbellek yüzünden telefonda eski sürüm açılıyordu.
 - **Sahada Android zorunlu [H, 03.12.2026]:** Satışta "saha için Android şart" denecek. Gerekçe (Harun): Apple pahalı, sahada herkes Android kullanıyor, hafıza kartı avantajı (videolar karta). iPhone (PWA) ofis / Harun'un kendi kullanımı için devam eder. Saha'ya özel yerel (native) özellikler bundan sonra Android'e göre tasarlanır; iPhone'da aynı özellik yoksa sorun sayılmaz.
 - **Yayın akışı:** `CLAUDE.md` → "Yayın akışı".
@@ -185,6 +185,20 @@ Kuyu ve proje bazında uyarılar:
 - Kesitler projede kayıtlı (A-A', B-B'…); Konum Planı'nda hat olarak görünür; A4 yatay yazdırma.
 - **Bilinen sınırlamalar:** Renk alanı katmanları değil derinliği takip eder (katman boyunca enterpolasyon iyileştirmesi önerildi, yapılmadı). Otomatik bağlama bazen dik geometri üretebilir → mühendis kontrol etmeli.
 
+## 17-B. 3B kesit (uygulamaya eklendi: 03.12.2026)
+
+- **Ne zaman çıkar [H]:** Kesitte 3+ kuyu varsa ve kuyuların konumları bir **alan** oluşturuyorsa, kesit ekranının üstünde **2B | 3B** düğmesi çıkar. Uygulama kendiliğinden 3B'ye **geçmez**; 2B rapor kesiti hep durur. 2 kuyuda düğme yok. Kuyular neredeyse düz bir hattaysa (alan < 0,04·en uzun mesafe²) düğme gösterilmez.
+- **Hangi kuyular:** Kesite seçilmiş kuyular. Konumu olmayan ya da başka bir kuyuyla aynı yerde (< 0,5 m) olan kuyu 3B'ye alınmaz, uyarıda yazar. Konumlu kuyu 3'ten azsa "konumu girilmiş en az 3 kuyu gerekir" notu çıkar.
+- **Geometri:** Kuyular gerçek TM3 konumlarında. Dış sınır, kuyuların dış bükey zarfı (convex hull). Üst ve alt yüzler kuyular arası **Delaunay üçgenlemesiyle** kurulur; içte kalan kuyular üstte nokta olarak görünür.
+- **Yan yüzler [H]:** Zarfın her kenarı, o iki kuyu arasındaki 2B kesit mantığıyla çizilir. **2B'de elle düzeltilmiş bağlantılar 3B'de de kullanılır** (ters sırada kaydedilmişse de). Eşleşmeyen tabaka komşu kuyuya doğru incelip ≈ %62 mesafede yuvarlak sivrilerek biter (kamalanma). Ortak tabakaların kalınlığı S-eğrisiyle geçer. Bağlantıda iki farklı zemin türü eşlenmişse yüzün ortasında renk/desen değişir.
+- **Üst yüzey [H]:** Kuyu kotları arasında doğrusal geçiş + şematik hafif dalga (kuyularda sıfır, genlik kuyular arası mesafeye göre 0,15–0,8 m, her açılışta aynı). Desen, en yakın kuyunun en üst biriminden. Alt yüz kuyu sonlarından düz; deseni en yakın kuyunun en alt birimi.
+- **Desenler [H]:** Yan ve üst yüzlerde düz renk yerine **JMO EK-6 litoloji desenleri** (2B kesit ve logdaki desenlerin aynısı), ışığa göre gölgeli.
+- **Kontroller:** Parmakla sağa çekince blok sağa döner, yukarı-aşağı bakış açısını değiştirir. Düşey abartı kaydırıcısı (1–30×; başta otomatik), Otomatik döndür, N değerleri aç/kapa, Üstten, Alttan, Başa al. Kuzey oku, YASS işareti (kuyunun solunda), SPT N daireleri (2B ile aynı renk ölçeği, refü "R").
+- **Görüntüyü Kaydet [H]:** Ekrandaki açı 2400×1700 PNG olarak kaydedilir: beyaz zemin, başlık (3B JEOLOJİK KESİT …, proje, kuyular, tarih), lejant (desenler, YASS, N renk çubuğu), kuzey oku, alt not "Düşey abartı … · Kuyular arası sınırlar tahminidir (enterpolasyon), arazi yüzeyi şematiktir." Android'de dosya kaydedilir, iPhone'da paylaşım menüsü açılır.
+- **3B'de yok:** Yazdır düğmesi (yerine Görüntüyü Kaydet), katman bağlantısı düzenleme (2B'de yapılır, 3B'ye yansır), N renk alanı / şerit.
+- **Bilinen sınırlamalar:** Yan yüzleri yalnız o kenarın iki kuyusu belirler; içteki kuyuların litolojisi yan yüzlere yansımaz. Üst yüzde birimler arası sınır "en yakın kuyu" bölgeleridir (tahmin). Çok yatık bakışta etiketler üst üste binebilir.
+- **Deneme sayfası** `ornekler/3b-kesit-ornek.html` tarihçe için duruyor.
+
 ## 18. Arayüz kararları
 
 - Arazi için **büyük butonlar ve alanlar** [H]; Yeni Proje / Yeni SK düğmesi iPhone'da kaymayan sabit konumda.
@@ -218,7 +232,7 @@ Kuyu ve proje bazında uyarılar:
 2. **Hesaplar mühendislik kontrolünden geçmedi:** gizli varsayılanlar (B = 3,5 m, Df = 2 m), N düzeltmeleri, sınıf sınırları eski raporlarla (ör. H466) karşılaştırılmalı.
    - Doğrulama ölçütü **TBDY 2018** ve güncel uygulamadır (§13). H466 yöntemiyle karşılaştırma yapılmaz — o konu kapandı.
 3. **Veri yedeği:** sunucuya otomatik yedek yok (§3).
-4. **APK güncel değil** (kesit yok); yeniden derleme için imza anahtarı + şifre gerekli.
+4. **APK güncel değil** (2B/3B kesit yok); yeniden derleme için imza anahtarı + şifre gerekli.
 5. **Laboratuvar PDF içe aktarma:** Harun'dan seçilebilir yazılı örnek PDF bekleniyor.
 6. **Oturma hesabı:** örnek rapor bekleniyor.
 7. **14 Aralık:** kod düzenlemesi (modüller, otomatik testler, veri sürümü/göç, imza anahtarını güçlü şifreyle yenileme, deponun açık/kapalı kararı, belgeler/Issues) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
@@ -227,12 +241,7 @@ Kuyu ve proje bazında uyarılar:
 9. **"Yaklaşık kot"** önerisi Harun'un cevabını bekliyor.
 10. **App Store / satış** planı.
 11. Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları).
-12. **3B kesit (fikir, 02.12.2026 — hazır deneme var, uygulamaya EKLENMEDİ; Harun: "çok güzel oldu ama daha eklemeyelim, hazırda dursun").**
-   - Deneme sayfası: `ornekler/3b-kesit-ornek.html` (claude.ai artifact: https://claude.ai/artifact/6Rg8UsgoFe1V7eyUxM7om5), 4 kuyu örnek veriyle.
-   - Kararlaşanlar [H]: 2 kuyu → sadece 2B; 3+ kuyu ve kuyular alan oluşturuyorsa kesit ekranında **2B | 3B** düğmesi (otomatik geçiş YOK, 2B rapor kesiti kaybolmaz; düz hatta dizili kuyularda 3B gösterilmez). Kuyular gerçek koordinatlarında (TM3) durur; konumu olmayan kuyu dışarıda kalır + uyarı. Aradaki yüzeyler üçgenlemeyle (4+ kuyuda otomatik).
-   - Görünüm [H]: **katı "kek dilimi"** — saydam değil. Üstten bitkisel toprak (en üst birim), alttan en alttaki litoloji, yanlar 2B kesitteki gibi tabaka tabaka dolu; arkadaki yüzler/kuyular gizli. Parmakla sağa çekince blok sağa döner (ilk denemede ters idi, düzeltildi); yukarı-aşağı bakış açısı. Düşey abartı, N değerleri aç/kapa, Üstten/Alttan/Başa al, Otomatik döndür, kuzey oku, YASS.
-   - **Kamalanma [H, 02.12.2026]:** bir kuyuda olmayan tabaka komşu kuyuya doğru incelip iki kuyunun ortasında sivrilerek biter (2B kesitteki §17 mantığı; yan yüzler zaten 2B kesitin aynısı, 2B'de elle düzeltilen bağlantılar 3B'de de kullanılır). Denemede SK-4'te kil yok (kum doğrudan bazalt üstünde). **Sınırlar düz çizgi değil, yumuşak eğri [H]** ("enterpolasyonlu daha anlaşılır"): ortak tabakalarda kalınlık S-eğrisiyle geçer, kamalar yuvarlak sivrilir (≈ kuyular arası mesafenin %62'sinde biter); alt yüz kuyu sonlarından düz kalır. **Üst yüzey de 2B'deki "farazi topoğrafya" gibi hafif dalgalı [H]:** kuyu kotları arasında yumuşak geçiş + küçük dalga (±0,45 m, kuyularda sıfır, her açılışta aynı), gölgeli; yan yüzlerin üst kenarı bu yüzeyi izler. Not: "kuyular arası sınırlar tahminidir (enterpolasyon)".
-   - Uygulamaya eklenince: yanlarda düz renk yerine JMO litoloji desenleri; mühendis açıyı seçip **"Görüntüyü Kaydet"** (beyaz zemin, yüksek çözünürlük, lejant, K oku) ile rapora koyar. "Kuyular arası tahmindir" notu kalır.
+12. **3B kesit — uygulamaya eklendi (03.12.2026), bkz. §17-B.** *Önceki durum (02.12.2026):* deneme hazırdı, Harun "daha eklemeyelim, hazırda dursun" demişti. Saha denemesinde gerçek projeyle kontrol edilmeli. APK'ya henüz girmedi (imza anahtarı gerekli).
 13. **Yedek Al notu (fikir, bekletiliyor):** düğme altına "Açılan menüden Dosyalara Kaydet → iCloud Drive" yazısı. Harun: şimdi yapmayalım. (Paylaşma ekranındaki "kod" görünümü JSON yedek dosyasının içeriğidir.)
 
 ## 21. Değişiklik geçmişi (özet)
@@ -245,3 +254,4 @@ Kuyu ve proje bazında uyarılar:
 | 01.12 | TBDY ZA 1500, (X)30 temel altından, Denk. 16.8; **CE 0,90**; Android kaynakları; sıvılaşma, sondaj derinliği, ZE/ZF; 1,5 m numune kuralı, çakışma kontrolü; SPT düzenleme, boş darbe uyarısı; sabit Yeni Proje/SK düğmesi; APK 1.34 |
 | 02.12 | (Karar defterinde netleştirildi) H466 hesap yöntemi uygulama için geçersiz, hesaplar TBDY'ye göre — konu kapalı |
 | 02.12 | Jeolojik kesit ve SPT renk gösterimleri; şematik arazi yüzeyi; Rapor/Analiz; servis çalışanı önbellek düzeltmesi; `CLAUDE.md` devam notu; bu karar defteri |
+| 03.12 | **3B kesit uygulamaya eklendi** (2B \| 3B düğmesi, Delaunay, JMO desenleri, kamalanma, Görüntüyü Kaydet); sahada Android zorunlu kararı; servis çalışanı v48 |
