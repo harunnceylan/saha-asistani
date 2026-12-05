@@ -4647,7 +4647,7 @@
   function sptProKomut(k) {   // cihaza komut yaz; her komuta değişen bir sayı eklenir (cihaz yeniliği böyle anlar)
     if (!sptPro.chKomut) return Promise.resolve();
     sptPro.komutNo++;
-    var b = new TextEncoder().encode(k + '#' + sptPro.komutNo);
+    var b = new TextEncoder().encode(k + '#' + sptPro.komutNo + '\u0000');   // sonda 0 baytı: cihaz yazının bittiği yeri bilir
     var w = sptPro.chKomut.writeValueWithResponse ? sptPro.chKomut.writeValueWithResponse(b) : sptPro.chKomut.writeValue(b);
     return w.catch(function () {});
   }
