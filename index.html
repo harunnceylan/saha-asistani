@@ -133,6 +133,9 @@
     width:100%; padding:10px; border-radius:10px; background:var(--ink); color:#fff;
     font-size:13px; font-weight:600; border:none; cursor:pointer; font-family:inherit; margin-top:8px;
   }
+  .spt-pro-durum { margin:8px 0 0; padding:9px 12px; border-radius:10px; font-size:14px; background:#eef2f6; color:#334; cursor:pointer; }
+  .spt-pro-durum.bagli { background:#e3f3e6; color:#1b5e20; }
+  .spt-pro-durum.yazildi { background:#1b5e20; color:#fff; font-weight:600; }
   .btn-video {
     width:100%; padding:10px; border-radius:10px; background:var(--accent-soft); color:var(--accent);
     border:1px solid var(--accent); font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;
@@ -1600,6 +1603,7 @@
       '<input class="input" placeholder="Zemin tipi" id="nr-soil"></div>' +
       '<label class="btn-video" id="video-capture-label">' + ICONS.camera + '<span id="video-capture-text">Video Ekle</span>' +
       '<input type="file" accept="video/*" capture="environment" id="video-capture-input" style="display:none"></label>' +
+      sptProDurumHtml() +
       '<p class="hint">Darbe sayısı — her 15 cm\'lik aralık (N = 2. + 3. aralık toplamı)</p>' +
       '<div class="row-3">' +
       '<input class="input mono" style="flex:1" type="number" inputmode="numeric" placeholder="0-15" id="nr-n1">' +
@@ -4617,6 +4621,124 @@
     if (app && window.MutationObserver) new MutationObserver(collapseLists).observe(app, { childList: true, subtree: true });
   })();
 
+
+  // ================= SPT-PRO cihazı (bluetooth) =================
+  // Cihaz deney bitince sonucu JSON gönderir: {"id":3,"durum":"TAMAM","n1":15,"n2":10,"n3":9,"N":19,"batma":45.5}
+  // refüde: {"id":4,"durum":"REFU","n1":..,"n2":..,"n3":..,"aralik":2,"aralik_cm":7.5,...}
+  // Akış: "Video Ekle"ye basınca cihaza bağlanılır (ilk seferde cihaz seçilir), o anki son sonuç no'su
+  // not edilir; kameradan dönünce bundan YENİ bir sonuç gelirse SPT kutuları otomatik dolar.
+  var SPT_SERVIS = '5a1e0001-7c3b-4f2a-9b6e-53505450524f';
+  var SPT_SONUC = '5a1e0002-7c3b-4f2a-9b6e-53505450524f';
+  var SPT_CANLI = '5a1e0003-7c3b-4f2a-9b6e-53505450524f';
+  var sptPro = { cihaz: null, chSonuc: null, bagli: false, sonId: -1, bekleyen: null, sonuc: null, mesaj: '' };
+  function sptProVar() { return !!(navigator.bluetooth && !window.SahaNative); }
+  function sptProDurumHtml() {
+    if (!sptProVar()) return '';
+    var cls = 'spt-pro-durum' + (sptPro.sonuc ? ' yazildi' : (sptPro.bagli ? ' bagli' : ''));
+    var t = sptPro.mesaj || (sptPro.bagli ? 'SPT-PRO bağlı ✓ — Video Ekle\'ye basınca sonuç otomatik gelir' : 'SPT-PRO bağlı değil — bağlanmak için dokun');
+    return '<p class="' + cls + '" id="spt-pro-durum" data-spt="baglan">' + esc(t) + '</p>';
+  }
+  function sptProYaz(m) {
+    sptPro.mesaj = m;
+    var el = document.getElementById('spt-pro-durum');
+    if (el) el.outerHTML = sptProDurumHtml();
+  }
+  function sptProCoz(dv) {
+    try { var s = new TextDecoder().decode(dv).replace(/\0/g, ''); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function sptProSonucGeldi(d) {
+    if (!d || typeof d.id !== 'number') return;
+    if (sptPro.bekleyen && d.id > sptPro.bekleyen.baseId) {
+      sptPro.sonuc = { bhId: sptPro.bekleyen.bhId, d: d };
+      sptPro.bekleyen = null;
+      sptProAfterRender();
+    }
+    if (d.id > sptPro.sonId) sptPro.sonId = d.id;
+  }
+  function sptProBagla(secim) {
+    var p;
+    if (sptPro.cihaz && !secim) p = Promise.resolve(sptPro.cihaz);
+    else p = navigator.bluetooth.requestDevice({ filters: [{ services: [SPT_SERVIS] }] });
+    return p.then(function (cihaz) {
+      sptPro.cihaz = cihaz;
+      if (!cihaz.__dinleniyor) {
+        cihaz.__dinleniyor = true;
+        cihaz.addEventListener('gattserverdisconnected', function () { sptPro.bagli = false; sptPro.chSonuc = null; sptProYaz(sptPro.bekleyen ? 'SPT-PRO bağlantısı koptu — uygulamaya dönünce yeniden bağlanacak' : ''); });
+      }
+      sptProYaz('SPT-PRO\'ya bağlanıyor…');
+      return cihaz.gatt.connect();
+    }).then(function (sv) { return sv.getPrimaryService(SPT_SERVIS); })
+      .then(function (svc) {
+        return Promise.all([svc.getCharacteristic(SPT_SONUC), svc.getCharacteristic(SPT_CANLI)]);
+      }).then(function (chs) {
+        sptPro.chSonuc = chs[0];
+        chs[0].addEventListener('characteristicvaluechanged', function (e) { sptProSonucGeldi(sptProCoz(e.target.value)); });
+        chs[1].addEventListener('characteristicvaluechanged', function (e) {
+          var c = sptProCoz(e.target.value);
+          if (c && sptPro.bekleyen) sptProYaz('SPT-PRO: ' + c.darbe + '. darbe · ' + String(c.cm).replace('.', ',') + ' cm');
+        });
+        return chs[0].startNotifications().then(function () { return chs[1].startNotifications(); })
+          .then(function () { return chs[0].readValue(); });
+      }).then(function (dv) {
+        sptPro.bagli = true;
+        var d = sptProCoz(dv);
+        if (sptPro.bekleyen) sptProSonucGeldi(d);
+        else if (d && typeof d.id === 'number') sptPro.sonId = d.id;
+        sptProYaz('');
+      });
+  }
+  // Video Ekle'ye basılınca: bağlı değilse önce bağlan (bu dokunuşta kamera açılmaz), bağlıysa bekleyişi başlat
+  document.addEventListener('click', function (e) {
+    var lbl = e.target.closest && e.target.closest('#video-capture-label');
+    if (!lbl || !sptProVar()) return;
+    var bh = currentBorehole(); if (!bh) return;
+    if (!sptPro.bagli) {
+      e.preventDefault(); e.stopPropagation();
+      sptProBagla(!sptPro.cihaz).then(function () {
+        sptProYaz('SPT-PRO bağlandı ✓ — şimdi Video Ekle\'ye tekrar bas');
+      }).catch(function (err) {
+        sptProYaz('SPT-PRO bulunamadı. Cihaz açık mı? (Sonuçları elle de girebilirsin)');
+        var inp = document.getElementById('video-capture-input'); // bağlanamazsa yine de video çekilebilsin
+        if (err && err.name === 'NotFoundError' && inp) { /* kullanıcı vazgeçti */ }
+      });
+      return;
+    }
+    sptPro.sonuc = null;
+    sptPro.bekleyen = { bhId: bh.id, baseId: sptPro.sonId };
+    sptProYaz('SPT-PRO sonucu bekleniyor… (deney bitince kutular dolacak)');
+  }, true);
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-spt="baglan"]');
+    if (!el || !sptProVar() || sptPro.bagli) return;
+    sptProBagla(!sptPro.cihaz).catch(function () { sptProYaz('SPT-PRO bulunamadı. Cihaz açık mı?'); });
+  });
+  // Kameradan dönünce: bağlantı koptuysa yeniden bağlan ve son sonucu oku
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !sptProVar() || !sptPro.cihaz || !sptPro.bekleyen) return;
+    var oku = sptPro.bagli && sptPro.chSonuc
+      ? sptPro.chSonuc.readValue().then(function (dv) { sptProSonucGeldi(sptProCoz(dv)); })
+      : sptProBagla(false);
+    oku.catch(function () { sptProYaz('SPT-PRO\'ya yeniden bağlanılamadı — cihaza yaklaş ve buraya dokun'); sptPro.bagli = false; });
+  });
+  // Gelen sonucu SPT formuna yaz (ekran yeniden çizilse de kaybolmaz; Ölçüm Ekle'ye basılınca temizlenir)
+  function sptProAfterRender() {
+    var s = sptPro.sonuc; if (!s) return;
+    var bh = currentBorehole(); if (!bh || bh.id !== s.bhId) return;
+    var n1 = document.getElementById('nr-n1'); if (!n1) return;
+    var d = s.d;
+    n1.value = d.n1; document.getElementById('nr-n2').value = d.n2; document.getElementById('nr-n3').value = d.n3;
+    var rc = document.getElementById('nr-refu'), cm = document.getElementById('nr-refu-cm');
+    if (rc && cm) {
+      rc.checked = d.durum === 'REFU'; cm.disabled = !rc.checked;
+      cm.value = rc.checked ? String(d.aralik_cm) : '';
+    }
+    var t = d.durum === 'REFU'
+      ? '✓ SPT-PRO: REFÜ ' + d.n1 + '-' + d.n2 + '-' + d.n3 + ' (' + String(d.aralik_cm).replace('.', ',') + ' cm) — kontrol et, Ölçüm Ekle'
+      : '✓ SPT-PRO: ' + d.n1 + '-' + d.n2 + '-' + d.n3 + '  N=' + d.N + ' — kontrol et, Ölçüm Ekle';
+    sptPro.mesaj = t;
+    var el = document.getElementById('spt-pro-durum'); if (el) el.outerHTML = sptProDurumHtml();
+  }
+
   function render() {
     var root = document.getElementById('app');
     if (state.view === 'projects') root.innerHTML = renderProjectsView();
@@ -4656,6 +4778,7 @@
     bindLiveFieldListeners();
     cbAfterRender();
     s3AfterRender();
+    sptProAfterRender();
     applyMode();
   }
 
@@ -5062,6 +5185,7 @@
       }
       if (pendingVideoLabel) { reading.videoLabel = pendingVideoLabel; if (pendingVideos.length > 1) reading.videoParts = pendingVideos.length; }
       clearPendingVideo();
+      sptPro.sonuc = null; sptPro.mesaj = '';
       if (wasEmpty) bh2.kuyuBaslangic = todayISO();
       bh2.readings.push(reading);
       saveData();
