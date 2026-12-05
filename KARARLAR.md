@@ -96,6 +96,8 @@
 - Harun'un geliştirdiği **SPT-PRO** cihazı (tije bağlanır; darbe + batma ölçer) deney bitince sonucu BLE ile gönderir. Servis `5a1e0001-…-53505450524f`; `…0002` sonuç (okunur+bildirim, JSON: id, durum TAMAM/REFU, n1, n2, n3, N, batma; refüde aralik, aralik_cm), `…0003` canlı darbe.
 - **Ayrı buton yok; "Video Ekle" ile birleşik [H]:** sahada sıra SPT kurulur → cihaz tije bağlanır → telefon tripoda → video. Video Ekle'ye basınca uygulama cihaza bağlanır (uygulama açılışında ilk seferde cihaz seçimi; bu dokunuşta kamera açılmaz, "tekrar bas" denir), o anki son sonuç no'su (id) not edilir; kameradan dönünce bundan **yeni** id'li sonuç gelirse 0-15/15-30/30-45 ve refü + penetrasyon (aralik_cm) kutuları dolar. **Otomatik kaydedilmez** — eleman kontrol edip Ölçüm Ekle'ye basar.
 - Kamera açıkken bağlantı kopabilir → cihaz son sonucu (ve son 50 deneyi) kalıcı hafızada tutar; uygulama ön plana dönünce yeniden bağlanıp son sonucu okur.
+- **Uygulama → cihaz komutları [H, 05.12.2026]:** `…0004` (yazılır). Video Ekle'ye basınca `B` → cihaz deneyi kendisi başlatır (o an 0 cm; eleman yeşil butona basmaz). Sonuç uygulamaya ulaşınca `A<id>` → cihaz ancak o zaman HAZIR'a döner (veri kesin ulaşmadan sıfırlanmaz; süreli sıfırlama bilinçli olarak YOK). Cihaz butonları yedek olarak kalır.
+- Cihaz LED'i: HAZIR yeşil yanıp söner, deney kırmızı kayar, tamam yeşil kayar, refü mor kayar.
 - Video Ekle'nin altında durum satırı (bağlı / bekleniyor / n. darbe / ✓ sonuç yazıldı); dokununca bağlanır (videosuz kullanım için de).
 - Web Bluetooth gerekir: **Android Chrome'da çalışır; iPhone Safari'de yok** (iPhone'da Bluefy tarayıcısıyla denenebilir). APK (WebView) henüz desteklemiyor — Android uyarlamasında yerel BLE ile yapılacak. Bluetooth olmayan tarayıcıda satır hiç görünmez.
 
@@ -277,3 +279,4 @@ Kuyu ve proje bazında uyarılar:
 | 03.12 | 3B Görüntüyü Kaydet iPhone'da çalışmıyordu → düzeltildi (eşzamanlı paylaşım + tam ekran yedek); servis çalışanı v54 |
 | 03.12 | Görüntüyü Kaydet: iPhone "operation is insecure" → desenler gömülü PNG; Ofiyolit deseni düzeltildi; servis çalışanı v55 |
 | 05.12 | **SPT-PRO cihazı bluetooth bağlantısı** (Video Ekle ile birleşik, kameradan dönünce SPT kutuları otomatik dolar; §6); servis çalışanı v56 |
+| 05.12 | SPT-PRO: Video Ekle cihazı başlatır, sonuç alınınca cihaz HAZIR'a döner (§6); servis çalışanı v57 |
