@@ -98,6 +98,7 @@
 - Kamera açıkken bağlantı kopabilir → cihaz son sonucu (ve son 50 deneyi) kalıcı hafızada tutar; uygulama ön plana dönünce yeniden bağlanıp son sonucu okur.
 - **Uygulama → cihaz komutları [H, 05.12.2026]:** `…0004` (yazılır). Video Ekle'ye basınca `B` → cihaz deneyi kendisi başlatır (o an 0 cm; eleman yeşil butona basmaz). Sonuç uygulamaya ulaşınca `A<id>` → cihaz ancak o zaman HAZIR'a döner (veri kesin ulaşmadan sıfırlanmaz; süreli sıfırlama bilinçli olarak YOK). Cihaz butonları yedek olarak kalır.
 - Cihaz LED'i: HAZIR yeşil yanıp söner, deney kırmızı kayar, tamam yeşil kayar, refü mor kayar.
+- **Video adı Android tarayıcıda [05.12.2026]:** Paylaşım menüsüyle kaydetme sadece iPhone'da; Android Chrome'da video doğrudan doğru adla İndirilenler'e iner (klasör `Proje/SK` sadece APK'da mümkün).
 - Video Ekle'nin altında durum satırı (bağlı / bekleniyor / n. darbe / ✓ sonuç yazıldı); dokununca bağlanır (videosuz kullanım için de).
 - Web Bluetooth gerekir: **Android Chrome'da çalışır; iPhone Safari'de yok** (iPhone'da Bluefy tarayıcısıyla denenebilir). APK (WebView) henüz desteklemiyor — Android uyarlamasında yerel BLE ile yapılacak. Bluetooth olmayan tarayıcıda satır hiç görünmez.
 
@@ -280,3 +281,4 @@ Kuyu ve proje bazında uyarılar:
 | 03.12 | Görüntüyü Kaydet: iPhone "operation is insecure" → desenler gömülü PNG; Ofiyolit deseni düzeltildi; servis çalışanı v55 |
 | 05.12 | **SPT-PRO cihazı bluetooth bağlantısı** (Video Ekle ile birleşik, kameradan dönünce SPT kutuları otomatik dolar; §6); servis çalışanı v56 |
 | 05.12 | SPT-PRO: Video Ekle cihazı başlatır, sonuç alınınca cihaz HAZIR'a döner (§6); servis çalışanı v57 |
+| 06.12 | Android tarayıcıda video doğrudan doğru adla iner; SPT-PRO komut hataları durum satırında görünür; servis çalışanı v59 |

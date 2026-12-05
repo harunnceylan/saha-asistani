@@ -11,7 +11,7 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - Android APK: https://harunnceylan.github.io/saha-asistani/SahaAsistani.apk (her sürümde aynı ada konur)
 - `index.html` — uygulamanın tamamı (tek dosya, ~4.000 satır, IIFE içinde string birleştirmeli render(), veri localStorage'da)
   - anahtarlar: saha-asistani-data, -meta, -kopyalar, -mode, -wa
-- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (5 Aralık itibarıyla `saha-asistani-v58`)
+- `sw.js` — çevrimdışı önbellek; HER yayında sürümü artır (5 Aralık itibarıyla `saha-asistani-v59`)
 - `android/` — WebView sarmalayıcısı (MainActivity.java, `window.SahaNative` köprüsü), apktool projesi, `BUILD.md` derleme adımları
 - İmza anahtarı `saha-asistani.keystore` (alias `saha`) depoda YOK; Harun'da. Kaybolursa APK güncellemesi üstüne kurulamaz.
 - Son APK: android/proj/apktool.yml içindeki sürüme bak (1 Aralık: 1.34)

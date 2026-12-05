@@ -4645,11 +4645,12 @@
     if (el) el.outerHTML = sptProDurumHtml();
   }
   function sptProKomut(k) {   // cihaza komut yaz; her komuta değişen bir sayı eklenir (cihaz yeniliği böyle anlar)
-    if (!sptPro.chKomut) return Promise.resolve();
+    if (!sptPro.chKomut) { sptPro.komutHata = 'komut kanalı bulunamadı (cihaz yazılımı v0.4 mü?)'; return Promise.resolve(false); }
     sptPro.komutNo++;
     var b = new TextEncoder().encode(k + '#' + sptPro.komutNo + '\u0000');   // sonda 0 baytı: cihaz yazının bittiği yeri bilir
     var w = sptPro.chKomut.writeValueWithResponse ? sptPro.chKomut.writeValueWithResponse(b) : sptPro.chKomut.writeValue(b);
-    return w.catch(function () {});
+    return w.then(function () { sptPro.komutHata = ''; return true; })
+      .catch(function (err) { sptPro.komutHata = 'komut gönderilemedi: ' + (err && err.message ? err.message : err); return false; });
   }
   function sptProCoz(dv) {
     try { var s = new TextDecoder().decode(dv).replace(/\0/g, ''); return s ? JSON.parse(s) : null; } catch (e) { return null; }
@@ -4679,10 +4680,11 @@
     }).then(function (sv) { return sv.getPrimaryService(SPT_SERVIS); })
       .then(function (svc) {
         svcRef = svc;
-        return Promise.all([svc.getCharacteristic(SPT_SONUC), svc.getCharacteristic(SPT_CANLI)]);
+        return Promise.all([svc.getCharacteristic(SPT_SONUC), svc.getCharacteristic(SPT_CANLI),
+          svc.getCharacteristic(SPT_KOMUT).catch(function () { return null; })]);
       }).then(function (chs) {
         sptPro.chSonuc = chs[0];
-        svcRef.getCharacteristic(SPT_KOMUT).then(function (c) { sptPro.chKomut = c; }).catch(function () { sptPro.chKomut = null; });
+        sptPro.chKomut = chs[2];   // komut kanalı (yoksa null: eski cihaz yazılımı)
         chs[0].addEventListener('characteristicvaluechanged', function (e) { sptProSonucGeldi(sptProCoz(e.target.value)); });
         chs[1].addEventListener('characteristicvaluechanged', function (e) {
           var c = sptProCoz(e.target.value);
@@ -4716,8 +4718,10 @@
     }
     sptPro.sonuc = null;
     sptPro.bekleyen = { bhId: bh.id, baseId: sptPro.sonId };
-    sptProKomut('B');   // cihaz deneyi başlatır (o an 0 cm)
-    sptProYaz('SPT-PRO deneyi başlattı — sonuç bekleniyor…');
+    sptProYaz('SPT-PRO deneyi başlatılıyor…');
+    sptProKomut('B').then(function (ok) {   // cihaz deneyi başlatır (o an 0 cm)
+      sptProYaz(ok ? 'SPT-PRO deneyi başlattı — sonuç bekleniyor…' : '⚠ SPT-PRO ' + sptPro.komutHata + ' — deneyi cihazdan başlat');
+    });
   }, true);
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('[data-spt="baglan"]');
@@ -5044,7 +5048,8 @@
       var txt = document.getElementById('video-capture-text');
       var named = null;
       try { named = new File([file], filename, { type: file.type || 'video/mp4' }); } catch (ex) { named = null; }
-      if (named && navigator.canShare && navigator.share && navigator.canShare({ files: [named] })) {
+      var iosCihaz = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (iosCihaz && named && navigator.canShare && navigator.share && navigator.canShare({ files: [named] })) {
         // iPhone: paylaşım menüsünden "Dosyalara Kaydet" ile tam adıyla kaydedilir.
         // Kullanıcı kaydetmeyi tamamlayana kadar "kaydedildi" denmez.
         showVideoSaveButton(named, filename);
