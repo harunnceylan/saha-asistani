@@ -103,6 +103,14 @@
 - Video Ekle'nin altında durum satırı (bağlı / bekleniyor / n. darbe / ✓ sonuç yazıldı); dokununca bağlanır (videosuz kullanım için de).
 - Web Bluetooth gerekir: **Android Chrome'da çalışır; iPhone Safari'de yok** (iPhone'da Bluefy tarayıcısıyla denenebilir). APK (WebView) henüz desteklemiyor — Android uyarlamasında yerel BLE ile yapılacak. Bluetooth olmayan tarayıcıda satır hiç görünmez.
 
+### SPT ilerleme grafiği [H, 07.12.2026]
+- **Fikir (Harun):** Cihaz her darbeyi ve tijin konumunu ölçtüğü için her SPT'de darbe darbe batma bilinir; aralık toplamlarının göremediği çakıl/sert seviye ya da ani batma grafikte görülür (ör. ilk 10 cm 6 darbe, sonraki 3 cm 6 darbe, sonra 2 cm tek darbe).
+- **Grafik:** yatay darbe sayısı, dikey batma (0–45 cm, aşağı), basamaklı çizgi; 15/30/45 kesikli çizgiler, sağda aralık darbe sayıları.
+- **Kriterler [H onayladı]:** *Ani direnç (çakıl şüphesi):* bir aralıkta üst üste ≥3 darbede batma, o aralığın ortalamasının yarısından az → turuncu bölge + uyarı; hemen sonraki darbe ≥1,5×ortalama ve ≥1 cm indiyse "birden indi" diye eklenir (mavi şerit). *Ani batma:* tek darbede ≥2,5×ortalama ve ≥1,5 cm. *Hız değişimi:* aralığın ilk 10 cm'si ile son 5 cm'si arasında cm/darbe oranı ≥1,5 kat (hızlandı) ya da ≤0,67 (yavaşladı). Aynı aralıkta ani direnç varsa diğer ikisi yazılmaz. **Uyarılar yorumdur; N değişmez.**
+- **Kim görür [H]:** Sahadaki eleman görmez (Ofis'te SPT Ölçümleri başlığında "İlerleme" düğmesi; yalnız veri olan kuyuda çıkar). **Yazdırılabilir** (A4, iki sütun).
+- **Veri:** `reading.blows` = her darbeden sonraki toplam batma (cm, deney başından). Kaynak sırası: cihaz sonucundaki `z` (toplam liste) ya da `dz` (darbe başına liste) → yoksa deney sırasında canlı gelen `{darbe, cm}` bildirimleri (1..n eksiksizse). Darbe sayısı sonuçtaki n1+n2+n3 ile uyuşmazsa ya da ölçüm geri giderse veri kaydedilmez. Kayıt "Ölçüm Ekle" ile olur; darbe sayıları sonradan elle değiştirilirse grafikte not çıkar.
+- **Cihaz yazılımı için yapılacak:** Kamera açıkken BLE kopabildiği için canlı bildirimler eksik kalabilir → SPT-PRO sonuç JSON'una `"z":[...]` (her darbeden sonraki toplam cm, 1 ondalık) eklenmeli ve son deneylerle birlikte kalıcı hafızada tutulmalı. Eklenene kadar grafik yalnız bağlantı kopmayan deneylerde çıkar.
+
 - **Açık istek [H]:** Eleman Saha Asistanı'nı kullanmayabilir; videolar normal kamerayla çekilip eleman video başında sesle kuyu, derinlik ve deney türünü söyleyecek → PC'de bir klasördeki videoları **sese göre otomatik isimlendirip klasörlere ayıran** araç istendi (henüz yapılmadı).
 
 ## 7. UD numunesi
@@ -285,3 +293,4 @@ Kuyu ve proje bazında uyarılar:
 | 05.12 | SPT-PRO: Video Ekle cihazı başlatır, sonuç alınınca cihaz HAZIR'a döner (§6); servis çalışanı v57 |
 | 06.12 | Android tarayıcıda video doğrudan doğru adla iner; SPT-PRO komut hataları durum satırında görünür; servis çalışanı v59 |
 | 07.12 | Sondaj logu JMO EK-5 ile birebir: "Darbe sayısı" N'yi kapsıyor, Açıklamalar'a VST/P/K-C/BST; servis çalışanı v60 |
+| 07.12 | **SPT ilerleme grafiği** (darbe–batma, çakıl şüphesi/ani batma/hız değişimi uyarıları; Ofis, yazdırılabilir); cihazdan `z` listesi ya da canlı darbeler; servis çalışanı v61 |

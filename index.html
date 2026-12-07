@@ -560,6 +560,16 @@
   @page kesit { size:A4 landscape; margin:8mm; }
   .jl-ack { display:inline-block; vertical-align:top; white-space:nowrap; font-size:.9em; }
   .jl-ack + .jl-ack { margin-left:10px; }
+  .spti-grid { display:grid; gap:14px; }
+  .spti-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; break-inside:avoid; page-break-inside:avoid; }
+  .spti-h { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:14px; color:#1E1B18; margin-bottom:6px; }
+  .spti-h span { color:#6B6459; }
+  .spti-svg { display:block; width:100%; max-width:520px; height:auto; }
+  .spti-w, .spti-i, .spti-ok { margin-top:7px; padding:8px 10px; border-radius:9px; font-size:12.5px; line-height:1.45; color:#1E1B18; }
+  .spti-w { background:#FDF0E1; border:1px solid #F2C894; }
+  .spti-i { background:#EAF3FB; border:1px solid #B9D6EE; }
+  .spti-ok { background:#EEF5EC; border:1px solid #C5DDBF; }
+  @media print { .spti-grid { grid-template-columns:1fr 1fr; gap:8mm; } .spti-card { border-color:#999; } }
   .s3-ov { position:fixed; inset:0; z-index:9999; background:rgba(20,18,16,.82); display:flex; align-items:center; justify-content:center; padding:16px; }
   .s3-ov-box { background:var(--surface); border-radius:14px; padding:14px; max-width:720px; width:100%; max-height:100%; overflow:auto; }
   .s3-ov-box p { margin:0 0 10px; font-size:14px; line-height:1.45; color:var(--ink); }
@@ -1478,6 +1488,118 @@
   }
 
   // SPT tablosu: rapora eklenebilecek, derinliğe göre sıralanmış temiz tablo görünümü
+
+  // ---------- SPT ilerleme grafiği (SPT-PRO'nun darbe darbe batma verisi) — KARARLAR §6-B ----------
+  // reading.blows: her darbeden sonraki toplam batma (cm), deney başından. Kaynak: cihazın sonuç mesajındaki "z" (toplam) ya da
+  // "dz" (darbe başına) listesi; yoksa deney sırasında canlı gelen {darbe, cm} bildirimleri (eksiksizse).
+  function sptBlowsFrom(d, canli) {
+    var tot = (+d.n1 || 0) + (+d.n2 || 0) + (+d.n3 || 0), z = null;
+    if (Array.isArray(d.z) && d.z.length) z = d.z.map(Number);
+    else if (Array.isArray(d.dz) && d.dz.length) { var c = 0; z = d.dz.map(function (v) { c += +v; return c; }); }
+    else if (canli && canli.length) {
+      var by = {}; canli.forEach(function (x) { by[x.darbe] = x.cm; });
+      var n = Math.max.apply(null, Object.keys(by).map(Number)); z = [];
+      for (var i = 1; i <= n; i++) { if (by[i] == null) return null; z.push(+by[i]); }   // kopuk veri: grafik yok
+    }
+    if (!z || !z.length || z.some(function (v) { return isNaN(v); })) return null;
+    for (var j = 1; j < z.length; j++) if (z[j] < z[j - 1] - 0.05) return null;          // geri giden ölçüm: güvenilmez
+    if (tot && Math.abs(z.length - tot) > 0) return null;                                 // darbe sayısı sonuçla uyuşmuyor
+    return z.map(function (v) { return Math.round(v * 10) / 10; });
+  }
+  function sptIlerlemeAnaliz(z) {
+    var n = z.length, inc = [], start = [], out = { warn: [], info: [], cnt: [0, 0, 0] };
+    for (var i = 0; i < n; i++) { start.push(i ? z[i - 1] : 0); inc.push(z[i] - (i ? z[i - 1] : 0)); }
+    var bands = [];
+    for (var k = 0; k < 3; k++) {
+      var a = k * 15, b = a + 15, idx = [];
+      for (var j = 0; j < n; j++) if (start[j] >= a - 1e-9 && start[j] < b - 1e-9) idx.push(j);
+      out.cnt[k] = idx.length;
+      if (idx.length < 4) continue;
+      var cm = Math.min(b, z[idx[idx.length - 1]]) - a, avg = cm / idx.length, flagged = false;
+      // ani direnç: üst üste ≥3 darbe, batma aralık ortalamasının yarısından az
+      var run = [];
+      var flush = function () {
+        if (run.length >= 3) {
+          flagged = true;
+          var s0 = run[0], s1 = run[run.length - 1], got = z[s1] - start[s0], before = s0 > idx[0] ? (start[s0] - a) / (s0 - idx[0]) : avg;
+          var t = (s0 + 1) + '.–' + (s1 + 1) + '. darbeler ' + trNum(got, 1) + ' cm ilerledi (' + trNum(got / run.length, 1) + ' cm/darbe; aralık ort. ' + trNum(avg, 1) + ')';
+          var nx = s1 + 1;
+          if (nx < n && inc[nx] >= 1.5 * avg && inc[nx] >= 1) t += '. ' + (nx + 1) + '. darbede ' + trNum(inc[nx], 1) + ' cm birden indi';
+          out.warn.push({ k: k, a: a, b: b, s0: s0, s1: s1, nx: (nx < n && inc[nx] >= 1.5 * avg && inc[nx] >= 1) ? nx : null, t: a + '–' + b + ' cm: ani direnç (çakıl şüphesi)', d: t + '.' });
+        }
+        run = [];
+      };
+      idx.forEach(function (j) { if (inc[j] < 0.5 * avg) run.push(j); else flush(); }); flush();
+      // tek darbede ani batma
+      if (!flagged) idx.forEach(function (j) {
+        if (inc[j] >= 2.5 * avg && inc[j] >= 1.5) out.info.push({ k: k, j: j, t: a + '–' + b + ' cm: ani batma', d: (j + 1) + '. darbede ' + trNum(inc[j], 1) + ' cm indi (aralık ort. ' + trNum(avg, 1) + ' cm/darbe).' });
+      });
+      // aralık içinde hız değişimi: ilk 10 cm ile son 5 cm
+      if (!flagged) {
+        var f = idx.filter(function (j) { return start[j] < a + 10 - 1e-9; }), l = idx.filter(function (j) { return start[j] >= a + 10 - 1e-9; });
+        if (f.length >= 2 && l.length >= 2 && z[idx[idx.length - 1]] >= b - 0.5) {
+          var r1 = 10 / f.length, r2 = 5 / l.length, q = r2 / r1;
+          if (q >= 1.5 || q <= 0.67) out.info.push({ k: k, t: a + '–' + b + ' cm: son 5 cm ' + (q >= 1.5 ? 'hızlandı' : 'yavaşladı'), d: 'İlk 10 cm ' + f.length + ' darbede, son 5 cm ' + l.length + ' darbede indi (' + trNum(r1, 1) + ' → ' + trNum(r2, 1) + ' cm/darbe).' });
+        }
+      }
+    }
+    return out;
+  }
+  function sptIlerlemeSvg(z, an) {
+    var n = z.length, xs = Math.max(n, 10), W = 360, H = 300, L = 40, T = 14, R = 64, B = 36, pw = W - L - R, ph = H - T - B;
+    var X = function (i) { return L + i / xs * pw; }, Y = function (c) { return T + Math.min(c, 45) / 45 * ph; };
+    var g = '<svg class="spti-svg" viewBox="0 0 ' + W + ' ' + H + '" font-family="Arial,sans-serif" font-size="10">';
+    an.warn.forEach(function (w) {
+      g += '<rect x="' + X(w.s0) + '" y="' + T + '" width="' + (X(w.s1 + 1) - X(w.s0)) + '" height="' + ph + '" fill="#F4A340" opacity=".2"/>';
+      if (w.nx != null) g += '<rect x="' + X(w.nx) + '" y="' + T + '" width="' + (X(w.nx + 1) - X(w.nx)) + '" height="' + ph + '" fill="#2F8FD8" opacity=".16"/>';
+    });
+    an.info.forEach(function (w) { if (w.j != null) g += '<rect x="' + X(w.j) + '" y="' + T + '" width="' + (X(w.j + 1) - X(w.j)) + '" height="' + ph + '" fill="#2F8FD8" opacity=".16"/>'; });
+    [15, 30, 45].forEach(function (c) { g += '<line x1="' + L + '" y1="' + Y(c) + '" x2="' + (L + pw) + '" y2="' + Y(c) + '" stroke="#9A9A9A" stroke-dasharray="3 3"/>'; });
+    for (var c = 0; c <= 45; c += 5) g += '<text x="' + (L - 5) + '" y="' + (Y(c) + 3.5) + '" text-anchor="end" fill="#6B6459">' + c + '</text>';
+    var step = xs > 40 ? 10 : 5;
+    for (var i = 0; i <= xs; i += step) g += '<text x="' + X(i) + '" y="' + (T + ph + 13) + '" text-anchor="middle" fill="#6B6459">' + i + '</text>';
+    g += '<rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="none" stroke="#1E1B18"/>';
+    var d = 'M' + X(0) + ' ' + Y(0);
+    for (var j = 0; j < n; j++) d += ' L' + X(j + 1).toFixed(1) + ' ' + Y(j ? z[j - 1] : 0).toFixed(1) + ' L' + X(j + 1).toFixed(1) + ' ' + Y(z[j]).toFixed(1);
+    g += '<path d="' + d + '" fill="none" stroke="#1E1B18" stroke-width="1.6"/>';
+    [0, 1, 2].forEach(function (k) {
+      if (z[n - 1] > k * 15 || an.cnt[k]) g += '<text x="' + (L + pw + 7) + '" y="' + (Y(k * 15 + 7.5) + 4) + '" font-weight="700" fill="#1E1B18">' + an.cnt[k] + ' darbe</text>';
+    });
+    g += '<text x="' + (L + pw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" fill="#1E1B18">Darbe sayısı</text>';
+    g += '<text transform="translate(11 ' + (T + ph / 2) + ') rotate(-90)" text-anchor="middle" fill="#1E1B18">Batma (cm)</text>';
+    return g + '</svg>';
+  }
+  function renderSptIlerlemeView(bh) {
+    var html = '<div class="header-bar"><button class="icon-btn no-print" data-action="close-spt-ilerleme">' + ICONS.back + '</button>' +
+      '<span class="header-title">SPT İlerleme Grafikleri</span></div><div class="container" style="padding-top:20px">';
+    var pr = currentProject();
+    html += '<div class="table-header-info"><b>' + esc(pr && pr.name || '') + '</b> &nbsp; <b>' + esc(bh.sk || '') + '</b>' +
+      (bh.ada ? ' &nbsp; Ada ' + esc(bh.ada) : '') + (bh.parsel ? ' / Parsel ' + esc(bh.parsel) : '') + ' &nbsp; ' + formatDateTR(todayISO()) + '</div>';
+    var rs = (bh.readings || []).map(function (r, i) { return { r: r, no: i + 1 }; })
+      .sort(function (a, b) { return parseFloat(a.r.depth) - parseFloat(b.r.depth); });
+    var withData = rs.filter(function (x) { return x.r.blows && x.r.blows.length; });
+    if (!withData.length) html += '<p class="hint">Bu kuyuda darbe darbe batma verisi olan SPT yok. Bu grafik yalnızca SPT-PRO cihazıyla ölçülen deneylerde çıkar.</p>';
+    html += '<div class="spti-grid">';
+    withData.forEach(function (x) {
+      var r = x.r, z = r.blows, an = sptIlerlemeAnaliz(z), d = num(r.depth);
+      var nTxt = isRefu(r) ? 'R ' + esc(r.refuCm || '') + ' cm' : 'N = ' + (effectiveN(r) == null ? '–' : effectiveN(r));
+      var uyusmuyor = (+r.n1 || 0) !== an.cnt[0] || (+r.n2 || 0) !== an.cnt[1] || (+r.n3 || 0) !== an.cnt[2];
+      html += '<div class="spti-card"><div class="spti-h"><b>SPT-' + x.no + ' · ' + jNum(d) + '–' + jNum(d + 0.45) + ' m</b><span>' + esc(r.n1 || '–') + '-' + esc(r.n2 || '–') + '-' + esc(r.n3 || '–') + ' · <b>' + nTxt + '</b></span></div>';
+      html += sptIlerlemeSvg(z, an);
+      an.warn.forEach(function (w) { html += '<div class="spti-w"><b>⚠ ' + w.t + '</b><br>' + w.d + '</div>'; });
+      an.info.forEach(function (w) { html += '<div class="spti-i"><b>ℹ ' + w.t + '</b><br>' + w.d + '</div>'; });
+      if (!an.warn.length && !an.info.length) html += '<div class="spti-ok">Düzenli ilerleme — dikkat çeken bir değişim yok.</div>';
+      if (uyusmuyor) html += '<div class="spti-i"><b>ℹ Darbe sayıları sonradan değiştirilmiş</b><br>Kayıttaki sayılar (' + esc(r.n1 || '–') + '-' + esc(r.n2 || '–') + '-' + esc(r.n3 || '–') + ') cihazın ölçümüyle (' + an.cnt.join('-') + ') aynı değil; grafik cihaz ölçümünü gösterir.</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+    var eksik = rs.length - withData.length;
+    if (withData.length && eksik) html += '<p class="hint" style="margin-top:10px">' + eksik + ' SPT\'de darbe darbe veri yok (elle girilmiş ya da cihaz bağlantısı kopmuş).</p>';
+    html += '<p class="hint" style="font-size:12px;margin-top:8px">Uyarılar yorumdur; N değeri değişmez, karar mühendisindir. Ani direnç: üst üste en az 3 darbede batma, o aralığın ortalamasının yarısından az.</p>';
+    if (withData.length) html += '<button class="btn-dark no-print" data-action="print-spt-ilerleme" style="margin-top:14px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF</span></button>';
+    return html + '</div>';
+  }
+
   function renderSptTableView(bh) {
     var html = '<div class="header-bar">' +
       '<button class="icon-btn no-print" data-action="close-spt-table">' + ICONS.back + '</button>' +
@@ -1597,7 +1719,8 @@
 
     html += '<div class="panel"><div class="panel-head">' +
       '<span class="panel-icon">' + ICONS.hammer + '</span><p class="panel-title">SPT Ölçümleri</p>' +
-      '<button class="btn-mini ofis-only" style="margin-left:auto" data-action="open-spt-table">' + ICONS.table + '<span>SPT Tablosu</span></button></div>';
+      ((bh.readings || []).some(function (r) { return r.blows && r.blows.length; }) ? '<button class="btn-mini ofis-only" style="margin-left:auto" data-action="open-spt-ilerleme">' + ICONS.table + '<span>İlerleme</span></button>' : '') +
+      '<button class="btn-mini ofis-only" style="margin-left:' + ((bh.readings || []).some(function (r) { return r.blows && r.blows.length; }) ? '6px' : 'auto') + '" data-action="open-spt-table">' + ICONS.table + '<span>SPT Tablosu</span></button></div>';
     html += renderKuyuStrip(bh);
     html += renderReadingsList(bh);
     html += '<div class="row-2">' +
@@ -4660,7 +4783,7 @@
   function sptProSonucGeldi(d) {
     if (!d || typeof d.id !== 'number') return;
     if (sptPro.bekleyen && d.id > sptPro.bekleyen.baseId) {
-      sptPro.sonuc = { bhId: sptPro.bekleyen.bhId, d: d };
+      sptPro.sonuc = { bhId: sptPro.bekleyen.bhId, d: d, blows: sptBlowsFrom(d, sptPro.canli) };
       sptPro.bekleyen = null;
       sptProKomut('A' + d.id);   // sonuç alındı -> cihaz HAZIR'a döner
       sptProAfterRender();
@@ -4690,7 +4813,10 @@
         chs[0].addEventListener('characteristicvaluechanged', function (e) { sptProSonucGeldi(sptProCoz(e.target.value)); });
         chs[1].addEventListener('characteristicvaluechanged', function (e) {
           var c = sptProCoz(e.target.value);
-          if (c && sptPro.bekleyen) sptProYaz('SPT-PRO: ' + c.darbe + '. darbe · ' + String(c.cm).replace('.', ',') + ' cm');
+          if (c && sptPro.bekleyen) {
+            if (typeof c.darbe === 'number' && typeof c.cm === 'number') (sptPro.canli = sptPro.canli || []).push({ darbe: c.darbe, cm: c.cm });
+            sptProYaz('SPT-PRO: ' + c.darbe + '. darbe · ' + String(c.cm).replace('.', ',') + ' cm');
+          }
         });
         return chs[0].startNotifications().then(function () { return chs[1].startNotifications(); })
           .then(function () { return chs[0].readValue(); });
@@ -4718,7 +4844,7 @@
       });
       return;
     }
-    sptPro.sonuc = null;
+    sptPro.sonuc = null; sptPro.canli = [];
     sptPro.bekleyen = { bhId: bh.id, baseId: sptPro.sonId };
     sptProYaz('SPT-PRO deneyi başlatılıyor…');
     sptProKomut('B').then(function (ok) {   // cihaz deneyi başlatır (o an 0 cm)
@@ -4766,6 +4892,9 @@
       var bhForTable = state.boreholes.find(function (b) { return b.id === state.selectedBoreholeId; });
       if (bhForTable) root.innerHTML = renderSptTableView(bhForTable);
       else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
+    } else if (state.view === 'spt-ilerleme') {
+      var bhIl = currentBorehole();
+      if (bhIl) root.innerHTML = renderSptIlerlemeView(bhIl); else { state.view = 'boreholes'; root.innerHTML = renderBoreholesView(); }
     } else if (state.view === 'lab-table') {
       var prL = currentProject();
       if (prL) root.innerHTML = renderLabTableView(prL, state.boreholes.filter(function (b) { return b.projectId === prL.id; }));
@@ -5204,7 +5333,8 @@
       }
       if (pendingVideoLabel) { reading.videoLabel = pendingVideoLabel; if (pendingVideos.length > 1) reading.videoParts = pendingVideos.length; }
       clearPendingVideo();
-      sptPro.sonuc = null; sptPro.mesaj = '';
+      if (sptPro.sonuc && sptPro.sonuc.bhId === bh2.id && sptPro.sonuc.blows) reading.blows = sptPro.sonuc.blows;   // SPT ilerleme grafiği için
+      sptPro.sonuc = null; sptPro.mesaj = ''; sptPro.canli = [];
       if (wasEmpty) bh2.kuyuBaslangic = todayISO();
       bh2.readings.push(reading);
       saveData();
@@ -5417,6 +5547,12 @@
     } else if (action === 'close-spt-table') {
       state.view = 'detail';
       render();
+    } else if (action === 'open-spt-ilerleme') {
+      state.view = 'spt-ilerleme'; render(); window.scrollTo(0, 0);
+    } else if (action === 'close-spt-ilerleme') {
+      state.view = 'detail'; render();
+    } else if (action === 'print-spt-ilerleme') {
+      if (window.SahaNative) window.SahaNative.printPage('SPT İlerleme'); else window.print();
     } else if (action === 'print-spt-table') {
       if (window.SahaNative) window.SahaNative.printPage('SPT Tablosu'); else window.print();
     } else if (action === 'open-sections') {
@@ -5674,7 +5810,7 @@
 
     // Telefonun geri tuşu: bir üst ekrana döner, en üstteyse uygulamadan çıkar.
     window.__nativeBack = function () {
-      if (state.view === 'spt-table' || state.view === 'log' || state.view === 'corebox') { state.view = 'detail'; }
+      if (state.view === 'spt-table' || state.view === 'spt-ilerleme' || state.view === 'log' || state.view === 'corebox') { state.view = 'detail'; }
       else if (state.view === 'plan' || state.view === 'lab-table') { state.view = 'boreholes'; }
       else if (state.view === 'litoloji-table') { state.view = 'boreholes'; }
       else if (state.view === 'detail') { clearPendingVideo(); state.selectedBoreholeId = null; state.view = 'boreholes'; }
