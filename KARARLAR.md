@@ -296,3 +296,4 @@ Kuyu ve proje bazında uyarılar:
 | 07.12 | **SPT ilerleme grafiği** (darbe–batma, çakıl şüphesi/ani batma/hız değişimi uyarıları; Ofis, yazdırılabilir); cihazdan `z` listesi ya da canlı darbeler; servis çalışanı v61 |
 | 07.12 | İlerleme grafiği: cihazdan `dmm` (darbe başına mm) listesi de kabul; servis çalışanı v62 |
 | 07.12 | İlerleme grafiği kuralları: aralıklar arası ani sertleşme/yumuşama, refü notu; az darbeli hız uyarısı kaldırıldı; servis çalışanı v63 |
+| 07.12 | Cihaz sohbetindeki v63 ile aynı numaraya denk geldi → v64 (ilerleme kuralları + uzun okuma birlikte) |
