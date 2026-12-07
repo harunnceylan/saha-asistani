@@ -558,6 +558,8 @@
     .sec-svg { min-width:0; }
   }
   @page kesit { size:A4 landscape; margin:8mm; }
+  .jl-ack { display:inline-block; vertical-align:top; white-space:nowrap; font-size:.9em; }
+  .jl-ack + .jl-ack { margin-left:10px; }
   .s3-ov { position:fixed; inset:0; z-index:9999; background:rgba(20,18,16,.82); display:flex; align-items:center; justify-content:center; padding:16px; }
   .s3-ov-box { background:var(--surface); border-radius:14px; padding:14px; max-width:720px; width:100%; max-height:100%; overflow:auto; }
   .s3-ov-box p { margin:0 0 10px; font-size:14px; line-height:1.45; color:var(--ink); }
@@ -3323,7 +3325,7 @@
         r3 += '<th class="jl-rot"><div style="width:' + c.w + 'px"><span>' + c.t + '</span></div></th>';
       });
       html += '<table class="jl-cols"><colgroup>' + COLS.map(function (c) { return '<col style="width:' + c.w + 'px">'; }).join('') + '</colgroup>' +
-        '<tr>' + r1 + '</tr><tr><th colspan="3" class="jl-grp">Darbe sayısı</th><th class="jl-grp" style="border-top:0"></th><th colspan="2" class="jl-grp" style="border-top:0"></th><th colspan="6" class="jl-grp" style="border-top:0"></th></tr><tr>' + r3 + '</tr></table>';
+        '<tr>' + r1 + '</tr><tr><th colspan="4" class="jl-grp">Darbe sayısı</th><th colspan="2" class="jl-grp" style="border-top:0"></th><th colspan="6" class="jl-grp" style="border-top:0"></th></tr><tr>' + r3 + '</tr></table>';
 
       // ---- gövde
       var b = '<div class="jl-body" style="height:' + BODY_H + 'px">';
@@ -3407,7 +3409,7 @@
         '<td><b>Dayanımlılık</b><br>I Çok zayıf<br>II Zayıf<br>III Orta<br>IV Dayanımlı<br>V Çok dayanımlı</td>' +
         '<td><b>Ayrışma</b><br>I Taze<br>II Az ayrışmış<br>III Orta ayrışmış<br>IV Çok ayrışmış<br>V Tamamen ayrışmış<br>VI Kalıntı</td>' +
         '<td><b>Kaya kalitesi tanımı (RQD)</b><br>%0-25 Çok kötü<br>%25-50 Kötü<br>%50-75 Orta<br>%75-90 İyi<br>%90-100 Çok iyi</td>' +
-        '<td><b>Açıklamalar</b><br>UD Örselenmemiş örnek<br>DS Örselenmiş örnek<br>SPT Standart Penetrasyon Testi<br>TCR Toplam Karot Yüzdesi<br>SCR Çapını Koruyan Karot %si<br>K Karot örnek · R Refü</td></tr></table>';
+        '<td><b>Açıklamalar</b><br><span class="jl-ack">UD Örselenmemiş örnek<br>DS Örselenmiş örnek<br>SPT Standart Penetrasyon Testi<br>TCR Toplam Karot Yüzdesi<br>SCR Çapını Koruyan Karot %si</span><span class="jl-ack">VST Veyn deneyi<br>P Presiyometre deneyi<br>K/C Karot örnek<br>BST Basınçlı su deneyi<br>R Refü</span></td></tr></table>';
       // lejant (bu kuyuda kullanılan simgeler)
       var lg = Object.keys(used).filter(function (k) { return k !== 'oth'; });
       html += '<div class="jl-leg"><b>Lejant:</b>' + lg.map(function (k) { var t = JMO_BY_KEY[k]; return '<span>' + jmoSwatch(k, 26, 13) + ' <i>' + t.c + '</i> ' + t.l + '</span>'; }).join('') +

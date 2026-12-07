@@ -175,6 +175,7 @@ Kuyu ve proje bazında uyarılar:
 ## 15. Sondaj logu
 
 - **[H] JMO "Zemin ve Temel Etüt Raporu" EK-5 log formatı**, EK-6 zemin simgeleri; **15 m/sayfa**; UD ve karot ayrı şeritlerde, numaralı; kaya özellikleri (ayrışma, dayanım); telefonda yana kaydırma; PDF olarak yazdırılır.
+- **Şablonla birebir [H, 07.12.2026]:** Log JMO EK-5 orijinaliyle (JMO ek dosyası s. 30) karşılaştırıldı; şablonda **N grafiği yok** (önerilen grafik sütunu eklenmedi). İki fark düzeltildi: "Darbe sayısı" başlığı N sütununu da kapsıyor; Açıklamalar kutusuna VST Veyn deneyi, P Presiyometre deneyi, K/C Karot örnek, BST Basınçlı su deneyi eklendi (iki sütun, küçük yazı; sayfa yüksekliği ve 15 m/sayfa değişmedi). "R Refü" bizim eklememiz (N sütununda R yazıldığı için).
 - Log başlık bilgileri: proje (mahalle vb.) ve kuyu (sondaj kotu, muhafaza borusu…) "Log Bilgileri" panellerinde (Ofis).
 
 ## 16. Çıktılar
@@ -283,3 +284,4 @@ Kuyu ve proje bazında uyarılar:
 | 05.12 | **SPT-PRO cihazı bluetooth bağlantısı** (Video Ekle ile birleşik, kameradan dönünce SPT kutuları otomatik dolar; §6); servis çalışanı v56 |
 | 05.12 | SPT-PRO: Video Ekle cihazı başlatır, sonuç alınınca cihaz HAZIR'a döner (§6); servis çalışanı v57 |
 | 06.12 | Android tarayıcıda video doğrudan doğru adla iner; SPT-PRO komut hataları durum satırında görünür; servis çalışanı v59 |
+| 07.12 | Sondaj logu JMO EK-5 ile birebir: "Darbe sayısı" N'yi kapsıyor, Açıklamalar'a VST/P/K-C/BST; servis çalışanı v60 |
