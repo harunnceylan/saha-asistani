@@ -1510,11 +1510,18 @@
   function sptIlerlemeAnaliz(z) {
     var n = z.length, inc = [], start = [], out = { warn: [], info: [], cnt: [0, 0, 0] };
     for (var i = 0; i < n; i++) { start.push(i ? z[i - 1] : 0); inc.push(z[i] - (i ? z[i - 1] : 0)); }
-    var bands = [];
+    var rate = [null, null, null];
     for (var k = 0; k < 3; k++) {
       var a = k * 15, b = a + 15, idx = [];
       for (var j = 0; j < n; j++) if (start[j] >= a - 1e-9 && start[j] < b - 1e-9) idx.push(j);
       out.cnt[k] = idx.length;
+      if (idx.length) rate[k] = (Math.min(b, z[idx[idx.length - 1]]) - a) / idx.length;
+      // aralıklar arası ani değişim (ör. kayaya girme): cm/darbe bir önceki aralığın üçte birine düştü ya da 3 katına çıktı
+      if (k && rate[k] != null && rate[k - 1] != null && out.cnt[k - 1] >= 2 && idx.length >= 3) {
+        var qq = rate[k] / rate[k - 1];
+        if (qq <= 1 / 3) out.warn.push({ k: k, a: a, b: b, s0: idx[0], s1: idx[idx.length - 1], nx: null, t: a + ' cm\'de ani sertleşme', d: 'Darbe başına batma ' + trNum(rate[k - 1], 1) + ' cm\'den ' + trNum(rate[k], 1) + ' cm\'ye düştü (' + (a - 15) + '–' + a + ' → ' + a + '–' + b + ' cm).' });
+        else if (qq >= 3) out.info.push({ k: k, t: a + ' cm\'de ani yumuşama', d: 'Darbe başına batma ' + trNum(rate[k - 1], 1) + ' cm\'den ' + trNum(rate[k], 1) + ' cm\'ye çıktı.' });
+      }
       if (idx.length < 4) continue;
       var cm = Math.min(b, z[idx[idx.length - 1]]) - a, avg = cm / idx.length, flagged = false;
       // ani direnç: üst üste ≥3 darbe, batma aralık ortalamasının yarısından az
@@ -1532,18 +1539,21 @@
       };
       idx.forEach(function (j) { if (inc[j] < 0.5 * avg) run.push(j); else flush(); }); flush();
       // tek darbede ani batma
+      var batma = false;
       if (!flagged) idx.forEach(function (j) {
+        if (inc[j] >= 2.5 * avg && inc[j] >= 1.5) batma = true;
         if (inc[j] >= 2.5 * avg && inc[j] >= 1.5) out.info.push({ k: k, j: j, t: a + '–' + b + ' cm: ani batma', d: (j + 1) + '. darbede ' + trNum(inc[j], 1) + ' cm indi (aralık ort. ' + trNum(avg, 1) + ' cm/darbe).' });
       });
       // aralık içinde hız değişimi: ilk 10 cm ile son 5 cm
-      if (!flagged) {
+      if (!flagged && !batma) {
         var f = idx.filter(function (j) { return start[j] < a + 10 - 1e-9; }), l = idx.filter(function (j) { return start[j] >= a + 10 - 1e-9; });
-        if (f.length >= 2 && l.length >= 2 && z[idx[idx.length - 1]] >= b - 0.5) {
+        if (f.length >= 3 && l.length >= 3 && z[idx[idx.length - 1]] >= b - 0.5) {
           var r1 = 10 / f.length, r2 = 5 / l.length, q = r2 / r1;
           if (q >= 1.5 || q <= 0.67) out.info.push({ k: k, t: a + '–' + b + ' cm: son 5 cm ' + (q >= 1.5 ? 'hızlandı' : 'yavaşladı'), d: 'İlk 10 cm ' + f.length + ' darbede, son 5 cm ' + l.length + ' darbede indi (' + trNum(r1, 1) + ' → ' + trNum(r2, 1) + ' cm/darbe).' });
         }
       }
     }
+    if (n && z[n - 1] < 44.5) out.info.push({ t: 'Deney ' + trNum(z[n - 1], 1) + ' cm\'de durdu (refü)', d: 'Son aralıkta ' + out.cnt[Math.min(2, Math.floor(start[n - 1] / 15))] + ' darbede ' + trNum(z[n - 1] - Math.floor(start[n - 1] / 15) * 15, 1) + ' cm ilerledi.' });
     return out;
   }
   function sptIlerlemeSvg(z, an) {
