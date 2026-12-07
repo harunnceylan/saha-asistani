@@ -4811,7 +4811,11 @@
       }).then(function (chs) {
         sptPro.chSonuc = chs[0];
         sptPro.chKomut = chs[2];   // komut kanalı (yoksa null: eski cihaz yazılımı)
-        chs[0].addEventListener('characteristicvaluechanged', function (e) { sptProSonucGeldi(sptProCoz(e.target.value)); });
+        chs[0].addEventListener('characteristicvaluechanged', function (e) {
+          var d = sptProCoz(e.target.value);
+          if (d) sptProSonucGeldi(d);
+          else e.target.readValue().then(function (dv) { sptProSonucGeldi(sptProCoz(dv)); }).catch(function () {});   // bildirim kısa kesildiyse (MTU) tamamını uzun okumayla al
+        });
         chs[1].addEventListener('characteristicvaluechanged', function (e) {
           var c = sptProCoz(e.target.value);
           if (c && sptPro.bekleyen) {
