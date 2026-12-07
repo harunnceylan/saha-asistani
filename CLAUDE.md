@@ -16,7 +16,7 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - İmza anahtarı `saha-asistani.keystore` (alias `saha`) depoda YOK; Harun'da. Kaybolursa APK güncellemesi üstüne kurulamaz.
 - Son APK: android/proj/apktool.yml içindeki sürüme bak (1 Aralık: 1.34)
 - 5 Aralık: SPT-PRO cihazı (Harun'un ESP32 SPT cihazı) Web Bluetooth ile Video Ekle'ye bağlandı; KARARLAR §6
-- 7 Aralık: SPT ilerleme grafiği (reading.blows; Ofis → SPT Ölçümleri → İlerleme). Cihaz yazılımına sonuçta `dmm` listesi (darbe başına mm) eklenmesi bekleniyor (KARARLAR "SPT ilerleme grafiği")
+- 7 Aralık: SPT ilerleme grafiği (reading.blows; Ofis → SPT Ölçümleri → İlerleme). Cihaz yazılımı v0.5.1'de `dmm` listesi eklendi (07.12; MTU 517, ≤510 bayt, son 50 deney LittleFS'te) — gerçek cihazla deneme bekleniyor (KARARLAR "SPT ilerleme grafiği")
 - 2 Aralık: jeolojik kesit (kuyular arası, SPT N renkleri, Rapor/Analiz görünümü) eklendi; ayrıntılar KARARLAR.md §17
 
 ## Yayın akışı
