@@ -70,7 +70,8 @@
 - **Kuyu sonu [H]:** Metrajı operatör iş bitince kendisi girer; kuyu en alttaki **"Kuyuyu Bitir"** butonuyla bitirilir, bitişte tarih atanır, **sonradan değiştirilebilir**. "Kuyuyu yeniden aç" bitiş tarihini siler, verileri korur.
   - *Önceki karar:* Metraj girilince bitiş tarihi otomatik atanıyordu → Harun istemedi, butona bağlandı.
 - **Formasyon alanı kaldırıldı [H]** (önce litoloji tablosu için her kuyuya elle girilen formasyon alanı istenmişti; sonra uygun olmadığı için tamamen kaldırıldı).
-- **Sondaj kotu [H]:** Otomatik bilinemez (telefon GPS'i düşeyde yetersiz) → **Ofis → kuyu → Log Bilgileri → "Sondaj kotu (m)"** alanına elle girilir. "Yaklaşık kot" önerisi Harun'un cevabını bekliyor.
+- **Sondaj kotu [H]:** Otomatik bilinemez (telefon GPS'i düşeyde yetersiz) → **Ofis → kuyu → Log Bilgileri → "Sondaj kotu (m)"** alanına elle girilir (raporda esas olan bu).
+- **Yaklaşık kot — SPT-PRO GPS ile [H, 07.12.2026]:** SPT-PRO'ya NEO-6M GPS takılacak. Her SPT'de cihaz yükseklik ölçer (deney süresince birçok okuma), uygulama kuyudaki tüm SPT ölçümlerinin (≥10) ortalamasını "yaklaşık kot ± hata" olarak gösterir. Ölçümler saatlere yayıldığı için ortalama tek ölçümden belirgin iyi olur ama metre mertebesinde kalır; elle girilen kotun yerine geçmez. Plan: cihaz elipsoit yüksekliği + uydu sayısı/HDOP gönderir, uygulama Türkiye geoidiyle (TG-20) ortometrik kota çevirir, kötü HDOP'lu ölçümleri ayıklar. GPS modülü gelince yapılacak.
 
 ## 6. SPT
 
@@ -256,7 +257,7 @@ Kuyu ve proje bazında uyarılar:
 7. **14 Aralık:** kod düzenlemesi (modüller, otomatik testler, veri sürümü/göç, imza anahtarını güçlü şifreyle yenileme, deponun açık/kapalı kararı, belgeler/Issues) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
 8. **Videoları sese göre isimlendirme aracı** (PC) — istendi, yapılmadı (§6). Uygulamayla çekilenler için gerekmez; normal kamerayla çekilenler için hâlâ geçerli.
    - **Video başına sesli + yazılı giriş (Android)** — planlandı, yapılmadı (§6).
-9. **"Yaklaşık kot"** önerisi Harun'un cevabını bekliyor.
+9. ~~"Yaklaşık kot"~~ → kabul edildi (07.12): SPT-PRO GPS'i ile, §… "Yaklaşık kot — SPT-PRO GPS ile"; modül gelince.
 10. **App Store / satış** planı.
 11. Bilinen veri hataları Harun'a bildirildi (92282, 1549-2, D-321 raporları).
 12. **3B kesit — uygulamaya eklendi (03.12.2026), bkz. §17-B.** *Önceki durum (02.12.2026):* deneme hazırdı, Harun "daha eklemeyelim, hazırda dursun" demişti. Saha denemesinde gerçek projeyle kontrol edilmeli. APK'ya henüz girmedi (imza anahtarı gerekli).

@@ -41,7 +41,7 @@ Uygulamanın bütün tasarım kararları ve gerekçeleri `KARARLAR.md` karar def
 - Laboratuvar PDF içe aktarma: Harun'dan seçilebilir yazılı örnek PDF bekleniyor
 - Oturma hesabı: örnek rapor bekleniyor
 - 14 Aralık: kod düzenlemesi (modüller, otomatik testler, imza anahtarını güçlü şifreyle yenileme, depo açık/kapalı) + İngilizce ve "Uluslararası (ASTM / Eurocode 7)" ayar paketi. Almanca ancak DPH + DIN 4023 log ile.
-- GPS'ten kot: telefon düşeyde yetersiz (Android elipsoit yüksekliği); sondaj kotu elle giriliyor. "Yaklaşık kot" ekleme önerisi Harun'un cevabını bekliyor.
+- GPS'ten kot: telefon düşeyde yetersiz (Android elipsoit yüksekliği); sondaj kotu elle giriliyor. "Yaklaşık kot" KABUL (07.12): SPT-PRO'nun GPS'i her SPT'de ölçecek, uygulama kuyu başına ortalayacak (KARARLAR "Yaklaşık kot — SPT-PRO GPS ile"); GPS modülü gelince.
 - Sahada Android zorunlu (3 Aralık). Planlı: SPT videosunun başına yapay ses + yazılı kart (Android, KARARLAR §6) — anahtar + telefon denemesi gerekli.
 - 3 Aralık: 3B kesit uygulamaya eklendi (kesit ekranında 2B | 3B; KARARLAR §17-B). APK'da yok — yeniden derleme için imza anahtarı gerekli.
 - WhatsApp bildirimi: satırdaki yeşil simgeyle (otomatik açılma varsayılan kapalı)
