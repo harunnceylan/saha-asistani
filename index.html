@@ -1490,12 +1490,13 @@
   // SPT tablosu: rapora eklenebilecek, derinliğe göre sıralanmış temiz tablo görünümü
 
   // ---------- SPT ilerleme grafiği (SPT-PRO'nun darbe darbe batma verisi) — KARARLAR §6-B ----------
-  // reading.blows: her darbeden sonraki toplam batma (cm), deney başından. Kaynak: cihazın sonuç mesajındaki "z" (toplam) ya da
-  // "dz" (darbe başına) listesi; yoksa deney sırasında canlı gelen {darbe, cm} bildirimleri (eksiksizse).
+  // reading.blows: her darbeden sonraki toplam batma (cm), deney başından. Kaynak: cihazın sonuç mesajındaki "dmm" (darbe başına mm,
+  // önerilen), "z" (toplam cm) ya da "dz" (darbe başına cm) listesi; yoksa deney sırasında canlı gelen {darbe, cm} bildirimleri (eksiksizse).
   function sptBlowsFrom(d, canli) {
     var tot = (+d.n1 || 0) + (+d.n2 || 0) + (+d.n3 || 0), z = null;
     if (Array.isArray(d.z) && d.z.length) z = d.z.map(Number);
     else if (Array.isArray(d.dz) && d.dz.length) { var c = 0; z = d.dz.map(function (v) { c += +v; return c; }); }
+    else if (Array.isArray(d.dmm) && d.dmm.length) { var c2 = 0; z = d.dmm.map(function (v) { c2 += +v; return c2 / 10; }); }   // darbe başına mm (tam sayı) — kısa mesaj
     else if (canli && canli.length) {
       var by = {}; canli.forEach(function (x) { by[x.darbe] = x.cm; });
       var n = Math.max.apply(null, Object.keys(by).map(Number)); z = [];
