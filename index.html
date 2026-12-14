@@ -3288,6 +3288,126 @@
     img.src = svgUrl;
   }
 
+
+  // ---------- Ekrandaki bir sayfayı (HTML) saf SVG çizime çevir → resim ----------
+  // iPhone ana ekran uygulamasında yazdırma yok; HTML'i resme çevirmenin olağan yolu (foreignObject) Safari'de tuvali "kirletir".
+  // Bu yüzden sayfadaki her kutu, çizgi ve yazı satırı konumuyla okunup düz SVG'ye yazılır.
+  function domToSvg(root) {
+    var r0 = root.getBoundingClientRect(), W = Math.ceil(r0.width), H = Math.ceil(r0.height), out = [];
+    function col(c) { return c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c) ? c : null; }
+    function X(v) { return (v - r0.left).toFixed(2); } function Y(v) { return (v - r0.top).toFixed(2); }
+    function escx(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function isRot(el) {
+      for (var e = el; e && e !== root; e = e.parentElement) {
+        var tf = getComputedStyle(e).transform;
+        if (tf && tf !== 'none') { var m = tf.match(/matrix\(([^)]+)\)/); if (m) { var a = m[1].split(',').map(Number); if (Math.abs(a[0]) < 0.01 && a[1] < -0.9) return true; } }
+      }
+      return false;
+    }
+    function textNode(tn, cs) {
+      var txt = tn.nodeValue; if (!txt || !txt.trim()) return;
+      var font = 'font-family="' + escx(cs.fontFamily.replace(/"/g, "'")) + '" font-size="' + cs.fontSize + '" font-weight="' + cs.fontWeight + '"' +
+        (cs.fontStyle === 'italic' ? ' font-style="italic"' : '') + ' fill="' + cs.color + '"';
+      var rot = isRot(tn.parentElement), rg = document.createRange();
+      if (rot) {
+        rg.selectNodeContents(tn); var rr = rg.getBoundingClientRect(); if (!rr.width) return;
+        out.push('<text ' + font + ' transform="translate(' + X(rr.left + rr.width * 0.8) + ' ' + Y(rr.bottom) + ') rotate(-90)">' + escx(txt.trim()) + '</text>');
+        return;
+      }
+      // kelime kelime konum → satırlara ayır
+      var re = /\S+/g, m, lines = [];
+      while ((m = re.exec(txt))) {
+        rg.setStart(tn, m.index); rg.setEnd(tn, m.index + m[0].length);
+        var rs = rg.getClientRects(); if (!rs.length) continue;
+        var r = rs[0], L = lines[lines.length - 1];
+        if (L && Math.abs(L.top - r.top) < 2) { L.words.push(m[0]); L.right = r.right; }
+        else lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, words: [m[0]] });
+      }
+      lines.forEach(function (l) {
+        var w = l.right - l.left, t = l.words.join(' ');
+        out.push('<text ' + font + ' x="' + X(l.left) + '" y="' + Y(l.top + (l.bottom - l.top) * 0.8) + '" textLength="' + w.toFixed(2) + '" lengthAdjust="spacingAndGlyphs">' + escx(t) + '</text>');
+      });
+    }
+    function walk(el) {
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || el.classList.contains('no-print')) return;
+      var r = el.getBoundingClientRect();
+      if (el.tagName.toLowerCase() === 'svg') {
+        var c = el.cloneNode(true);
+        c.setAttribute('x', X(r.left)); c.setAttribute('y', Y(r.top)); c.setAttribute('width', r.width.toFixed(2)); c.setAttribute('height', r.height.toFixed(2));
+        c.removeAttribute('style'); c.removeAttribute('class');
+        if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', '0 0 ' + r.width.toFixed(2) + ' ' + r.height.toFixed(2));
+        out.push(new XMLSerializer().serializeToString(c).replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, ''));
+        return;
+      }
+      var bg = col(cs.backgroundColor);
+      if (bg && r.width && r.height) out.push('<rect x="' + X(r.left) + '" y="' + Y(r.top) + '" width="' + r.width.toFixed(2) + '" height="' + r.height.toFixed(2) + '" fill="' + bg + '"/>');
+      [['Top', r.left, r.top, r.right, r.top], ['Bottom', r.left, r.bottom, r.right, r.bottom], ['Left', r.left, r.top, r.left, r.bottom], ['Right', r.right, r.top, r.right, r.bottom]].forEach(function (b) {
+        var bw = parseFloat(cs['border' + b[0] + 'Width']), st = cs['border' + b[0] + 'Style'], bc = col(cs['border' + b[0] + 'Color']);
+        if (!bw || st === 'none' || st === 'hidden' || !bc) return;
+        var o = bw / 2, x1 = b[1], y1 = b[2], x2 = b[3], y2 = b[4];
+        if (b[0] === 'Top') { y1 += o; y2 += o; } else if (b[0] === 'Bottom') { y1 -= o; y2 -= o; } else if (b[0] === 'Left') { x1 += o; x2 += o; } else { x1 -= o; x2 -= o; }
+        out.push('<line x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke="' + bc + '" stroke-width="' + bw + '"' + (st === 'dashed' ? ' stroke-dasharray="' + (bw * 3) + ' ' + (bw * 2) + '"' : st === 'dotted' ? ' stroke-dasharray="' + bw + ' ' + bw + '"' : '') + '/>');
+      });
+      el.childNodes.forEach(function (n) {
+        if (n.nodeType === 1) walk(n); else if (n.nodeType === 3) textNode(n, cs);
+      });
+    }
+    walk(root);
+    var defs = jmoPatternDefs().replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    return { w: W, h: H, xml: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + defs +
+      '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + out.join('') + '</svg>' };
+  }
+  function svgToPng(xml, w, h, k, cb) {
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      try {
+        var url = cv.toDataURL('image/png'), bin = atob(url.split(',')[1]), arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        cb(null, url, new Blob([arr], { type: 'image/png' }));
+      } catch (e) { cb(e); }
+    };
+    img.onerror = function () { cb(new Error('çizim yüklenemedi')); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+  // Birden çok sayfayı göster + hepsini birlikte paylaş
+  function showImages(items, title) {
+    var files = [];
+    try { files = items.map(function (it) { return new File([it.blob], it.fn, { type: it.blob.type }); }); } catch (e) { files = []; }
+    var canShare = !!(files.length && navigator.share && navigator.canShare && navigator.canShare({ files: files }));
+    var ov = document.createElement('div'); ov.className = 's3-ov';
+    ov.innerHTML = '<div class="s3-ov-box"><p><b>' + esc(title) + ' hazır (' + items.length + ' sayfa).</b> ' +
+      (canShare ? '<b>Paylaş / Yazdır</b>\'a bas: açılan menüden <b>Yazdır</b>, <b>Resimleri Kaydet</b> ya da <b>Dosyalara Kaydet</b>.' : 'Resme parmağını basılı tut → <b>Fotoğraflara Ekle</b>.') + '</p>' +
+      items.map(function (it, i) { return '<img data-i="' + i + '" alt="Sayfa ' + (i + 1) + '" style="margin-bottom:8px">'; }).join('') +
+      '<div class="s3-ov-btns">' + (canShare ? '<button data-k="sh">Paylaş / Yazdır</button>' : '') + '<button data-k="dl">İndir</button><button data-k="x">Kapat</button></div></div>';
+    items.forEach(function (it, i) { ov.querySelector('img[data-i="' + i + '"]').src = it.url; });
+    ov.addEventListener('click', function (e) {
+      var k = e.target && e.target.getAttribute && e.target.getAttribute('data-k');
+      if (k === 'sh') navigator.share({ files: files, title: title }).catch(function () {});
+      if (k === 'dl') items.forEach(function (it) { triggerDownload(it.blob, it.fn); });
+      if (k === 'x' || e.target === ov) ov.parentNode && ov.parentNode.removeChild(ov);
+    });
+    document.body.appendChild(ov);
+  }
+  function logSaveImages(bh) {
+    var pages = Array.prototype.slice.call(document.querySelectorAll('.jl-page'));
+    if (!pages.length) return;
+    var pr = currentProject(), base = String((pr && pr.name || 'Proje') + '_' + (bh.sk || 'SK') + '_Log').replace(/[\\/:*?"<>|'\s]+/g, '_').replace(/_+/g, '_');
+    var items = [], i = 0;
+    (function next() {
+      if (i >= pages.length) { showImages(items, 'Sondaj logu ' + (bh.sk || '')); return; }
+      var d = domToSvg(pages[i]), no = i + 1, fn = base + (pages.length > 1 ? '_s' + no : '');
+      svgToPng(d.xml, d.w, d.h, 3, function (err, url, blob) {
+        if (err) { var sb = new Blob([d.xml], { type: 'image/svg+xml' }); items.push({ url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.xml), blob: sb, fn: fn + '.svg' }); }
+        else items.push({ url: url, blob: blob, fn: fn + '.png' });
+        i++; next();
+      });
+    })();
+  }
+
   // ---------- 7) Sondaj logu — JMO "Zemin ve Temel Etüt Raporları" EK-5 formatı ----------
   // Litoloji simgeleri EK-6 lejantından (kod, ad, renk) alınmıştır.
   var JMO_LITH = [
@@ -3643,7 +3763,9 @@
     html += '</div>'; // log-scroll
 
     html += '<div class="container no-print" style="padding-top:0;min-height:0">' +
-      '<button class="btn-dark" data-action="print-page" data-title="Sondaj Logu ' + esc(bh.sk || '') + '" style="display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>' +
+      (isIosStandalone() && !window.SahaNative
+        ? '<button class="btn-dark" data-action="log-image" style="display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Görüntüyü Kaydet / Yazdır</span></button>'
+        : '<button class="btn-dark" data-action="print-page" data-title="Sondaj Logu ' + esc(bh.sk || '') + '" style="display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>') +
       '<p class="hint" style="margin-top:8px">JMO EK-5 formatı · her sayfa 15 m. Zemin profili simgesi litoloji açıklamasındaki ana birimden seçilir (ör. “siltli KİL” → kil, “killi kireçtaşı” → kireçtaşı). Firma, il/ilçe, mühendis ve sondör bilgileri proje sayfasındaki “Sondaj Logu Bilgileri” bölümünden girilir.</p></div>';
     return html;
   }
@@ -5726,6 +5848,8 @@
     } else if (action === 'sec-curvy') {
       var scC = currentSection(); if (!scC) return;
       scC.curvy = id === '1'; saveData(); render();
+    } else if (action === 'log-image') {
+      var bhL = currentBorehole(); if (bhL) logSaveImages(bhL);
     } else if (action === 'sec-image') {
       var scI = currentSection(), prI = currentProject(); if (scI && prI) secSaveImage(prI, scI);
     } else if (action === 'sec-dim') {
