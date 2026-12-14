@@ -2702,7 +2702,10 @@
     });
     html += '</details>';
 
-    html += '<button class="btn-dark no-print" data-action="print-page" data-title="Jeolojik Kesit ' + esc(sec.name || '') + '" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
+    html += isIosStandalone() && !window.SahaNative
+      ? '<button class="btn-dark no-print" data-action="sec-image" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Görüntüyü Kaydet / Yazdır</span></button>' +
+        '<p class="hint no-print" style="font-size:12px;margin-top:6px">iPhone\'da ana ekrandaki uygulama doğrudan yazdıramıyor; kesit yüksek çözünürlüklü resim olarak hazırlanır, Paylaş menüsünden yazdırılır ya da kaydedilir.</p>'
+      : '<button class="btn-dark no-print" data-action="print-page" data-title="Jeolojik Kesit ' + esc(sec.name || '') + '" style="margin-top:16px;display:flex;align-items:center;justify-content:center;gap:7px">' + ICONS.printer + '<span>Yazdır / PDF Kaydet</span></button>';
     html += '<div class="row-2 no-print" style="margin-top:10px"><button class="btn-video" data-action="sec-edit" style="flex:1">' + ICONS.pencil + '<span>Düzenle</span></button>' +
       '<button class="btn-danger" data-action="sec-delete" style="flex:1;margin:0">Kesiti Sil</button></div>';
     html += '</div>';
@@ -3184,18 +3187,105 @@
     triggerDownload(blob, fn);
   }
   // Yedek yol: resmi tam ekranda göster; iPhone'da uzun basıp "Fotoğraflara Ekle" ile kaydedilir
-  function s3ShowImage(url, blob, fn) {
+  function s3ShowImage(url, blob, fn, note) {
     var ov = document.createElement('div');
     ov.className = 's3-ov';
-    ov.innerHTML = '<div class="s3-ov-box"><p><b>Görüntü hazır.</b> Resme parmağını basılı tut → <b>Fotoğraflara Ekle</b> ya da <b>Paylaş</b>.</p>' +
-      '<img alt="3B kesit görüntüsü"><div class="s3-ov-btns"><button data-k="dl">Dosya olarak indir</button><button data-k="x">Kapat</button></div></div>';
+    var file = null;
+    try { file = new File([blob], fn, { type: blob.type || 'image/png' }); } catch (e) { file = null; }
+    var canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+    ov.innerHTML = '<div class="s3-ov-box"><p><b>Görüntü hazır.</b> ' + (note || '') + (canShare ? '<b>Paylaş</b>\'a bas: açılan menüden <b>Yazdır</b>, <b>Resmi Kaydet</b> ya da <b>Dosyalara Kaydet</b>.' : 'Resme parmağını basılı tut → <b>Fotoğraflara Ekle</b> ya da <b>Paylaş</b>.') + '</p>' +
+      '<img alt="Kesit görüntüsü"><div class="s3-ov-btns">' + (canShare ? '<button data-k="sh">Paylaş / Yazdır</button>' : '') + '<button data-k="dl">Dosya olarak indir</button><button data-k="x">Kapat</button></div></div>';
     ov.querySelector('img').src = url;
     ov.addEventListener('click', function (e) {
       var k = e.target && e.target.getAttribute && e.target.getAttribute('data-k');
+      if (k === 'sh') navigator.share({ files: [file], title: fn }).catch(function () {});
       if (k === 'dl') triggerDownload(blob, fn);
       if (k === 'x' || e.target === ov) ov.parentNode && ov.parentNode.removeChild(ov);
     });
     document.body.appendChild(ov);
+  }
+
+
+  // ---------- 2B kesit → yüksek çözünürlüklü resim ----------
+  // iPhone'da ana ekrana eklenen uygulamada window.print() çalışmıyor (Safari'de çalışır) → kesit resim olarak verilir.
+  function isIosStandalone() {
+    return (window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) &&
+      (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  }
+  function secSaveImage(project, sec) {
+    var svgEl = document.querySelector('.sec-wrap svg');
+    if (!svgEl) return;
+    var vb = (svgEl.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    var vw = vb[2] || svgEl.clientWidth || 1000, vh = vb[3] || svgEl.clientHeight || 600;
+    var k = Math.max(2, Math.min(3, 2600 / vw));
+    var clone = svgEl.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', Math.round(vw * k)); clone.setAttribute('height', Math.round(vh * k));
+    clone.removeAttribute('style'); clone.removeAttribute('class');
+    var xml = new XMLSerializer().serializeToString(clone);
+    // JMO desenleri sayfadaki ayrı bir <svg>'de; resme gömülür
+    var defs = jmoPatternDefs().replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    xml = xml.replace(/^(<svg[^>]*>)/, '$1' + defs);
+    var svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+    var fn = String((project.name || 'Proje') + '_Kesit-' + (sec.name || '')).replace(/[\\/:*?"<>|'\s]+/g, '_').replace(/_+/g, '_');
+    var img = new Image();
+    img.onerror = function () { alert('Kesit görüntüsü oluşturulamadı.'); };
+    img.onload = function () {
+      s3LoadPatterns(function () {
+        var G = secBuild(sec), used = [];
+        G.wells.forEach(function (w) { w.units.forEach(function (u) { if (used.indexOf(u.k) < 0) used.push(u.k); }); });
+        var iw = Math.round(vw * k), ih = Math.round(vh * k), pad = 60, W = Math.max(iw + 2 * pad, 1800);
+        var head = 160, legH = 150 + Math.ceil(used.length / 5) * 52, H = head + ih + legH;
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+        var ink = '#1E1B18', mut = '#6B6459';
+        ctx.fillStyle = ink; ctx.font = '700 44px Arial,sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+        ctx.fillText('JEOLOJİK KESİT ' + (sec.name || ''), pad, 40);
+        var li = logInfoP(project), meta = [project.name || 'İsimsiz proje'];
+        if (li.mahalle) meta.push(li.mahalle);
+        meta.push(G.wells.map(function (w) { return w.name; }).join(' → '));
+        meta.push(formatDateTR(todayISO()));
+        ctx.fillStyle = mut; ctx.font = '28px Arial,sans-serif'; ctx.fillText(meta.join(' · '), pad, 98);
+        ctx.drawImage(img, Math.round((W - iw) / 2), head, iw, ih);
+        // lejant
+        var y = head + ih + 50, x = pad, cache = { _u: 2 };
+        ctx.font = '28px Arial,sans-serif'; ctx.textBaseline = 'middle';
+        used.forEach(function (kk) {
+          var nm = secLithName(kk), w = ctx.measureText(nm).width;
+          if (x + 70 + w > W - pad) { x = pad; y += 52; }
+          ctx.fillStyle = S3_BASE[kk] || '#fff'; ctx.fillRect(x, y - 16, 56, 32);
+          var pt = s3Pattern(ctx, kk, cache); if (pt) { ctx.fillStyle = pt; ctx.fillRect(x, y - 16, 56, 32); }
+          ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(x, y - 16, 56, 32);
+          ctx.fillStyle = ink; ctx.fillText(nm, x + 68, y); x += 68 + w + 46;
+        });
+        y += 56; x = pad;
+        if (sec.showW !== false) {
+          ctx.fillStyle = '#2F8FD8'; ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x + 28, y - 14); ctx.lineTo(x + 14, y + 8); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = ink; ctx.fillText('Yeraltı suyu', x + 40, y); x += 40 + ctx.measureText('Yeraltı suyu').width + 50;
+        }
+        if (sec.showN !== false) {
+          ctx.fillText('SPT N  0', x, y); x += ctx.measureText('SPT N  0').width + 12;
+          var gr = ctx.createLinearGradient(x, 0, x + 260, 0);
+          SEC_N_STOPS.forEach(function (st) { gr.addColorStop(st[0] / 50, st[1]); });
+          ctx.fillStyle = gr; ctx.fillRect(x, y - 12, 260, 24); ctx.strokeStyle = '#9AA59A'; ctx.lineWidth = 2; ctx.strokeRect(x, y - 12, 260, 24);
+          ctx.fillStyle = ink; ctx.fillText('50+  (R: refü)', x + 274, y);
+        }
+        var url, blob;
+        try {
+          url = cv.toDataURL('image/png');
+          var bin = atob(url.split(',')[1]), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          blob = new Blob([arr], { type: 'image/png' });
+          s3ShowImage(url, blob, fn + '.png');
+        } catch (e) {
+          // tarayıcı resmi dışarı vermezse: kesitin kendisi (SVG) — Dosyalar'dan açılıp yazdırılabilir
+          var sb = new Blob([xml], { type: 'image/svg+xml' });
+          s3ShowImage(svgUrl, sb, fn + '.svg', 'Resim biçimine çevrilemedi, çizim dosyası (SVG) olarak verildi. ');
+        }
+      });
+    };
+    img.src = svgUrl;
   }
 
   // ---------- 7) Sondaj logu — JMO "Zemin ve Temel Etüt Raporları" EK-5 formatı ----------
@@ -5636,6 +5726,8 @@
     } else if (action === 'sec-curvy') {
       var scC = currentSection(); if (!scC) return;
       scC.curvy = id === '1'; saveData(); render();
+    } else if (action === 'sec-image') {
+      var scI = currentSection(), prI = currentProject(); if (scI && prI) secSaveImage(prI, scI);
     } else if (action === 'sec-dim') {
       state.sec3d = id === '3'; if (!state.sec3d) S3.auto = false;
       render();
