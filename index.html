@@ -570,6 +570,7 @@
   .spti-i { background:#EAF3FB; border:1px solid #B9D6EE; }
   .spti-ok { background:#EEF5EC; border:1px solid #C5DDBF; }
   @media print { .spti-grid { grid-template-columns:1fr 1fr; gap:8mm; } .spti-card { border-color:#999; } }
+  body.dom-snap .container * { overflow:visible !important; }
   .s3-ov { position:fixed; inset:0; z-index:9999; background:rgba(20,18,16,.82); display:flex; align-items:center; justify-content:center; padding:16px; }
   .s3-ov-box { background:var(--surface); border-radius:14px; padding:14px; max-width:720px; width:100%; max-height:100%; overflow:auto; }
   .s3-ov-box p { margin:0 0 10px; font-size:14px; line-height:1.45; color:var(--ink); }
@@ -3293,7 +3294,7 @@
   // iPhone ana ekran uygulamasında yazdırma yok; HTML'i resme çevirmenin olağan yolu (foreignObject) Safari'de tuvali "kirletir".
   // Bu yüzden sayfadaki her kutu, çizgi ve yazı satırı konumuyla okunup düz SVG'ye yazılır.
   function domToSvg(root) {
-    var r0 = root.getBoundingClientRect(), W = Math.ceil(r0.width), H = Math.ceil(r0.height), out = [];
+    var r0 = root.getBoundingClientRect(), W = Math.ceil(Math.max(r0.width, root.scrollWidth)), H = Math.ceil(Math.max(r0.height, root.scrollHeight)), out = [];
     function col(c) { return c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c) ? c : null; }
     function X(v) { return (v - r0.left).toFixed(2); } function Y(v) { return (v - r0.top).toFixed(2); }
     function escx(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -3392,6 +3393,36 @@
     });
     document.body.appendChild(ov);
   }
+
+  // Bütün "Yazdır" düğmeleri buradan geçer: APK → yerel yazdırma; iPhone ana ekran uygulaması → sayfa resmi + Paylaş menüsü; diğerleri → tarayıcı yazdırma
+  function doPrint(title) {
+    if (window.SahaNative) { window.SahaNative.printPage(title); return; }
+    if (!isIosStandalone()) { window.print(); return; }
+    var root = document.querySelector('#app .container') || document.querySelector('.container');
+    if (!root) return;
+    document.body.classList.add('dom-snap');
+    var d;
+    try { d = domToSvg(root); } finally { document.body.classList.remove('dom-snap'); }
+    // üstte başlık şeridi: başlık · proje · tarih
+    var prH = currentProject(), hh = 46, ttl = title.replace(/&/g, '&amp;').replace(/</g, '&lt;'), sub = ((prH && prH.name) || '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + ' · ' + formatDateTR(todayISO());
+    d.xml = d.xml.replace(/^<svg([^>]*) width="(\d+)" height="(\d+)" viewBox="0 0 (\d+) (\d+)">/, function (m0, at, w, h) {
+      return '<svg' + at + ' width="' + w + '" height="' + (+h + hh) + '" viewBox="0 0 ' + w + ' ' + (+h + hh) + '"><rect width="' + w + '" height="' + (+h + hh) + '" fill="#fff"/>' +
+        '<text x="12" y="22" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#1E1B18">' + ttl + '</text>' +
+        '<text x="12" y="39" font-family="Arial,sans-serif" font-size="11" fill="#6B6459">' + sub + '</text><g transform="translate(0 ' + hh + ')">';
+    }).replace(/<\/svg>$/, '</g></svg>');
+    d.h += hh;
+    var k = Math.max(1, Math.min(3, Math.sqrt(16000000 / Math.max(1, d.w * d.h))));   // iPhone tuval sınırı ~16 milyon piksel
+    var pr = currentProject(), fn = String((pr && pr.name ? pr.name + '_' : '') + title).replace(/[\\/:*?"<>|'\s]+/g, '_').replace(/_+/g, '_');
+    svgToPng(d.xml, d.w, d.h, k, function (err, url, blob) {
+      if (err) showImages([{ url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.xml), blob: new Blob([d.xml], { type: 'image/svg+xml' }), fn: fn + '.svg' }], title);
+      else showImages([{ url: url, blob: blob, fn: fn + '.png' }], title);
+    });
+  }
+  function printButtonsLabel() {
+    if (!isIosStandalone() || window.SahaNative) return;
+    document.querySelectorAll('[data-action^="print-"] span').forEach(function (sp) { sp.textContent = 'Görüntüyü Kaydet / Yazdır'; });
+  }
+
   function logSaveImages(bh) {
     var pages = Array.prototype.slice.call(document.querySelectorAll('.jl-page'));
     if (!pages.length) return;
@@ -5152,6 +5183,7 @@
     bindLiveFieldListeners();
     cbAfterRender();
     s3AfterRender();
+    printButtonsLabel();
     sptProAfterRender();
     applyMode();
   }
@@ -5767,7 +5799,7 @@
       exportProjectExcel();
     } else if (action === 'print-page') {
       var ttl = el.getAttribute('data-title') || 'Saha Asistanı';
-      if (window.SahaNative) window.SahaNative.printPage(ttl); else window.print();
+      doPrint(ttl);
     } else if (action === 'open-spt-table') {
       state.view = 'spt-table';
       render();
@@ -5779,9 +5811,9 @@
     } else if (action === 'close-spt-ilerleme') {
       state.view = 'detail'; render();
     } else if (action === 'print-spt-ilerleme') {
-      if (window.SahaNative) window.SahaNative.printPage('SPT İlerleme'); else window.print();
+      doPrint('SPT İlerleme ' + ((currentBorehole() || {}).sk || ''));
     } else if (action === 'print-spt-table') {
-      if (window.SahaNative) window.SahaNative.printPage('SPT Tablosu'); else window.print();
+      doPrint('SPT Tablosu ' + ((currentBorehole() || {}).sk || ''));
     } else if (action === 'open-sections') {
       var pS = currentProject(); if (!pS) return;
       var nB = state.boreholes.filter(function (b) { return b.projectId === pS.id; }).length;
@@ -5866,7 +5898,7 @@
       state.view = 'boreholes';
       render();
     } else if (action === 'print-litoloji-table') {
-      if (window.SahaNative) window.SahaNative.printPage('Litoloji Tablosu'); else window.print();
+      doPrint('Litoloji Tablosu');
     }
   });
 
