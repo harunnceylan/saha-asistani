@@ -5012,8 +5012,24 @@
   var SPT_KOMUT = '5a1e0004-7c3b-4f2a-9b6e-53505450524f'; // B = deneyi başlat, A<id> = sonucu aldım (cihaz HAZIR'a döner)
   var sptPro = { cihaz: null, chSonuc: null, chKomut: null, komutNo: 0, bagli: false, sonId: -1, bekleyen: null, sonuc: null, mesaj: '' };
   function sptProVar() { return !!(navigator.bluetooth && !window.SahaNative); }
+  // Kuyu adı + sıradaki SPT derinliği cihazın HAZIR ekranında görünsün (cihaz yazılımı v0.5.6+): "K<kuyu>|<m>"
+  function sptProKuyuGonder() {
+    if (!sptPro.bagli || !sptPro.chKomut || sptPro.bekleyen) return;
+    var bh = currentBorehole(); if (!bh) return;
+    var inp = document.getElementById('nr-depth');
+    var d = parseFloat(String(inp && inp.value !== '' ? inp.value : nextSptDepth(bh)).replace(',', '.'));
+    var ad = String(bh.sk || 'SK').replace(/[İI]/g, 'I').replace(/ı/g, 'i').replace(/[Şş]/g, function (c) { return c === 'Ş' ? 'S' : 's'; })
+      .replace(/[Ğğ]/g, function (c) { return c === 'Ğ' ? 'G' : 'g'; }).replace(/[Üü]/g, function (c) { return c === 'Ü' ? 'U' : 'u'; })
+      .replace(/[Öö]/g, function (c) { return c === 'Ö' ? 'O' : 'o'; }).replace(/[Çç]/g, function (c) { return c === 'Ç' ? 'C' : 'c'; })
+      .replace(/[^\x20-\x7e]/g, '').replace(/[|#]/g, '').slice(0, 12);
+    var k = 'K' + ad + (isFinite(d) ? '|' + d.toFixed(2) : '');
+    if (k === sptPro.sonKuyu) return;
+    sptPro.sonKuyu = k; sptProKomut(k);
+  }
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'nr-depth') sptProKuyuGonder(); });
   function sptProDurumHtml() {
     if (!sptProVar()) return '';
+    setTimeout(sptProKuyuGonder, 0);
     var cls = 'spt-pro-durum' + (sptPro.sonuc ? ' yazildi' : (sptPro.bagli ? ' bagli' : ''));
     var t = sptPro.mesaj || (sptPro.bagli ? 'SPT-PRO bağlı ✓ — Video Ekle\'ye basınca sonuç otomatik gelir' : 'SPT-PRO bağlı değil — bağlanmak için dokun');
     return '<p class="' + cls + '" id="spt-pro-durum" data-spt="baglan">' + esc(t) + '</p>';
@@ -5079,7 +5095,8 @@
         return chs[0].startNotifications().then(function () { return chs[1].startNotifications(); })
           .then(function () { return chs[0].readValue(); });
       }).then(function (dv) {
-        sptPro.bagli = true;
+        sptPro.bagli = true; sptPro.sonKuyu = '';
+        setTimeout(sptProKuyuGonder, 300);
         var d = sptProCoz(dv);
         if (sptPro.bekleyen) sptProSonucGeldi(d);
         else if (d && typeof d.id === 'number') sptPro.sonId = d.id;

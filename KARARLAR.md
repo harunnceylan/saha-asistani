@@ -99,6 +99,7 @@
 - Kamera açıkken bağlantı kopabilir → cihaz son sonucu (ve son 50 deneyi) kalıcı hafızada tutar; uygulama ön plana dönünce yeniden bağlanıp son sonucu okur.
 - **Uygulama → cihaz komutları [H, 05.12.2026]:** `…0004` (yazılır). Video Ekle'ye basınca `B` → cihaz deneyi kendisi başlatır (o an 0 cm; eleman yeşil butona basmaz). Sonuç uygulamaya ulaşınca `A<id>` → cihaz ancak o zaman HAZIR'a döner (veri kesin ulaşmadan sıfırlanmaz; süreli sıfırlama bilinçli olarak YOK). Cihaz butonları yedek olarak kalır.
 - Cihaz LED'i: HAZIR yeşil yanıp söner, deney kırmızı kayar, tamam yeşil kayar, refü mor kayar.
+- **Kuyu bilgisi cihaz ekranında [H, 19.12.2026]:** Cihazın HAZIR ekranı yenilendi (taslak B: mavi zemin, büyük HAZIR, altta kuyu + derinlik; GPS/pil/BT üst ince şeritte). Uygulama bağlanınca ve derinlik kutusu değişince `K<SK no>|<derinlik m>` komutu yollar (SK no Türkçe harfsiz, ≤12 karakter; derinlik kutudaki değer, boşsa sıradaki SPT derinliği; aynı bilgi tekrar yollanmaz; deney beklenirken yollanmaz). Cihaz yazılımı v0.5.6+.
 - **Video adı Android tarayıcıda [05.12.2026]:** Paylaşım menüsüyle kaydetme sadece iPhone'da; Android Chrome'da video doğrudan doğru adla İndirilenler'e iner (klasör `Proje/SK` sadece APK'da mümkün).
 - Video Ekle'nin altında durum satırı (bağlı / bekleniyor / n. darbe / ✓ sonuç yazıldı); dokununca bağlanır (videosuz kullanım için de).
 - Web Bluetooth gerekir: **Android Chrome'da çalışır; iPhone Safari'de yok** (iPhone'da Bluefy tarayıcısıyla denenebilir). APK (WebView) henüz desteklemiyor — Android uyarlamasında yerel BLE ile yapılacak. Bluetooth olmayan tarayıcıda satır hiç görünmez.
@@ -302,3 +303,4 @@ Kuyu ve proje bazında uyarılar:
 | 14.12 | iPhone ana ekran uygulamasında 2B kesit "Görüntüyü Kaydet / Yazdır" (PNG + Paylaş menüsü); servis çalışanı v65 |
 | 14.12 | iPhone ana ekran uygulamasında sondaj logu "Görüntüyü Kaydet / Yazdır" (sayfa sayfa saf SVG → PNG); servis çalışanı v66 |
 | 14.12 | iPhone ana ekran uygulamasında bütün Yazdır düğmeleri (SPT/litoloji/lab tabloları, konum planı, ilerleme) resim + Paylaş; servis çalışanı v67 |
+| 19.12 | SPT-PRO HAZIR ekranında kuyu + derinlik: uygulama `K<SK>|<m>` komutu yollar (§6); servis çalışanı v68 |
